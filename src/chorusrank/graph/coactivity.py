@@ -1,11 +1,11 @@
 """
 Temporal co-activity graph of accounts.
 
-Two accounts are linked when they post the same thing at nearly the same time. The same thing is
-either a near-duplicate text, meaning both posts fall in one near-duplicate cluster, or the same
-link. Nearly the same time means within a window such as 300 seconds. One shared text or link
-synchronized within the window is one co-action. Links shared by many accounts carry little
-evidence, so each link is weighted by its inverse document frequency (IDF).
+Two accounts are linked when they post the same thing at nearly the same time. The same thing is a
+near-duplicate text, meaning both posts fall in one near-duplicate cluster, the same link, or the same
+target account mentioned, replied to, or quoted. Nearly the same time means within a window such as
+300 seconds. One shared item synchronized within the window is one co-action. Links and targets shared
+by many accounts carry little evidence, so they are weighted by inverse document frequency (IDF).
 """
 
 from __future__ import annotations
@@ -101,53 +101,95 @@ def sync_pairs(items: pd.DataFrame, window: float, max_group: int = 1000) -> tup
     return pd.DataFrame(sorted(out), columns=["a", "b", "item"]), skipped
 
 
-def item_tables(sim_posts: pd.DataFrame, events: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+ITEM_KINDS = {"nd": False, "link": True, "target": True}
+
+
+def _timed(df: pd.DataFrame, ts: pd.Series) -> pd.DataFrame:
     """
-    Timed near-duplicate and link items per post.
+    Attach post times to an item table and drop rows without a time.
+
+    :param df: DataFrame, needs event_id, did, item
+    :param ts: Series, seconds since epoch indexed by event_id
+    :returns: DataFrame, event_id, did, item, ts with one row per post and item
+    """
+    df = df.dropna(subset=["item"]).drop_duplicates(["event_id", "item"])
+    return df.assign(ts=df["event_id"].map(ts)).dropna(subset=["ts"])[["event_id", "did", "item", "ts"]]
+
+
+def target_items(events: pd.DataFrame) -> pd.DataFrame:
+    """
+    Accounts each post is aimed at, meaning mentioned accounts, the author replied to, and the author quoted.
+    Self targets are dropped, so threads of an account replying to itself do not count.
+
+    :param events: DataFrame, needs event_id, did, mentions, reply_parent_did, quote_did
+    :returns: DataFrame, event_id, did, item with the target DID as item
+    """
+    mentions = events[["event_id", "did", "mentions"]].explode("mentions").rename(columns={"mentions": "item"})
+    replies = events[["event_id", "did", "reply_parent_did"]].rename(columns={"reply_parent_did": "item"})
+    quotes = events[["event_id", "did", "quote_did"]].rename(columns={"quote_did": "item"})
+    out = pd.concat([mentions, replies, quotes]).dropna(subset=["item"])
+    return out[out["item"] != out["did"]]
+
+
+def item_tables(sim_posts: pd.DataFrame, events: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """
+    Timed items per post, one table per kind. nd is the near-duplicate cluster, link a canonical link,
+    and target an account the post mentions, replies to, or quotes.
 
     :param sim_posts: DataFrame, similarity output with event_id, did, nd_cluster
-    :param events: DataFrame, snapshot events with event_id, created_at, raw_payload, urls
-    :returns: (DataFrame, DataFrame), near-duplicate items and link items, each with item, did, ts
+    :param events: DataFrame, snapshot posts with event_id, did, created_at, raw_payload, urls, mentions,
+        reply_parent_did, quote_did
+    :returns: dict of str to DataFrame, item tables with event_id, did, item, ts
     """
-    times = corrected_times(events).set_index("event_id")
-    ts = times["t"].astype("int64") / 1e9
-    nd = sim_posts[["event_id", "did", "nd_cluster"]].rename(columns={"nd_cluster": "item"})
-    nd = nd.assign(ts=nd["event_id"].map(ts)).dropna(subset=["ts"])
-    links = events[["event_id", "did", "urls"]].explode("urls").dropna(subset=["urls"])
-    links["item"] = links["urls"].map(canonical_url)
-    links = links.dropna(subset=["item"]).drop_duplicates(["event_id", "item"])
-    links = links.assign(ts=links["event_id"].map(ts)).dropna(subset=["ts"])[["event_id", "did", "item", "ts"]]
-    return nd, links
+    ts = corrected_times(events).set_index("event_id")["t"].astype("int64") / 1e9
+    links = events[["event_id", "did", "urls"]].explode("urls")
+    links["item"] = links["urls"].map(canonical_url, na_action="ignore")
+    return {
+        "nd": _timed(sim_posts.rename(columns={"nd_cluster": "item"}), ts),
+        "link": _timed(links, ts),
+        "target": _timed(target_items(events), ts),
+    }
 
 
-def build_edges(nd_items: pd.DataFrame, link_items: pd.DataFrame, window: float = 300, max_group: int = 1000) -> tuple[pd.DataFrame, dict]:
+def idf_weights(items: pd.DataFrame, n_accounts: int) -> pd.Series:
     """
-    Weighted account edges from synchronized near-duplicates and links.
-    Each synchronized near-duplicate cluster adds 1. Each synchronized link adds its IDF divided by the
-    largest possible IDF, so a link shared by only two accounts adds about 1 and a common link adds little.
+    Inverse document frequency of each item over accounts, divided by its largest possible value so it lies
+    in 0 to 1. An item used by two accounts scores near 1 and an item used by everyone scores 0.
 
-    :param nd_items: DataFrame, near-duplicate items with item, did, ts
-    :param link_items: DataFrame, link items with item, did, ts
+    :param items: DataFrame, needs item, did
+    :param n_accounts: int, accounts in the corpus
+    :returns: Series, weight per item
+    """
+    sharers = items.groupby("item")["did"].nunique()
+    return np.log(n_accounts / sharers) / math.log(n_accounts)
+
+
+def build_edges(items: dict[str, pd.DataFrame], window: float = 300, n_accounts: int | None = None,
+                max_group: int = 1000) -> tuple[pd.DataFrame, dict]:
+    """
+    Weighted account edges from synchronized items of every kind. A synchronized near-duplicate cluster adds 1.
+    A synchronized link or target adds its IDF weight, so rare shared links and targets count and popular
+    ones barely do.
+
+    :param items: dict of str to DataFrame, item tables keyed by kind in ITEM_KINDS
     :param window: float, maximum gap in seconds
+    :param n_accounts: int or None, accounts in the corpus for IDF, accounts seen in items when None
     :param max_group: int, items posted more often than this are skipped
-    :returns: (DataFrame, dict), edges with a, b, n_nd, n_link, link_weight, coactions, weight, and skip counts
+    :returns: (DataFrame, dict), edges with a, b, n_<kind>, w_<kind>, coactions, weight, and skip counts
     """
-    nd_pairs, nd_skip = sync_pairs(nd_items, window, max_group)
-    link_pairs, link_skip = sync_pairs(link_items, window, max_group)
-
-    n_accounts = pd.concat([nd_items["did"], link_items["did"]]).nunique()
-    sharers = link_items.groupby("item")["did"].nunique()
-    idf = np.log(n_accounts / sharers) / math.log(n_accounts)
-    link_pairs["w"] = link_pairs["item"].map(idf)
-
-    nd_agg = nd_pairs.groupby(["a", "b"]).size().rename("n_nd")
-    link_agg = link_pairs.groupby(["a", "b"]).agg(n_link=("item", "size"), link_weight=("w", "sum"))
-    edges = pd.concat([nd_agg, link_agg], axis=1).fillna(0).reset_index()
-    edges["n_nd"] = edges["n_nd"].astype(int)
-    edges["n_link"] = edges["n_link"].astype(int)
-    edges["coactions"] = edges["n_nd"] + edges["n_link"]
-    edges["weight"] = edges["n_nd"] + edges["link_weight"]
-    return edges, {"skipped_nd_items": len(nd_skip), "skipped_link_items": len(link_skip)}
+    n_accounts = n_accounts or pd.concat([t["did"] for t in items.values()]).nunique()
+    parts, skips = [], {}
+    for kind, table in items.items():
+        pairs, skipped = sync_pairs(table, window, max_group)
+        skips[f"skipped_{kind}_items"] = len(skipped)
+        pairs["w"] = pairs["item"].map(idf_weights(table, n_accounts)) if ITEM_KINDS[kind] else 1.0
+        parts.append(pairs.groupby(["a", "b"]).agg(**{f"n_{kind}": ("item", "size"), f"w_{kind}": ("w", "sum")}))
+    edges = pd.concat(parts, axis=1).fillna(0).reset_index()
+    n_cols = [f"n_{k}" for k in items]
+    edges[n_cols] = edges[n_cols].astype(int)
+    edges["coactions"] = edges[n_cols].sum(axis=1)
+    edges["weight"] = edges[[f"w_{k}" for k in items]].sum(axis=1)
+    return edges, skips
 
 
 def min_coaction_filter(edges: pd.DataFrame, k: int = 2) -> pd.DataFrame:

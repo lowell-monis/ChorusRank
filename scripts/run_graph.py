@@ -15,7 +15,7 @@ from sklearn.metrics import normalized_mutual_info_score
 
 from chorusrank import snapshot
 from chorusrank.graph import (
-    WeightedGraph, best_louvain, build_edges, disparity_filter, graph_summary, item_tables,
+    ITEM_KINDS, WeightedGraph, best_louvain, build_edges, disparity_filter, graph_summary, item_tables,
     min_coaction_filter,
 )
 
@@ -36,6 +36,8 @@ def parse_args():
     ap.add_argument("--sensitivity", type=float, nargs="*", default=[60, 3600, 86400])
     ap.add_argument("--filter", choices=list(FILTERS), default="all")
     ap.add_argument("--seeds", type=int, default=10)
+    ap.add_argument("--kinds", nargs="+", choices=list(ITEM_KINDS), default=list(ITEM_KINDS),
+                    help="item kinds that create edges")
     return ap.parse_args()
 
 
@@ -77,19 +79,21 @@ def main():
     events = snapshot.load("events", snap, parse_json=False)
     events = events[events.collection == "app.bsky.feed.post"]
     sim_posts = pd.read_parquet(ROOT / "data" / "processed" / "similarity" / snap / args.similarity / "posts.parquet")
-    nd_items, link_items = item_tables(sim_posts, events)
+    items = {k: v for k, v in item_tables(sim_posts, events).items() if k in args.kinds}
+    n_accounts = events["did"].nunique()
 
-    report = {"snapshot": snap, "similarity": args.similarity, "filter": args.filter, "windows": {}}
+    report = {"snapshot": snap, "similarity": args.similarity, "filter": args.filter, "kinds": args.kinds, "windows": {}}
     for window in sorted({args.window, *args.sensitivity}):
-        edges, skips = build_edges(nd_items, link_items, window)
+        edges, skips = build_edges(items, window, n_accounts)
         edges = FILTERS[args.filter](edges)
-        report["windows"][str(int(window))] = graph_summary(edges) | skips
+        by_kind = {f"edges_with_{k}": int((edges[f"n_{k}"] > 0).sum()) for k in args.kinds}
+        report["windows"][str(int(window))] = graph_summary(edges) | by_kind | skips
         if window == args.window:
             main_edges = edges
 
     communities, report["louvain"] = run_louvain(main_edges, args.seeds)
 
-    out = ROOT / "data" / "processed" / "graph" / snap / f"w{int(args.window)}_{args.filter}"
+    out = ROOT / "data" / "processed" / "graph" / snap / f"w{int(args.window)}_{args.filter}_{'-'.join(args.kinds)}"
     out.mkdir(parents=True, exist_ok=True)
     main_edges.to_parquet(out / "edges.parquet", index=False)
     communities.to_parquet(out / "communities.parquet", index=False)
