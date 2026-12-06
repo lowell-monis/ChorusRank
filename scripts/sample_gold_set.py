@@ -1,4 +1,7 @@
-"""Stratified sampler to export candidate accounts for manual gold-set annotation."""
+"""
+Export accounts for manual gold set labeling. Samples events at random, so it yields almost no positives
+and will be replaced by the stratified sampler.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +13,12 @@ from chorusrank.storage import get_storage, MongoStorage, ChorusStorage
 
 
 def export_gold_candidates(sample_size_per_stratum: int = 150, out_path: str = "data/gold_set_sample.csv") -> None:
+    """
+    Sample accounts from each stratum and write them to a CSV for annotators.
+
+    :param sample_size_per_stratum: int, accounts per stratum
+    :param out_path: str, output CSV path
+    """
     storage = get_storage()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)

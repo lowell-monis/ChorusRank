@@ -1,4 +1,4 @@
-"""CLI script to run targeted AT Protocol search collection."""
+"""Command line entry for targeted collection through the Bluesky search API."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from chorusrank.storage import get_storage
 
 
 def main() -> None:
+    """Parse options and run searchPosts collection for each configured query."""
     parser = argparse.ArgumentParser(description="Collect historical/targeted posts via Bluesky API")
     parser.add_argument("--query", type=str, nargs="+", help="One or more search terms")
     parser.add_argument("--limit", type=int, default=None, help="Max posts per query")

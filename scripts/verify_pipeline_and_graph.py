@@ -1,14 +1,6 @@
-"""End-to-end dry run verification script.
-
-Tests the full data integrity pipeline:
-1. Live Bluesky API query & extraction (text, entities, domains, tags, mentions, replies, quotes, labels, raw_payload).
-2. MongoDB Atlas persistence and index validation.
-3. Profile metadata enrichment & moderation label extraction.
-4. Longitudinal recheck status classification with multi-column recoding.
-5. MinHash / LSH near-duplicate text clustering.
-6. Temporal co-activity graph & interaction graph construction (NetworkX).
-7. Louvain community detection and graph centrality metrics (PageRank, degree).
-8. NLP feature extraction (lexical entropy, uppercase ratio, length).
+"""
+Old end-to-end dry run of collection, storage, enrichment, status checks, datasketch MinHash, and NetworkX graphs.
+Superseded by the from-scratch similarity package. Writes to the configured database.
 """
 
 from __future__ import annotations
@@ -30,7 +22,12 @@ from chorusrank.storage import get_storage
 
 
 def compute_shannon_entropy(text: str) -> float:
-    """Compute character-level Shannon entropy as an NLP complexity measure."""
+    """
+    Character level Shannon entropy of a text.
+
+    :param text: str, input text
+    :returns: float, entropy in bits
+    """
     if not text:
         return 0.0
     counts = Counter(text)
@@ -39,7 +36,14 @@ def compute_shannon_entropy(text: str) -> float:
 
 
 def compute_minhash(text: str, num_perm: int = 128, k: int = 3) -> MinHash:
-    """Generate MinHash signature using character k-shingles."""
+    """
+    datasketch MinHash of a text's character shingles.
+
+    :param text: str, input text
+    :param num_perm: int, signature length
+    :param k: int, characters per shingle
+    :returns: datasketch.MinHash, the signature
+    """
     m = MinHash(num_perm=num_perm)
     clean = clean_post_text(text)
     if len(clean) < k:
@@ -52,6 +56,7 @@ def compute_minhash(text: str, num_perm: int = 128, k: int = 3) -> MinHash:
 
 
 def main():
+    """Run every stage once on a small live sample and print the results."""
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("=" * 70)

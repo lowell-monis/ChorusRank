@@ -1,4 +1,4 @@
-"""Batch account profile metadata enricher via AT Protocol getProfiles."""
+"""Adds profile metadata and moderation labels to collected accounts through getProfiles."""
 
 from __future__ import annotations
 
@@ -14,7 +14,14 @@ from ..storage import get_storage
 
 
 def parse_profile_labels(labels_list: List[dict], account_did: str) -> Dict[str, Any]:
-    """Parse raw AT Protocol moderation labels into multi-column analysis features."""
+    """
+    Turn a profile's raw moderation labels into flag columns. Labels are short tags such as spam or
+    !takedown attached by Bluesky or community labelers. Flags are substring matches, so they are loose.
+
+    :param labels_list: list of dict, raw labels from the profile
+    :param account_did: str, the account's DID, used to tell self labels from labeler labels
+    :returns: dict, raw labels, label values, label sources, and boolean flag columns
+    """
     if not labels_list:
         return {
             "raw_labels": [],
@@ -73,7 +80,14 @@ def parse_profile_labels(labels_list: List[dict], account_did: str) -> Dict[str,
 
 
 class ProfileEnricher:
-    """Enriches raw DIDs with account-level metadata, age, and moderation labels."""
+    """
+    Fetches profiles for accounts that have none yet and stores them.
+
+    :param base_url: str, XRPC base address
+    :param storage: storage backend or None, the default backend when None
+    :param batch_size: int, DIDs per request, at most 25
+    :param delay_sec: float, pause between requests
+    """
 
     def __init__(
         self,
@@ -96,7 +110,12 @@ class ProfileEnricher:
         retry=retry_if_exception_type(requests.RequestException),
     )
     def _fetch_batch_profiles(self, dids: List[str]) -> List[dict]:
-        """Fetch profiles for up to 25 DIDs in a single request."""
+        """
+        Fetch up to 25 profiles in one request.
+
+        :param dids: list of str, account DIDs
+        :returns: list of dict, profiles returned by the API, missing accounts are absent
+        """
         url = f"{self.base_url}/app.bsky.actor.getProfiles"
         params = [("actors", did) for did in dids]
         resp = self.session.get(url, params=params, timeout=15)
@@ -108,7 +127,12 @@ class ProfileEnricher:
         return resp.json().get("profiles", [])
 
     def enrich_unprofiled_accounts(self, max_accounts: Optional[int] = None) -> int:
-        """Find all DIDs lacking profiles and enrich them in batches."""
+        """
+        Find DIDs seen in events without a profile and enrich them in batches.
+
+        :param max_accounts: int or None, cap on accounts processed, all when None
+        :returns: int, profiles saved
+        """
         all_dids = self.storage.get_distinct_dids()
         already_enriched = self.storage.get_already_enriched_dids()
 

@@ -1,12 +1,10 @@
-"""Targeted historical and campaign collector using the Bluesky AT Protocol REST API.
+"""
+Targeted collection of historical posts through the Bluesky searchPosts API.
 
-Features:
-- English language filtering (metadata tag + lexical heuristic)
-- Text-heavy post enforcement (minimum characters/words, excludes pure hashtags or image-only posts)
-- Keyword presence verification & combinatoric query support
-- Entity & graph edge extraction (URLs, domains, mentions, tags, quotes, replies)
-- Repost amplifier tracking via getRepostedBy (replicating & generalizing coordination detection literature)
-- Native timestamp pagination to avoid Cloudflare 403 WAF blocks
+Posts are kept only when they are English, text heavy, and contain a campaign keyword.
+Links, domains, mentions, hashtags, quotes, and replies are extracted as graph edges, and
+reposters of stored posts can be fetched with getRepostedBy. Pagination uses the until timestamp
+rather than cursors, which avoids Cloudflare blocks.
 """
 
 from __future__ import annotations
@@ -50,7 +48,12 @@ TARGET_KEYWORDS_POOL = [
 
 
 def clean_post_text(text: Optional[str]) -> str:
-    """Normalize text for MinHash/LSH and NLP: lowercase, strip URLs, user mentions, and extra spaces."""
+    """
+    Lowercase a post and strip links, mentions, and extra spaces. Stored as clean_text on each event.
+
+    :param text: str or None, raw post text
+    :returns: str, cleaned text, empty when the input is empty
+    """
     if not text:
         return ""
     # Remove URLs
@@ -63,7 +66,14 @@ def clean_post_text(text: Optional[str]) -> str:
 
 
 def is_english_post(text: str, langs: Optional[List[str]] = None) -> bool:
-    """Check if post is English using metadata tag or lexical heuristic."""
+    """
+    Decide whether a post is English. The language tag is trusted when present. Otherwise the post
+    must be mostly ASCII and contain at least two common English function words.
+
+    :param text: str, raw post text
+    :param langs: list of str or None, language tags from the post record
+    :returns: bool, True when the post counts as English
+    """
     # 1. Use explicit metadata tag if provided by AT Protocol client
     if langs:
         if any(l.lower().startswith("en") for l in langs):
@@ -91,12 +101,15 @@ def is_text_heavy_and_valid(
     min_words: int = 5,
     min_chars: int = 25,
 ) -> bool:
-    """Ensure post is text-heavy and reject pure hashtag or image-dominated posts.
-    
-    Rules:
-    1. Minimum character length and total word count.
-    2. Stripping hashtags must leave at least 4 meaningful words (no only-hashtag posts).
-    3. If post embeds images, require at least 8 non-hashtag words to prevent image+tag spam.
+    """
+    Decide whether a post carries enough text to compare. It needs min_words words and min_chars
+    characters, at least 4 words once hashtags are removed, and at least 8 such words when it embeds images.
+
+    :param text: str, raw post text
+    :param embed: dict or None, embed object from the post record
+    :param min_words: int, minimum word count
+    :param min_chars: int, minimum character count
+    :returns: bool, True when the post is kept
     """
     if not text:
         return False
@@ -122,7 +135,13 @@ def is_text_heavy_and_valid(
 
 
 def contains_target_keywords(text: str, keywords: Optional[List[str]] = None) -> bool:
-    """Check if post text contains one or more target campaign keywords."""
+    """
+    Whether a post contains any campaign keyword, matched as a lowercase substring.
+
+    :param text: str, raw post text
+    :param keywords: list of str or None, keywords to match, TARGET_KEYWORDS_POOL when None
+    :returns: bool, True when at least one keyword appears
+    """
     if not text:
         return False
     lower_text = text.lower()
@@ -136,7 +155,14 @@ def contains_target_keywords(text: str, keywords: Optional[List[str]] = None) ->
 def extract_entities_and_edges(
     record_content: Dict[str, Any], embed: Optional[Dict[str, Any]]
 ) -> Dict[str, Any]:
-    """Extract all URLs, domains, tags, mentions, and quote edges from AT Protocol structures."""
+    """
+    Pull links, domains, hashtags, mentions, and quote targets out of a post's facets and embed.
+    Facets are the byte ranges Bluesky uses to mark links, mentions, and tags inside the text.
+
+    :param record_content: dict, the post record
+    :param embed: dict or None, embed object from the post
+    :returns: dict, urls, domains, tags, mentions, quote_uri, quote_did and their counts
+    """
     urls: List[str] = []
     domains: List[str] = []
     tags: List[str] = []
@@ -206,7 +232,15 @@ def extract_entities_and_edges(
 
 
 class BlueskyAPICollector:
-    """Collects historical posts, replies, and repost networks via AT Protocol XRPC."""
+    """
+    Collects posts and repost networks through the public Bluesky XRPC API.
+
+    :param base_url: str, XRPC base address
+    :param storage: storage backend or None, the default backend when None
+    :param delay_sec: float, pause between requests
+    :param require_english: bool, drop posts that are not English
+    :param require_text_heavy: bool, drop posts with too little text
+    """
 
     def __init__(
         self,
@@ -231,7 +265,13 @@ class BlueskyAPICollector:
         retry=retry_if_exception_type(requests.RequestException),
     )
     def _get(self, endpoint: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Perform a robust GET request with retry backoff."""
+        """
+        GET an XRPC endpoint, retrying up to 5 times with exponential backoff and honouring Retry-After on 429.
+
+        :param endpoint: str, XRPC method name such as app.bsky.feed.searchPosts
+        :param params: dict, query parameters
+        :returns: dict, parsed JSON response
+        """
         url = f"{self.base_url}/{endpoint}"
         resp = self.session.get(url, params=params, timeout=15)
         if resp.status_code == 429:
@@ -250,7 +290,17 @@ class BlueskyAPICollector:
         until: Optional[str] = None,
         save_batch_size: int = 500,
     ) -> List[RawEventRecord]:
-        """Search for posts matching a query with content quality and language filters."""
+        """
+        Page backwards through searchPosts for one query, filter posts, and save them in batches.
+
+        :param query: str, search query
+        :param total_limit: int, maximum posts requested
+        :param page_size: int, posts per request, at most 100
+        :param since: str or None, earliest timestamp in ISO format
+        :param until: str or None, latest timestamp in ISO format
+        :param save_batch_size: int, posts buffered before each save
+        :returns: list of RawEventRecord, the posts kept
+        """
         collected: List[RawEventRecord] = []
         current_until: Optional[str] = until
         last_until: Optional[str] = None
@@ -410,7 +460,14 @@ class BlueskyAPICollector:
         return collected
 
     def get_reposters_for_uri(self, post_uri: str, limit: int = 100) -> List[RawEventRecord]:
-        """Fetch accounts that amplified a specific post to build co-activity repost edges."""
+        """
+        Fetch the accounts that reposted a post. The API gives no repost time, so created_at here is
+        the reposter's profile time and must not be read as a repost timestamp.
+
+        :param post_uri: str, at URI of the post
+        :param limit: int, maximum reposters, at most 100
+        :returns: list of RawEventRecord, one repost event per reposter
+        """
         url = f"{self.base_url}/app.bsky.feed.getRepostedBy"
         params = {"uri": post_uri, "limit": min(limit, 100)}
         try:
@@ -445,7 +502,13 @@ class BlueskyAPICollector:
         return records
 
     def collect_repost_amplifiers(self, min_reposts: int = 1, max_posts: int = 50) -> int:
-        """Scan stored posts with reposts and collect the accounts that amplified them."""
+        """
+        Fetch reposters for stored posts that have reposts and save them. Needs MongoDB storage.
+
+        :param min_reposts: int, minimum repost count of a post to scan
+        :param max_posts: int, maximum posts scanned
+        :returns: int, repost events saved
+        """
         if not hasattr(self.storage, "events_col"):
             print("[API Collector] Repost collection requires MongoDB storage.")
             return 0

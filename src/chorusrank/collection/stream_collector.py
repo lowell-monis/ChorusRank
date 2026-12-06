@@ -1,4 +1,7 @@
-"""Async Bluesky Jetstream firehose collector with keyword filtering and deterministic sampling."""
+"""
+Live collection from the Bluesky Jetstream firehose, a websocket feed of every public post and repost,
+with keyword filtering and deterministic per-account sampling.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +26,18 @@ from ..storage import get_storage
 
 
 class JetstreamStreamCollector:
-    """Streams live posts and reposts from Bluesky Jetstream with optional keyword filtering."""
+    """
+    Streams posts and reposts from Jetstream and saves the ones that pass the filters.
+
+    :param jetstream_uri: str, Jetstream websocket address
+    :param wanted_collections: list of str or None, record types to receive, posts and reposts when None
+    :param sample_modulo: int, keep one account in this many, 1 keeps all
+    :param batch_flush_size: int, events buffered before each save
+    :param filter_keywords: list of str or None, keywords a post must contain, no filter when None
+    :param require_english: bool, drop posts that are not English
+    :param require_text_heavy: bool, drop posts with too little text
+    :param storage: storage backend or None, the default backend when None
+    """
 
     def __init__(
         self,
@@ -50,21 +64,35 @@ class JetstreamStreamCollector:
         self.running = False
 
     def _should_sample(self, did: str) -> bool:
-        """Deterministically determine if a DID should be sampled."""
+        """
+        Whether an account falls in the sample. Based on a hash of the DID, so the same accounts are always kept.
+
+        :param did: str, account DID
+        :returns: bool, True when the account is sampled
+        """
         if self.sample_modulo <= 1:
             return True
         hash_val = int(hashlib.md5(did.encode("utf-8")).hexdigest()[:8], 16)
         return (hash_val % self.sample_modulo) == 0
 
     def _build_ws_url(self, cursor_us: Optional[int] = None) -> str:
-        """Construct WebSocket subscription URL with collection filters."""
+        """
+        Websocket address with collection filters and an optional resume cursor.
+
+        :param cursor_us: int or None, resume time in microseconds
+        :returns: str, subscription URL
+        """
         query_params = [f"wantedCollections={col}" for col in self.wanted_collections]
         if cursor_us:
             query_params.append(f"cursor={cursor_us}")
         return f"{self.base_uri}?{'&'.join(query_params)}"
 
     async def stream_indefinitely(self, max_events: Optional[int] = None) -> None:
-        """Connect to Jetstream and stream matching events indefinitely or up to max_events."""
+        """
+        Connect to Jetstream, filter events, and save them in batches, reconnecting on errors.
+
+        :param max_events: int or None, stop after this many saved events, run forever when None
+        """
         self.running = True
         event_buffer: List[RawEventRecord] = []
         total_processed = 0

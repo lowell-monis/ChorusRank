@@ -1,4 +1,7 @@
-"""Test script to verify content-similarity-verified deduplication, edit handling, and collision protection."""
+"""
+Manual check of how save_raw_events handles re-seen, edited, and colliding posts. Writes to the configured
+database, so do not run against production.
+"""
 
 from chorusrank.storage import get_storage
 from chorusrank.storage.schema import RawEventRecord
