@@ -13,7 +13,7 @@ from sklearn.metrics import normalized_mutual_info_score
 
 from chorusrank.graph import (
     WeightedGraph, aggregate, best_louvain, build_edges, canonical_url, corrected_times,
-    disparity_filter, modularity, sync_pairs,
+    disparity_filter, modularity, sync_pairs, target_items,
 )
 
 
@@ -86,11 +86,19 @@ def test_build_edges_counts_and_idf():
     nd = pd.DataFrame({"item": [1, 1, 2, 2], "did": ["a", "b", "a", "b"], "ts": [0, 10, 500, 520]})
     links = pd.DataFrame({"item": ["u", "u", "v", "v", "v", "v"], "did": ["a", "b", "a", "b", "c", "d"],
                           "ts": [0, 5, 0, 1, 2, 3]})
-    edges, _ = build_edges(nd, links, window=300)
-    ab = edges.set_index(["a", "b"]).loc[("a", "b")]
-    assert ab.n_nd == 2 and ab.n_link == 2 and ab.coactions == 4
-    cd = edges.set_index(["a", "b"]).loc[("c", "d")]
-    assert cd.link_weight < ab.link_weight
+    targets = pd.DataFrame({"item": ["t", "t"], "did": ["c", "d"], "ts": [0, 900]})
+    edges, _ = build_edges({"nd": nd, "link": links, "target": targets}, window=300, n_accounts=100)
+    e = edges.set_index(["a", "b"])
+    assert e.loc[("a", "b"), "n_nd"] == 2 and e.loc[("a", "b"), "n_link"] == 2 and e.loc[("a", "b"), "coactions"] == 4
+    assert e.loc[("c", "d"), "w_link"] < e.loc[("a", "b"), "w_link"]
+    assert e["n_target"].sum() == 0
+
+
+def test_target_items_drop_self():
+    ev = pd.DataFrame({"event_id": [1, 2], "did": ["a", "b"], "mentions": [["x", "a"], []],
+                       "reply_parent_did": ["a", "y"], "quote_did": [None, "z"]})
+    got = set(map(tuple, target_items(ev)[["did", "item"]].values))
+    assert got == {("a", "x"), ("b", "y"), ("b", "z")}
 
 
 def test_corrected_times_replaces_backdated():
