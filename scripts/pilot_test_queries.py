@@ -1,4 +1,4 @@
-"""Pilot testing utility to inspect candidate queries and check duplicate signals empirically."""
+"""Try candidate search queries and print how many results repeat, to judge whether a query surfaces duplicates."""
 
 from __future__ import annotations
 
@@ -9,6 +9,12 @@ import requests
 
 
 def run_pilot(queries: List[str], limit: int = 50) -> None:
+    """
+    Search each query and print result counts and repeated texts.
+
+    :param queries: list of str, search queries
+    :param limit: int, posts fetched per query
+    """
     session = requests.Session()
     session.headers.update({"User-Agent": "ChorusRank-Pilot/0.1.0"})
     url = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts"

@@ -49,6 +49,7 @@ def write_outputs(out: Path, res, posts_meta, report: dict) -> None:
 
 
 def main():
+    """Load the snapshot, run near-duplicate detection, validate it, and write the outputs."""
     args = parse_args()
     events = snapshot.load("events", args.snapshot, parse_json=False)
     posts = events[events.collection == "app.bsky.feed.post"]

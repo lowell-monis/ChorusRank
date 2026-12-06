@@ -1,4 +1,4 @@
-"""Longitudinal account status tracker to capture deactivations, takedowns, and moderation tags."""
+"""Daily status probe of every collected account, recording takedowns, deactivations, and moderation labels over time."""
 
 from __future__ import annotations
 
@@ -19,7 +19,18 @@ def classify_status_and_labels(
     err_name: str,
     err_msg: str,
 ) -> Dict[str, Any]:
-    """Classify account lifecycle status and generate multi-column evaluation labels."""
+    """
+    Map one getProfile response to an account status and label columns.
+    Status is one of ACTIVE, TAKEDOWN, DEACTIVATED, NOT_FOUND, SPAM_LABEL and similar values, and the
+    label columns mark strict takedown, broad inauthenticity, and churn.
+
+    :param status_code: int or None, HTTP status of the request
+    :param data: dict or None, profile JSON on success
+    :param raw_error: dict or None, error JSON on failure
+    :param err_name: str, error name from the API
+    :param err_msg: str, error message from the API
+    :returns: dict, status, raw labels, label values, label flags, and label_category
+    """
     raw_labels: List[dict] = []
     label_values: List[str] = []
 
@@ -130,7 +141,13 @@ def classify_status_and_labels(
 
 
 class LongitudinalRechecker:
-    """Probes observed DIDs daily to detect account suspensions, takedowns, and deactivations."""
+    """
+    Probes every observed account once a day and stores status changes as transitions.
+
+    :param base_url: str, XRPC base address
+    :param storage: storage backend or None, the default backend when None
+    :param delay_sec: float, pause between requests
+    """
 
     def __init__(
         self,
@@ -145,7 +162,13 @@ class LongitudinalRechecker:
         self.session.headers.update({"User-Agent": "ChorusRank-Research/0.1.0"})
 
     def check_did_status(self, did: str, known_handle: Optional[str] = None) -> AccountStatusRecord:
-        """Query getProfile for a single DID and record its status and labels."""
+        """
+        Probe one account with getProfile and classify the result.
+
+        :param did: str, account DID
+        :param known_handle: str or None, last known handle, kept when the profile is gone
+        :returns: AccountStatusRecord, status and labels for today
+        """
         now_iso = datetime.now(timezone.utc).isoformat()
         check_date = now_iso[:10]
         url = f"{self.base_url}/app.bsky.actor.getProfile"
@@ -239,7 +262,12 @@ class LongitudinalRechecker:
             )
 
     def run_daily_recheck(self, sample_limit: Optional[int] = None) -> List[AccountStatusRecord]:
-        """Run status checks across all observed accounts."""
+        """
+        Probe all observed accounts and save their status records.
+
+        :param sample_limit: int or None, cap on accounts probed, all when None
+        :returns: list of AccountStatusRecord, today's records
+        """
         dids = self.storage.get_distinct_dids()
         if sample_limit:
             dids = dids[:sample_limit]
@@ -296,7 +324,13 @@ class LongitudinalRechecker:
         return records
 
     def refresh_post_metrics(self, sample_limit: Optional[int] = None, batch_size: int = 25) -> dict:
-        """Query getPosts in batches of 25 to refresh like/repost counts and detect deleted posts."""
+        """
+        Refresh like and repost counts with getPosts and mark posts the API no longer returns as deleted.
+
+        :param sample_limit: int or None, cap on posts checked, all when None
+        :param batch_size: int, posts per request, at most 25
+        :returns: dict, counts of updated and deleted posts
+        """
         if not hasattr(self.storage, "get_post_uris"):
             print("[Post Metrics] Current storage backend does not support get_post_uris.")
             return {"updated": 0, "deleted": 0}

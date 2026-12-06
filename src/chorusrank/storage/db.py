@@ -1,4 +1,4 @@
-"""High-performance storage manager using Parquet and DuckDB."""
+"""Local storage backend that writes Parquet files and queries them with DuckDB."""
 
 from __future__ import annotations
 
@@ -14,7 +14,12 @@ from .schema import RawEventRecord, ProfileMetadata, AccountStatusRecord
 
 
 def _sanitize_for_parquet(d: Dict[str, Any]) -> Dict[str, Any]:
-    """Serialize any nested dicts or lists to JSON strings for Arrow/Parquet compatibility."""
+    """
+    Encode nested dicts and lists as JSON strings so a record fits a flat Parquet row.
+
+    :param d: dict, one record
+    :returns: dict, copy with nested values encoded
+    """
     out = {}
     for k, v in d.items():
         if isinstance(v, (dict, list)):
@@ -25,7 +30,14 @@ def _sanitize_for_parquet(d: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class ChorusStorage:
-    """Manages Parquet files and analytical queries via DuckDB."""
+    """
+    Local Parquet storage with DuckDB queries.
+
+    :param raw_dir: str, folder for raw events
+    :param enriched_dir: str, folder for profiles and status checks
+    :param processed_dir: str, folder for derived data
+    :param duckdb_path: str or None, DuckDB database file, in memory when None
+    """
 
     def __init__(
         self,
@@ -46,7 +58,13 @@ class ChorusStorage:
         self.con = duckdb.connect(str(self.duckdb_path) if self.duckdb_path else ":memory:")
 
     def save_raw_events(self, events: List[RawEventRecord], partition_name: Optional[str] = None, **kwargs) -> Path:
-        """Save a batch of raw events as a Parquet file."""
+        """
+        Write a batch of events to a new Parquet file.
+
+        :param events: list of RawEventRecord, events to save
+        :param partition_name: str or None, label added to the file name
+        :returns: Path, file written
+        """
         if not events:
             return self.raw_dir
 
@@ -62,7 +80,12 @@ class ChorusStorage:
         return file_path
 
     def save_profiles(self, profiles: List[ProfileMetadata], **kwargs) -> Path:
-        """Save enriched profile records to Parquet."""
+        """
+        Write a batch of profiles to a new Parquet file.
+
+        :param profiles: list of ProfileMetadata, profiles to save
+        :returns: Path, file written
+        """
         if not profiles:
             return self.enriched_dir
 
@@ -75,7 +98,12 @@ class ChorusStorage:
         return file_path
 
     def save_status_checks(self, records: List[AccountStatusRecord], **kwargs) -> Path:
-        """Save longitudinal account status checks to Parquet."""
+        """
+        Write a batch of status checks to a new Parquet file.
+
+        :param records: list of AccountStatusRecord, checks to save
+        :returns: Path, file written
+        """
         if not records:
             return self.enriched_dir
 
@@ -89,7 +117,11 @@ class ChorusStorage:
         return file_path
 
     def get_distinct_dids(self) -> List[str]:
-        """Fetch all unique DIDs observed across all raw event Parquet files."""
+        """
+        All account DIDs seen in the raw event files.
+
+        :returns: list of str, distinct DIDs
+        """
         parquet_files = list(self.raw_dir.glob("*.parquet"))
         if not parquet_files:
             return []
@@ -103,7 +135,11 @@ class ChorusStorage:
         return [row[0] for row in res]
 
     def get_already_enriched_dids(self) -> set[str]:
-        """Fetch all unique DIDs that already have profile metadata."""
+        """
+        Account DIDs that already have a profile file.
+
+        :returns: set of str, DIDs with profiles
+        """
         profile_files = list(self.enriched_dir.glob("profiles_*.parquet"))
         if not profile_files:
             return set()
@@ -116,7 +152,11 @@ class ChorusStorage:
         return {row[0] for row in res}
 
     def get_dataset_summary(self) -> Dict[str, Any]:
-        """Generate dataset metrics from local Parquet files."""
+        """
+        Counts of events, accounts, and profiles in the local files.
+
+        :returns: dict, summary counts
+        """
         parquet_files = list(self.raw_dir.glob("*.parquet"))
         if not parquet_files:
             return {

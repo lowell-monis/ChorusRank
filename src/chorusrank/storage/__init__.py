@@ -1,4 +1,4 @@
-"""Storage module for ChorusRank with automatic backend selection."""
+"""Storage backends. MongoDB Atlas is the main store, local Parquet with DuckDB is the fallback."""
 
 from __future__ import annotations
 
@@ -14,11 +14,12 @@ load_dotenv()
 
 
 def get_storage(backend: str | None = None) -> Union[MongoStorage, ChorusStorage]:
-    """Factory function returning the configured storage backend.
-    
-    Defaults to MongoStorage if MONGO_URI is set or backend='mongodb'.
-    Falls back to Parquet/DuckDB (ChorusStorage) if backend='parquet' or if
-    MongoDB network access fails (e.g. IP not whitelisted in Atlas).
+    """
+    Return the configured storage backend. MongoDB is used when MONGO_URI is set and reachable.
+    Otherwise it falls back to local Parquet without failing, so a broken connection writes data to the wrong place.
+
+    :param backend: str or None, mongodb or parquet, read from STORAGE_BACKEND when None
+    :returns: MongoStorage or ChorusStorage, the storage object
     """
     selected = (backend or os.getenv("STORAGE_BACKEND", "mongodb")).lower()
 

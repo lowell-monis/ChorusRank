@@ -1,4 +1,4 @@
-"""NoSQL MongoDB storage backend for ChorusRank."""
+"""MongoDB Atlas storage for events, profiles, and the daily status history."""
 
 from __future__ import annotations
 
@@ -20,9 +20,13 @@ load_dotenv()
 
 
 def compute_text_similarity(t1: str, t2: str) -> float:
-    """Compute text similarity between two post texts using token Jaccard and character 3-grams.
-    
-    Returns a float between 0.0 (completely dissimilar) and 1.0 (identical).
+    """
+    Rough similarity of two texts, the larger of word Jaccard and character 3-gram Jaccard.
+    Used only to tell a re-seen or edited post from an id collision when saving.
+
+    :param t1: str, first text
+    :param t2: str, second text
+    :returns: float, similarity in 0 to 1
     """
     if not t1 and not t2:
         return 1.0
@@ -50,7 +54,13 @@ def compute_text_similarity(t1: str, t2: str) -> float:
 
 
 class MongoStorage:
-    """Manages raw events, profile metadata, and longitudinal status history in MongoDB."""
+    """
+    Reads and writes the events, profiles, and status_history collections.
+
+    :param mongo_uri: str or None, connection string, MONGO_URI when None
+    :param db_name: str or None, database name, MONGO_DB_NAME when None
+    :param cert_file_path: str or None, client certificate for X509 login, CERT_FILE_PATH when None
+    """
 
     def __init__(
         self,
@@ -84,7 +94,7 @@ class MongoStorage:
         self._ensure_indexes()
 
     def _ensure_indexes(self) -> None:
-        """Create necessary performance and uniqueness indexes."""
+        """Create the lookup and uniqueness indexes on all three collections."""
         try:
             # Events indexes
             self.events_col.create_index("event_id", unique=True)
@@ -131,26 +141,15 @@ class MongoStorage:
         similarity_threshold: float = 0.25,
         **kwargs,
     ) -> int:
-        """Save a batch of raw events with text-similarity verification and collision defense.
+        """
+        Save events, merging with any stored event that has the same id.
+        A new id is inserted. When the id exists the texts are compared. Near identical text refreshes engagement
+        counts and adds the query to matched_queries, moderately similar text is treated as an edit and replaces
+        the text, and unrelated text is treated as an id collision and stored under a new key.
 
-        Deduplication Algorithm:
-        1. Query DB for existing documents matching event_ids in this batch.
-        2. If event_id is NEW:
-           - Insert cleanly with all fields and initial matched_queries.
-        3. If event_id MATCHES an existing document:
-           - Compare incoming text with existing DB text:
-             a. EXACT / HIGH SIMILARITY (sim >= 0.95):
-                - Same post re-encountered: refresh dynamic engagement metrics (likes, reposts, labels)
-                  and append query to matched_queries ($addToSet). Preserve original text and timestamps.
-             b. SOMEWHAT SIMILAR (similarity_threshold <= sim < 0.95):
-                - EDITED POST: Author edited post text. Update text, clean_text, NLP word/char counts,
-                  entities, and mark is_edited=True and previous_text=existing_text, while also
-                  updating engagement metrics and accumulating matched_queries.
-             c. COMPLETELY DIFFERENT TEXT (sim < similarity_threshold):
-                - COLLISION EDGE CASE: Two completely different posts accidentally produced the same ID.
-                  DO NOT overwrite the original post and DO NOT update its metrics.
-                  Disambiguate the new post with a collision key and insert it independently,
-                  protecting the original post and preserving both records.
+        :param events: list of RawEventRecord, events to save
+        :param similarity_threshold: float, below this the texts count as different posts
+        :returns: int, documents inserted or updated
         """
         if not events:
             return 0
@@ -274,7 +273,12 @@ class MongoStorage:
             return bwe.details.get("nInserted", 0) + bwe.details.get("nUpserted", 0)
 
     def save_profiles(self, profiles: List[ProfileMetadata], **kwargs) -> int:
-        """Upsert enriched profile records by DID."""
+        """
+        Insert or update profiles by DID.
+
+        :param profiles: list of ProfileMetadata, profiles to save
+        :returns: int, documents inserted or updated
+        """
         if not profiles:
             return 0
 
@@ -296,10 +300,13 @@ class MongoStorage:
             return bwe.details.get("nUpserted", 0)
 
     def save_status_checks(self, records: List[AccountStatusRecord], **kwargs) -> int:
-        """Update or insert canonical status checks (strictly 1 document per account).
-        
-        Only writes transition entries to the transitions array if status, category,
-        or labels actually change. If unchanged, updates last_checked_at and increments check_count.
+        """
+        Store today's status for each account, one document per account.
+        A transition is appended only when the status, category, or labels change, otherwise only
+        last_checked_at and check_count are updated.
+
+        :param records: list of AccountStatusRecord, today's checks
+        :returns: int, documents inserted or updated
         """
         if not records:
             return 0
@@ -427,15 +434,28 @@ class MongoStorage:
             return bwe.details.get("nUpserted", 0) + bwe.details.get("nModified", 0)
 
     def get_distinct_dids(self) -> List[str]:
-        """Fetch all unique DIDs observed across stored raw events."""
+        """
+        All account DIDs seen in events.
+
+        :returns: list of str, distinct DIDs
+        """
         return self.events_col.distinct("did")
 
     def get_already_enriched_dids(self) -> Set[str]:
-        """Fetch all DIDs that already have profile metadata."""
+        """
+        Account DIDs that already have a profile.
+
+        :returns: set of str, DIDs with profiles
+        """
         return set(self.profiles_col.distinct("did"))
 
     def get_post_uris(self, sample_limit: Optional[int] = None) -> List[str]:
-        """Fetch distinct post URIs for original posts that are not marked as deleted."""
+        """
+        URIs of original posts not yet marked deleted.
+
+        :param sample_limit: int or None, cap on URIs returned, all when None
+        :returns: list of str, post URIs
+        """
         query = {"collection": "app.bsky.feed.post", "post_uri": {"$ne": None}, "is_deleted": {"$ne": True}}
         cursor = self.events_col.find(query, {"post_uri": 1})
         if sample_limit:
@@ -443,7 +463,12 @@ class MongoStorage:
         return [doc["post_uri"] for doc in cursor if "post_uri" in doc]
 
     def update_post_metrics(self, updates: List[Dict[str, Any]]) -> int:
-        """Batch update like/repost counts and deletion status for posts."""
+        """
+        Write refreshed engagement counts and deletion flags to posts.
+
+        :param updates: list of dict, each with post_uri and the fields to set
+        :returns: int, documents modified
+        """
         if not updates:
             return 0
         operations = []
@@ -469,7 +494,11 @@ class MongoStorage:
             return bwe.details.get("nModified", 0)
 
     def get_dataset_summary(self) -> Dict[str, Any]:
-        """Generate comprehensive dataset metrics across all collections."""
+        """
+        Counts of events, accounts, profiles, labels, and statuses across the collections.
+
+        :returns: dict, summary counts
+        """
         total_events = self.events_col.estimated_document_count()
         unique_dids = len(self.get_distinct_dids())
         profiles_count = self.profiles_col.estimated_document_count()

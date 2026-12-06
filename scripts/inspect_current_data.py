@@ -1,4 +1,4 @@
-"""Audit existing stored dataset for scam signatures and deleted/banned accounts."""
+"""Print an audit of the stored data, covering scam markers, deleted posts, and banned or deactivated accounts."""
 
 from __future__ import annotations
 
@@ -16,6 +16,11 @@ from chorusrank.storage.mongo import MongoStorage
 
 
 def audit_dataset(backend_choice: str = "auto"):
+    """
+    Print counts and examples of scam markers, deletions, and account statuses.
+
+    :param backend_choice: str, auto, mongodb, or parquet
+    """
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 

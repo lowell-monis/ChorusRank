@@ -1,4 +1,4 @@
-"""CLI script to run longitudinal takedowns, deactivations, and post engagement/deletion checks."""
+"""Command line entry for the daily status probe and post metrics refresh, run by the GitHub Action."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from chorusrank.storage.mongo import MongoStorage
 
 
 def main() -> None:
+    """Parse options, probe account statuses, and refresh post engagement and deletion flags."""
     parser = argparse.ArgumentParser(description="Probe accounts and refresh post metrics/deletions")
     parser.add_argument("--account-limit", type=int, default=None, help="Max accounts to probe")
     parser.add_argument("--post-limit", type=int, default=None, help="Max posts to refresh")

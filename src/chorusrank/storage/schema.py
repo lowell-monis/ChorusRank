@@ -1,10 +1,4 @@
-"""Data schemas for ChorusRank.
-
-Designed for comprehensive multimodal analysis:
-- Graph mining (co-activity, interaction, reply, quote, repost, domain-sharing)
-- NLP & text similarity (MinHash/LSH, n-grams, lexical entropy, embeddings)
-- Longitudinal tracking & multi-column moderation label recoding
-"""
+"""Pydantic schemas for the records stored by ChorusRank."""
 
 from __future__ import annotations
 
@@ -13,7 +7,10 @@ from pydantic import BaseModel, Field
 
 
 class RawEventRecord(BaseModel):
-    """Schema for a post, reply, or repost event with complete graph & content context."""
+    """
+    One post or repost with its text, engagement counts, extracted links, mentions, tags, reply and
+    quote targets, collection metadata, and the raw API payload.
+    """
     event_id: str
     did: str
     handle: Optional[str] = None
@@ -81,7 +78,7 @@ class RawEventRecord(BaseModel):
 
 
 class ProfileMetadata(BaseModel):
-    """Schema for account profile metadata with deep moderation label flags."""
+    """One account profile with counts, creation time, and moderation label flags."""
     did: str
     handle: str
     display_name: Optional[str] = None
@@ -114,7 +111,7 @@ class ProfileMetadata(BaseModel):
 
 
 class AccountStatusRecord(BaseModel):
-    """Schema for longitudinal takedown & suspension checks with multi-column recoding."""
+    """One daily status check of an account, with its status, labels, and the label columns derived from them."""
     did: str
     handle: Optional[str] = None
     status: str  # "ACTIVE", "TAKEDOWN", "DEACTIVATED", "NOT_FOUND", "RATE_LIMITED", "UNRECOGNIZED_ERROR", "NETWORK_ERROR"
@@ -158,7 +155,7 @@ class AccountStatusRecord(BaseModel):
 
 
 class GoldLabelRecord(BaseModel):
-    """Schema for hand-labeled gold evaluation set."""
+    """One hand label from the gold evaluation set."""
     did: str
     handle: Optional[str] = None
     gold_label: str  # "INAUTHENTIC_COORDINATED", "ORGANIC_BENIGN", "UNCERTAIN"

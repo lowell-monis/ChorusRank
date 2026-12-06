@@ -1,8 +1,6 @@
-"""Utility script to reset and flush the ChorusRank dataset cleanly.
-
-Wipes:
-- MongoDB collections: 'events', 'profiles', 'status_history' in ChorusRank database
-- Local fallback files: data/raw/*.parquet, data/enriched/*.parquet, data/processed/*.parquet, data/chorusrank.duckdb
+"""
+Delete the whole dataset, both the MongoDB collections and the local Parquet and DuckDB files.
+Destructive, do not run against the production database.
 """
 
 from __future__ import annotations
@@ -16,7 +14,11 @@ from chorusrank.storage.mongo import MongoStorage
 
 
 def reset_local_storage(data_dir: Path = Path("data")) -> None:
-    """Remove all generated local parquet and duckdb files."""
+    """
+    Delete local Parquet and DuckDB files.
+
+    :param data_dir: Path, data folder
+    """
     count = 0
     if not data_dir.exists():
         return
@@ -33,7 +35,11 @@ def reset_local_storage(data_dir: Path = Path("data")) -> None:
 
 
 def reset_mongo_storage(storage: MongoStorage) -> None:
-    """Drop or clear all documents in ChorusRank MongoDB collections."""
+    """
+    Delete every document in the events, profiles, and status_history collections.
+
+    :param storage: MongoStorage, connected storage
+    """
     db = storage.db
     cols = ["events", "profiles", "status_history"]
     for col_name in cols:
@@ -43,6 +49,7 @@ def reset_mongo_storage(storage: MongoStorage) -> None:
 
 
 def main() -> None:
+    """Ask for confirmation, then reset local and MongoDB storage."""
     parser = argparse.ArgumentParser(description="Flush and restart ChorusRank dataset")
     parser.add_argument(
         "--confirm",

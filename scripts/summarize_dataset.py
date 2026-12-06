@@ -1,4 +1,4 @@
-"""Generate dataset statistics, schema dimensions, and error summaries for the Intermediate Report."""
+"""Print dataset counts and schema sizes, used for the intermediate report."""
 
 from __future__ import annotations
 
@@ -6,6 +6,12 @@ from chorusrank.storage import get_storage, MongoStorage, ChorusStorage
 
 
 def format_bytes(size: int) -> str:
+    """
+    Human readable byte size.
+
+    :param size: int, size in bytes
+    :returns: str, size with a unit such as KB or MB
+    """
     for unit in ["B", "KB", "MB", "GB"]:
         if size < 1024:
             return f"{size:.2f} {unit}"
@@ -14,6 +20,7 @@ def format_bytes(size: int) -> str:
 
 
 def main() -> None:
+    """Print the dataset summary from the configured backend."""
     storage = get_storage()
     summary = storage.get_dataset_summary()
     total_dids = len(storage.get_distinct_dids())

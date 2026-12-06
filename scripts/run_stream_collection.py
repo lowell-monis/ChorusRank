@@ -1,4 +1,4 @@
-"""CLI script to run live Bluesky Jetstream firehose collection with real-time keyword filtering."""
+"""Command line entry for live collection from the Jetstream firehose."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from chorusrank.storage import get_storage
 
 
 async def async_main() -> None:
+    """Parse options and stream from Jetstream until stopped or the event limit is reached."""
     parser = argparse.ArgumentParser(description="Stream live events from Bluesky Jetstream with real-time keyword filtering")
     parser.add_argument("--filter-keywords", action="store_true", help="Filter live stream for campaign keywords (default: enabled)")
     parser.add_argument("--keywords", type=str, nargs="+", default=None, help="Custom list of keywords to filter on")
@@ -45,6 +46,7 @@ async def async_main() -> None:
 
 
 def main() -> None:
+    """Run async_main in an event loop."""
     asyncio.run(async_main())
 
 
