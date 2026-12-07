@@ -1,0 +1,103 @@
+# ChorusRank
+
+Finding coordinated groups of accounts on Bluesky. Coordinated accounts post the same or nearly the same
+text, links, or replies at nearly the same time. ChorusRank finds near-duplicate posts with MinHash and
+locality sensitive hashing, links accounts that post the same thing within minutes into a co-activity graph,
+splits that graph into communities with Louvain, tests whether each group's timing is tighter than chance,
+and scores every account with classifiers trained on Bluesky takedowns.
+
+MinHash, locality sensitive hashing, and Louvain are written from scratch and checked against reference
+libraries in `tests/`.
+
+## Setup
+
+Python 3.10 or newer and [uv](https://docs.astral.sh/uv/) are needed.
+
+```bash
+uv sync --extra dev
+```
+
+## Data
+
+The analysis never reads the live database. It reads a frozen snapshot in `data/snapshot/<date>/`, three
+Parquet files (`events`, `profiles`, `status_history`) and a `manifest.json` with row counts, export time, and
+the code version. The results in the report use the snapshot `2026-12-06`.
+
+There are two ways to get it.
+
+1. Download the snapshot archive (link in the report appendix) and unpack it so that
+   `data/snapshot/2026-12-06/manifest.json` exists.
+2. With read access to the project's MongoDB database, put `MONGO_URI=...` in a `.env` file and export a new
+   snapshot. A new export also contains posts collected after 6 December, so its numbers will differ.
+
+```bash
+uv run python -m chorusrank.snapshot export --date 2026-12-06
+```
+
+## Reproduce the results
+
+Run the steps in order, or run `notebooks/00_reproduce.ipynb`, which calls the same commands. Each step reads
+the previous step's output from `data/processed/<step>/<snapshot>/` and writes its own.
+
+| step | command | output |
+|---|---|---|
+| 1. clean the raw data | `uv run python -m chorusrank.preprocess` | posts, links, interactions, labels, accounts |
+| 2. near-duplicate search | `uv run python scripts/run_similarity.py` | near-duplicate clusters and a recall check |
+| 3. co-activity graph and communities | `uv run python scripts/run_graph.py` | edges at 60 s, 5 min, 1 h, 24 h, and Louvain communities |
+| 4. timing test | `uv run python scripts/run_significance.py` | p- and q-values per cluster, the 20 minute rule baseline |
+| 5. account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
+| 6. models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
+| 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph |
+
+Step 1 also uses repost times recovered by `scripts/backfill_repost_times.py`, which queries public Bluesky
+servers. Its output for the snapshot is included in the snapshot archive, so it does not need to be rerun.
+
+## Figures
+
+Every figure in the report and the slides is made in a notebook in `notebooks/`, saved to `figures/`.
+
+| notebook | contents |
+|---|---|
+| `01_data` | records per day, timestamp corrections, label counts |
+| `02_similarity` | exact against near-duplicate coverage, LSH S-curve, band layout recall |
+| `03_graph` | graph size by time window, community sizes, largest communities |
+| `04_significance` | observed against shuffled timing, p-values, takedown rate by group |
+| `05_models` | model comparison, precision-recall curves, feature groups, slices, importance, error analysis |
+
+```bash
+uv run jupyter lab notebooks
+```
+
+## Prototype
+
+A small web app to look up an account's score and evidence, or browse near-duplicate clusters in tight sync.
+It reads the outputs of steps 1 to 7.
+
+```bash
+uv run streamlit run app/streamlit_app.py
+```
+
+## Tests
+
+```bash
+uv run pytest -q
+```
+
+## Layout
+
+```
+src/chorusrank/
+    snapshot.py        export and load the frozen snapshot
+    preprocess/        cleaning, text normalization, links, interactions, labels
+    similarity/        shingles, MinHash, LSH, clusters (from scratch)
+    graph/             co-activity graph, Louvain and propagation (from scratch), timing test
+    features/          account features in five groups
+    models/            classifiers, anomaly detectors, grouped splits, measures
+    topics.py          search query to topic family
+    paths.py           output folders
+    collection/        data collection, finished and not part of the analysis
+scripts/               one script per analysis step
+notebooks/             every figure, and the full reproduction run
+app/                   prototype
+tests/                 checks of the from-scratch algorithms and the evaluation code
+```

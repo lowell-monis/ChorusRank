@@ -15,14 +15,14 @@ from pathlib import Path
 import pandas as pd
 
 from .. import snapshot
-from . import entities as E
-from . import integrate as I
-from . import labels as L
-from . import posts as P
-from . import temporal as T
 from .config import Config
+from .entities import build_interactions, extract_post_entities
+from .integrate import build_accounts, handle_map
+from .labels import collect_account_labels, fuse_labels, label_summary, resolve_labels, status_summary, status_timeline
 from .load import load_all
+from .posts import build_posts, content_groups, load_repost_times
 from .report import write_report
+from .temporal import activity_buckets, add_buckets, add_time_slices
 
 ROOT = Path(__file__).resolve().parents[3]
 DROP_FROM_POSTS = ["embed", "raw_payload__indexedAt", "raw_payload__record__via",
@@ -103,27 +103,27 @@ def run(cfg: Config) -> dict:
     raw = load_all(cfg)
 
     print("posts")
-    repost_times = P.load_repost_times(cfg.repost_times, ROOT / "data" / "processed" / "reposts" / snap)
-    posts, stats["dedup"] = P.build_posts(raw["events"], cfg, repost_times)
+    repost_times = load_repost_times(cfg.repost_times, ROOT / "data" / "processed" / "reposts" / snap)
+    posts, stats["dedup"] = build_posts(raw["events"], cfg, repost_times)
     stats["dedup"]["repost_times_recovered"] = int(posts["ts_source"].eq("repost_backfill").sum())
-    posts = T.add_buckets(posts, cfg)
-    posts, stats["time_slices"] = T.add_time_slices(posts, cfg)
-    groups = P.content_groups(posts)
+    posts = add_buckets(posts, cfg)
+    posts, stats["time_slices"] = add_time_slices(posts, cfg)
+    groups = content_groups(posts)
 
     print("entities and interactions")
-    hmap = I.handle_map(posts, raw["profiles"])
-    entities = E.extract_post_entities(posts, hmap)
-    interactions = E.build_interactions(posts, entities)
-    activity = T.activity_buckets(posts, cfg)
+    handles = handle_map(posts, raw["profiles"])
+    entities = extract_post_entities(posts, handles)
+    interactions = build_interactions(posts, entities)
+    activity = activity_buckets(posts, cfg)
 
     print("labels")
-    timeline = L.status_timeline(raw["status"])
-    resolved = L.resolve_labels(L.collect_account_labels(raw["status"], raw["profiles"], posts), cfg, reference_time)
+    timeline = status_timeline(raw["status"])
+    resolved = resolve_labels(collect_account_labels(raw["status"], raw["profiles"], posts), cfg, reference_time)
     all_dids = pd.Index(posts["did"].unique()).union(raw["profiles"]["did"].dropna().unique()).union(timeline["did"].unique())
-    labels = L.fuse_labels(all_dids, L.status_summary(timeline), L.label_summary(resolved, cfg), raw["profiles"], cfg)
+    labels = fuse_labels(all_dids, status_summary(timeline), label_summary(resolved, cfg), raw["profiles"], cfg)
 
     print("accounts")
-    accounts = I.build_accounts(posts, entities, interactions, groups, raw["profiles"], labels)
+    accounts = build_accounts(posts, entities, interactions, groups, raw["profiles"], labels)
 
     posts_out = posts.drop(columns=[c for c in DROP_FROM_POSTS if c in posts]).assign(
         embed_type=posts["embed"].map(lambda e: e.get("$type") if isinstance(e, dict) else None))

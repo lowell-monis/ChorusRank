@@ -10,11 +10,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from chorusrank import snapshot
 from chorusrank.similarity import SimilarityConfig, run, s_curve
 from chorusrank.similarity.validate import band_grid
+from chorusrank.paths import snapshot_name, stage_dir
 
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def parse_args():
@@ -52,8 +51,8 @@ def write_outputs(out: Path, res, posts_meta, report: dict) -> None:
 def main():
     """Load the snapshot, run near-duplicate detection, validate it, and write the outputs."""
     args = parse_args()
-    snap = args.snapshot or snapshot.latest_snapshot().name
-    posts = pd.read_parquet(ROOT / "data" / "processed" / "pp" / snap / "posts.parquet",
+    snap = snapshot_name(args.snapshot)
+    posts = pd.read_parquet(stage_dir("pp", snap) / "posts.parquet",
                             columns=["event_id", "did", "handle", "ts", "query_tag", "norm_text", "n_content_tokens", "similarity_eligible"])
     posts = posts[posts["similarity_eligible"]]
     cfg = SimilarityConfig(shingle=args.shingle, k=args.k or (5 if args.shingle == "char" else 3), threshold=args.threshold)
@@ -69,7 +68,7 @@ def main():
     if not args.no_validate:
         report["validation"] = band_grid(res.signatures, res.shingle_sets, cfg.threshold)
 
-    out = ROOT / "data" / "processed" / "similarity" / report["snapshot"] / f"{cfg.shingle}{cfg.k}_t{cfg.threshold}"
+    out = stage_dir("similarity", snap, f"{cfg.shingle}{cfg.k}_t{cfg.threshold}")
     write_outputs(out, res, posts.set_index("event_id")[["did", "handle", "ts", "query_tag"]], report)
     print(json.dumps({k: v for k, v in report.items() if k != "s_curve"}, indent=2, default=str))
     print(f"written to {out}")

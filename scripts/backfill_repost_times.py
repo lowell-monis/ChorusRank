@@ -9,14 +9,13 @@ listRecords, and matches the reposted post. Read only. Results go to a local fil
 
 import argparse
 import time
-from pathlib import Path
 
 import pandas as pd
 import requests
 
 from chorusrank import snapshot
+from chorusrank.paths import stage_dir
 
-ROOT = Path(__file__).resolve().parents[1]
 PLC = "https://plc.directory"
 
 
@@ -131,7 +130,7 @@ def main():
     reposts = events[events.collection == "app.bsky.feed.repost"][["event_id", "did", "reposted_uri"]]
     out = backfill(reposts, RepoClient(), args.max_pages)
 
-    path = ROOT / "data" / "processed" / "reposts" / snap / "repost_times.parquet"
+    path = stage_dir("reposts", snap) / "repost_times.parquet"
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(path, index=False)
     print(out["outcome"].value_counts().to_string())
