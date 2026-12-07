@@ -105,3 +105,37 @@ def test_disparity_keeps_dominant_edge():
     kept = disparity_filter(edges, alpha=0.05)
     assert ("h", "n0") in set(map(tuple, kept[["a", "b"]].values))
     assert ("h", "n5") not in set(map(tuple, kept[["a", "b"]].values))
+
+
+def test_propagation_matches_closed_form():
+    from chorusrank.graph.propagation import averaging_matrix, closed_form, propagate
+
+    G = nx.connected_watts_strogatz_graph(40, 4, 0.2, seed=1)
+    a, b = np.array(G.edges()).T
+    P = averaging_matrix(40, a, b, np.random.default_rng(0).random(len(a)) + 0.1)
+    s = np.random.default_rng(1).random(40)
+    assert np.allclose(propagate(P, s, 0.7, tol=1e-12), closed_form(P, s, 0.7), atol=1e-8)
+    assert np.allclose(propagate(P, s, 0.0), s)
+
+
+def test_propagation_keeps_isolated_and_separates_cliques():
+    from chorusrank.graph.propagation import averaging_matrix, propagate
+
+    G = nx.disjoint_union(nx.complete_graph(10), nx.complete_graph(10))
+    G.add_edge(0, 10)
+    a, b = np.array(G.edges()).T
+    P = averaging_matrix(21, a, b, np.ones(len(a)))
+    s = np.zeros(21)
+    s[[1, 2]] = 1.0
+    s[20] = 0.5
+    r = propagate(P, s, 0.85)
+    assert r[20] == 0.5
+    assert r[3:10].min() > r[11:20].max()
+
+
+def test_strong_links():
+    from chorusrank.graph.propagation import strong_links
+
+    edges = pd.DataFrame({"a": ["x", "x", "y", "p"], "b": ["y", "z", "z", "q"], "coactions": [1, 1, 1, 1]})
+    kept = strong_links(edges)
+    assert set(map(tuple, kept[["a", "b"]].values)) == {("x", "y"), ("x", "z"), ("y", "z")}

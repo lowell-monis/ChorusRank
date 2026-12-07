@@ -1,0 +1,79 @@
+"""
+ChorusRank propagation on the co-activity graph, compared with the classifier's own scores.
+
+The prior is each account's out-of-fold classifier score from scripts/run_models.py, so no account's prior
+was trained on its own label. Campaign groups contain whole graph components and stay inside one fold, so
+propagation never mixes scores across folds. alpha is chosen on the training accounts and the variants are
+measured on the test accounts, on all accounts, and on the accounts inside the graph, where propagation can
+change anything. The last two include the training accounts used to choose alpha, one setting only.
+Results go to data/processed/models/<snapshot>/<label>/propagation.json.
+
+V0 is the classifier alone. V3 propagates over strong links with every edge counting 1. V4 uses edge weights
+over all links. V5 uses edge weights over strong links. The pair classifier of the full design is not built
+yet, so co-activity weights stand in for it.
+"""
+
+import argparse
+import json
+
+import pandas as pd
+
+from chorusrank.graph import propagate_scores
+from chorusrank.models import summary
+from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir
+
+VARIANTS = {"V3_unweighted_strong": {"weighted": False, "strong": True},
+            "V4_weighted_all_links": {"weighted": True, "strong": False},
+            "V5_weighted_strong": {"weighted": True, "strong": True}}
+ALPHAS = [0.5, 0.7, 0.85, 0.95]
+
+
+def parse_args():
+    """
+    Command line options.
+
+    :returns: argparse.Namespace, parsed options
+    """
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
+    ap.add_argument("--label", default="y_strict")
+    ap.add_argument("--graph", default=GRAPH_RUN)
+    return ap.parse_args()
+
+
+def main():
+    """Choose alpha per variant on training accounts, then measure every variant on test accounts."""
+    args = parse_args()
+    snap = snapshot_name(args.snapshot)
+    run = stage_dir("models", snap, args.label)
+    scores = pd.read_parquet(run / "scores.parquet").set_index("did")
+    edges = pd.read_parquet(stage_dir("graph", snap, args.graph) / "edges.parquet")
+    train, test = ~scores["in_test"], scores["in_test"]
+    y = scores["y"]
+
+    in_graph = scores.index.isin(pd.concat([edges["a"], edges["b"]]))
+    views = {"test": test.to_numpy(), "all_accounts": slice(None), "graph_accounts": in_graph}
+
+    def measures(r):
+        return {view: summary(y.to_numpy()[rows], r.to_numpy()[rows]) for view, rows in views.items()}
+
+    report = {"graph_accounts": int(in_graph.sum()), "graph_positives": int(y[in_graph].sum()),
+              "test_positives_in_graph": int(y[test & in_graph].sum()), "V0_classifier": measures(scores["score"])}
+    out = pd.DataFrame({"did": scores.index, "V0_classifier": scores["score"].to_numpy()})
+    for name, options in VARIANTS.items():
+        by_alpha = {a: propagate_scores(scores["score"], edges, a, **options) for a in ALPHAS}
+        fit = {a: summary(y[train].to_numpy(), r[train].to_numpy())["average_precision"] for a, r in by_alpha.items()}
+        alpha = max(fit, key=fit.get)
+        r = by_alpha[alpha]
+        report[name] = {"alpha": alpha, "train_average_precision_by_alpha": fit} | measures(r)
+        out[name] = r.to_numpy()
+    for name in report:
+        if name.startswith("V"):
+            print(name, {v: round(report[name][v]["average_precision"], 4) for v in views})
+    out.to_parquet(run / "propagation_scores.parquet", index=False)
+    (run / "propagation.json").write_text(json.dumps(report, indent=2, default=float), encoding="utf-8")
+    print(f"written to {run}")
+
+
+if __name__ == "__main__":
+    main()

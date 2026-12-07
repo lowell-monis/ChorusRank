@@ -29,6 +29,11 @@ dependencies = [
     "datasketch>=2.0.0",
     "python-louvain>=0.16",
     "regex>=2026.9.29",
+    "matplotlib>=3.10.9",
+    "streamlit>=1.65.0",
+    "jupyter>=1.1.1",
+    "nbconvert>=7.17.2",
+    "ipykernel>=7.3.0",
 ]
 
 [project.optional-dependencies]

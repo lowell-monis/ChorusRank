@@ -143,8 +143,9 @@ def display_clean(text: str | None) -> str:
 
 def normalize(text: str | None, facets=None, *, mask_numbers: bool = True, drop_emoji: bool = True) -> dict:
     """
-    Normalize one post for similarity. Emoji are taken out before NFKC, which would otherwise turn some
-    of them into punctuation. NFKC also folds styled letters such as bold or full-width characters.
+    Normalize one post for similarity. Unicode compatibility folding (NFKC) turns styled letters such as
+    bold or full-width characters into plain ones. Emoji are taken out first because the folding would
+    turn some of them into punctuation.
 
     :param text: str or None, raw post text
     :param facets: list of dict or None, facets from the post record

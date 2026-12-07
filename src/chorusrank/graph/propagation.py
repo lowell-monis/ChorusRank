@@ -1,0 +1,107 @@
+"""
+ChorusRank propagation. Each account starts from a prior risk, here a classifier's out-of-fold score, and
+repeatedly mixes in the average risk of its co-activity neighbours.
+
+r = alpha * P r + (1 - alpha) * s
+
+s is the prior, P the neighbour averaging matrix with row u holding u's edge weights divided by their sum,
+and alpha how much neighbours count. The repeated update converges to r = (1 - alpha) (I - alpha P)^-1 s,
+the same fixed point as label propagation in the graph classification lecture and Zhou et al. (2004).
+An account without neighbours keeps its prior. Only scipy sparse matrices and numpy are used.
+
+Strong links follow Effendy et al. (2017) as used in SybilHunter. An edge is kept when its two accounts
+share a neighbour or acted together at least twice, which drops one-off coincidences.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+
+
+def averaging_matrix(n: int, a: np.ndarray, b: np.ndarray, w: np.ndarray) -> sp.csr_matrix:
+    """
+    Row-normalized weighted adjacency matrix of an undirected graph. Rows of isolated nodes are zero.
+
+    :param n: int, number of nodes
+    :param a: numpy int array, first endpoint of each edge
+    :param b: numpy int array, second endpoint of each edge
+    :param w: numpy array, edge weights
+    :returns: scipy csr matrix, n by n
+    """
+    W = sp.coo_matrix((np.concatenate([w, w]), (np.concatenate([a, b]), np.concatenate([b, a]))), shape=(n, n)).tocsr()
+    strength = np.asarray(W.sum(axis=1)).ravel()
+    inv = np.divide(1.0, strength, out=np.zeros(n), where=strength > 0)
+    return sp.diags(inv) @ W
+
+
+def propagate(P: sp.csr_matrix, prior: np.ndarray, alpha: float = 0.85, tol: float = 1e-8,
+              max_iter: int = 200) -> np.ndarray:
+    """
+    Iterate r = alpha P r + (1 - alpha) s until the change is below tol. Isolated nodes are left at their
+    prior instead of being shrunk, since their rows of P are zero.
+
+    :param P: scipy csr matrix, averaging matrix
+    :param prior: numpy array, prior risk s
+    :param alpha: float, weight of the neighbours, 0 returns the prior
+    :param tol: float, stop when the summed absolute change is below this
+    :param max_iter: int, most iterations
+    :returns: numpy array, propagated risk
+    """
+    isolated = np.asarray(P.sum(axis=1)).ravel() == 0
+    keep = np.where(isolated, 1.0, 1 - alpha)
+    r = prior.astype(float).copy()
+    for _ in range(max_iter):
+        new = alpha * (P @ r) * ~isolated + keep * prior
+        if np.abs(new - r).sum() < tol:
+            return new
+        r = new
+    return r
+
+
+def closed_form(P: sp.csr_matrix, prior: np.ndarray, alpha: float = 0.85) -> np.ndarray:
+    """
+    Exact fixed point (1 - alpha) (I - alpha P)^-1 s for a graph without isolated nodes, used to check propagate.
+
+    :param P: scipy csr matrix, averaging matrix
+    :param prior: numpy array, prior risk
+    :param alpha: float, weight of the neighbours
+    :returns: numpy array, propagated risk
+    """
+    n = P.shape[0]
+    return (1 - alpha) * sp.linalg.spsolve((sp.identity(n, format="csc") - alpha * P).tocsc(), prior)
+
+
+def strong_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
+    """
+    Edges whose accounts share a neighbour or acted together at least min_coactions times.
+
+    :param edges: DataFrame, edges with a, b, coactions
+    :param min_coactions: int, co-actions that keep an edge without a shared neighbour
+    :returns: DataFrame, kept edges
+    """
+    nbrs = pd.concat([edges[["a", "b"]], edges[["b", "a"]].rename(columns={"b": "a", "a": "b"})])
+    sets = nbrs.groupby("a")["b"].agg(set)
+    shared = [len(sets[a] & sets[b]) > 0 for a, b in zip(edges["a"], edges["b"])]
+    return edges[np.array(shared) | (edges["coactions"] >= min_coactions)].reset_index(drop=True)
+
+
+def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85, weighted: bool = True,
+                     strong: bool = True) -> pd.Series:
+    """
+    Propagate account scores over the co-activity graph.
+
+    :param scores: Series, prior score per account indexed by did
+    :param edges: DataFrame, co-activity edges with a, b, weight, coactions
+    :param alpha: float, weight of the neighbours
+    :param weighted: bool, use edge weights, otherwise every edge counts 1
+    :param strong: bool, keep only strong links
+    :returns: Series, propagated score per account
+    """
+    e = strong_links(edges) if strong else edges
+    e = e[e["a"].isin(scores.index) & e["b"].isin(scores.index)]
+    idx = pd.Series(np.arange(len(scores)), index=scores.index)
+    w = e["weight"].to_numpy() if weighted else np.ones(len(e))
+    P = averaging_matrix(len(scores), e["a"].map(idx).to_numpy(), e["b"].map(idx).to_numpy(), w)
+    return pd.Series(propagate(P, scores.to_numpy(), alpha), index=scores.index)

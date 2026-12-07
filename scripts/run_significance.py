@@ -9,18 +9,16 @@ posts that were already close in time, so their p-values are descriptive only.
 
 import argparse
 import json
-from pathlib import Path
 
 import pandas as pd
 
-from chorusrank import snapshot
 from chorusrank.graph import item_tables
 from chorusrank.graph.significance import (
     StratumShuffler, community_rows, nd_rows, permutation_test, post_strata, synchrony_baseline, select_testable,
 )
 from chorusrank.topics import family
+from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
 
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def parse_args():
@@ -31,8 +29,8 @@ def parse_args():
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
-    ap.add_argument("--similarity", default="char5_t0.6", help="similarity run folder")
-    ap.add_argument("--graph", default="w300_all_nd-link-target", help="graph run folder")
+    ap.add_argument("--similarity", default=SIMILARITY_RUN, help="similarity run folder")
+    ap.add_argument("--graph", default=GRAPH_RUN, help="graph run folder")
     ap.add_argument("--perms", type=int, default=1000)
     ap.add_argument("--max-pairs", type=int, default=2000)
     ap.add_argument("--alpha", type=float, default=0.05)
@@ -84,15 +82,15 @@ def label_overlap(dids: pd.Index, labels: pd.Series) -> dict:
 def main():
     """Run both tests and the baseline, then write the tables and report."""
     args = parse_args()
-    snap = args.snapshot or snapshot.latest_snapshot().name
-    pp = ROOT / "data" / "processed" / "pp" / snap
+    snap = snapshot_name(args.snapshot)
+    pp = stage_dir("pp", snap)
     posts = pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts", "query_tag"]).dropna(subset=["ts"])
     posts = posts.reset_index(drop=True).assign(family=lambda d: family(d["query_tag"]))
     pos = pd.Series(posts.index, index=posts["event_id"])
     shuffler = StratumShuffler(*post_strata(posts), seed=args.seed)
 
-    sim_posts = pd.read_parquet(ROOT / "data" / "processed" / "similarity" / snap / args.similarity / "posts.parquet")
-    graph_dir = ROOT / "data" / "processed" / "graph" / snap / args.graph
+    sim_posts = pd.read_parquet(stage_dir("similarity", snap, args.similarity) / "posts.parquet")
+    graph_dir = stage_dir("graph", snap, args.graph)
     communities = pd.read_parquet(graph_dir / "communities.parquet")
     items = item_tables(sim_posts, posts, pd.read_parquet(pp / "post_entities.parquet"), pd.read_parquet(pp / "interactions.parquet"))
     labels = pd.read_parquet(pp / "labels.parquet", columns=["did", "y_strict"]).set_index("did")["y_strict"]
@@ -123,7 +121,7 @@ def main():
     acc["baseline_flag"] = acc.pop("triangles").notna()
     acc = acc.rename_axis("did").reset_index()
 
-    out = ROOT / "data" / "processed" / "significance" / snap / args.graph
+    out = stage_dir("significance", snap, args.graph)
     out.mkdir(parents=True, exist_ok=True)
     for name, df in tables.items():
         df.to_parquet(out / f"{name}_clusters.parquet", index=False)

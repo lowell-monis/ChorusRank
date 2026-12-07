@@ -73,8 +73,8 @@ def add_timestamps(ev: pd.DataFrame, cfg: Config, repost_times: pd.Series) -> pd
     """
     Pick each record's time. created_at is set by the client and can be faked, indexedAt is when Bluesky saw
     the post. created_at is used unless it is too far ahead of or behind indexedAt, then indexedAt is used.
-    Reposts are different because getRepostedBy gives only the reposter's profile times. Their time comes
-    from the repost backfill when available and is left missing otherwise.
+    Reposts are different because the collector stored the reposter's profile time, not the repost time.
+    Their time comes from the repost backfill when available and is left missing otherwise.
 
     :param ev: DataFrame, deduplicated events
     :param cfg: Config, skew limits

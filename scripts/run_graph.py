@@ -5,7 +5,6 @@ edges, communities, and a report to data/processed/graph/<snapshot>/<setting>.
 
 import argparse
 import json
-from pathlib import Path
 
 import community as community_louvain
 import networkx as nx
@@ -13,13 +12,12 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import normalized_mutual_info_score
 
-from chorusrank import snapshot
 from chorusrank.graph import (
     ITEM_KINDS, WeightedGraph, best_louvain, build_edges, disparity_filter, graph_summary, item_tables,
     min_coaction_filter,
 )
+from chorusrank.paths import SIMILARITY_RUN, snapshot_name, stage_dir
 
-ROOT = Path(__file__).resolve().parents[1]
 FILTERS = {"all": lambda e: e, "min2": min_coaction_filter, "disparity": disparity_filter}
 
 
@@ -31,7 +29,7 @@ def parse_args():
     """
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
-    ap.add_argument("--similarity", default="char5_t0.6", help="similarity run folder")
+    ap.add_argument("--similarity", default=SIMILARITY_RUN, help="similarity run folder")
     ap.add_argument("--window", type=float, default=300, help="main window in seconds")
     ap.add_argument("--sensitivity", type=float, nargs="*", default=[60, 3600, 86400])
     ap.add_argument("--filter", choices=list(FILTERS), default="all")
@@ -75,10 +73,10 @@ def run_louvain(edges: pd.DataFrame, seeds: int) -> tuple[pd.DataFrame, dict]:
 def main():
     """Build graphs for each window, run Louvain on the main one, and write outputs."""
     args = parse_args()
-    snap = args.snapshot or snapshot.latest_snapshot().name
-    pp = ROOT / "data" / "processed" / "pp" / snap
+    snap = snapshot_name(args.snapshot)
+    pp = stage_dir("pp", snap)
     posts = pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts"])
-    sim_posts = pd.read_parquet(ROOT / "data" / "processed" / "similarity" / snap / args.similarity / "posts.parquet")
+    sim_posts = pd.read_parquet(stage_dir("similarity", snap, args.similarity) / "posts.parquet")
     tables = item_tables(sim_posts, posts, pd.read_parquet(pp / "post_entities.parquet"), pd.read_parquet(pp / "interactions.parquet"))
     items = {k: v for k, v in tables.items() if k in args.kinds}
     n_accounts = posts["did"].nunique()
@@ -94,7 +92,7 @@ def main():
 
     communities, report["louvain"] = run_louvain(main_edges, args.seeds)
 
-    out = ROOT / "data" / "processed" / "graph" / snap / f"w{int(args.window)}_{args.filter}_{'-'.join(args.kinds)}"
+    out = stage_dir("graph", snap, f"w{int(args.window)}_{args.filter}_{'-'.join(args.kinds)}")
     out.mkdir(parents=True, exist_ok=True)
     main_edges.to_parquet(out / "edges.parquet", index=False)
     communities.to_parquet(out / "communities.parquet", index=False)

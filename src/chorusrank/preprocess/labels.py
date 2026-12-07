@@ -11,6 +11,7 @@ Known issue for the label owner. status_timeline expects one document per check 
 check_date, but status_history now stores one document per account with a transitions array, so the
 negative rule cannot be met until the timeline is rebuilt from transitions.
 """
+
 from __future__ import annotations
 
 import pandas as pd
@@ -21,7 +22,7 @@ from .util import flag, to_utc
 STATUS_ORDER = ["active", "deactivated", "not_found", "suspended", "takendown", "error", "other"]
 
 
-def _status_category(status, code, err_name, err_msg) -> str:
+def status_category(status, code, err_name, err_msg) -> str:
     """
     Normalized status category of one status check.
 
@@ -49,11 +50,12 @@ def _status_category(status, code, err_name, err_msg) -> str:
     return "other"
 
 
-
 def collect_account_labels(status: pd.DataFrame, profiles: pd.DataFrame,
                            posts: pd.DataFrame) -> pd.DataFrame:
     """
     Every account-level label seen in status checks, profiles, and post author fields, one row per sighting.
+    Column names follow the Bluesky label format. src is the labeler that applied the label, val the label
+    value such as spam, cts its creation time, neg whether it removes an earlier label, and exp its expiry.
 
     :param status: DataFrame, status checks with raw_labels
     :param profiles: DataFrame, profiles with raw_labels
@@ -147,7 +149,6 @@ def label_summary(resolved: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     return out
 
 
-
 def status_timeline(status: pd.DataFrame) -> pd.DataFrame:
     """
     One row per account and check day, the latest check that day, with a normalized status category.
@@ -158,7 +159,7 @@ def status_timeline(status: pd.DataFrame) -> pd.DataFrame:
     s = status.copy()
     s["checked_ts"] = to_utc(s["checked_at"])
     s["status_cat"] = [
-        _status_category(a, b, c, d) for a, b, c, d in
+        status_category(a, b, c, d) for a, b, c, d in
         zip(s["status"], s["status_code"], s["error_name"], s["error_message"])
     ]
     s["check_date"] = s["check_date"].fillna(s["checked_ts"].dt.strftime("%Y-%m-%d"))
@@ -168,6 +169,17 @@ def status_timeline(status: pd.DataFrame) -> pd.DataFrame:
             "error_name", "status_cat", "label_strict_takedown", "label_broad_inauthentic",
             "label_churn", "label_category", "is_self_declared_bot", "is_bot_labeled"]
     return s[keep].reset_index(drop=True)
+
+
+def came_back(statuses: pd.Series) -> bool:
+    """
+    Whether an account deactivated and later became active again, which is usually a normal user.
+
+    :param statuses: Series, status categories in time order
+    :returns: bool, True when a deactivation is followed by an active check
+    """
+    seq = list(statuses)
+    return any(s == "deactivated" and "active" in seq[i + 1:] for i, s in enumerate(seq))
 
 
 def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
@@ -195,11 +207,7 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
         out[f"ever_{cat}"] = out.index.isin(hit["did"])
         out[f"first_{cat}_ts"] = hit.groupby("did")["checked_ts"].min()
     out["all_valid_active"] = gv["status_cat"].agg(lambda s: bool((s == "active").all()))
-    # an account that deactivates and comes back is usually a normal user
-    def _reactivated(s):
-        seq = list(s)
-        return any(a == "deactivated" and "active" in seq[i + 1:] for i, a in enumerate(seq))
-    out["reactivated"] = gv["status_cat"].agg(_reactivated)
+    out["reactivated"] = gv["status_cat"].agg(came_back)
     out["n_status_changes"] = gv["status_cat"].agg(lambda s: int((s != s.shift()).sum() - 1))
     for c in ("label_strict_takedown", "label_broad_inauthentic", "label_churn",
               "is_self_declared_bot", "is_bot_labeled"):
@@ -208,7 +216,6 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
     for c in ("all_valid_active", "reactivated"):
         out[c] = out[c].fillna(False).astype(bool)
     return out
-
 
 
 def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame,
@@ -231,20 +238,17 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     for c in ("label_flag_takedown", "label_flag_suspend", "label_flag_spam"):
         y[f"profile_{c}"] = prof[c].reindex(y.index).fillna(False).astype(bool) if c in prof else False
 
-    def b(col):
-        return flag(y, col)
-
-    strict = (b("ever_takendown") | b("ever_suspended") | b("has_strict_mod_label")
-              | b("collector_label_strict_takedown") | b("profile_label_flag_takedown")
-              | b("profile_label_flag_suspend"))
-    coord = strict | b("has_coord_mod_label") | b("profile_label_flag_spam")
-    ended_gone = y["last_status"].isin(["deactivated", "not_found"]) & ~b("reactivated")
+    strict = (flag(y, "ever_takendown") | flag(y, "ever_suspended") | flag(y, "has_strict_mod_label")
+              | flag(y, "collector_label_strict_takedown") | flag(y, "profile_label_flag_takedown")
+              | flag(y, "profile_label_flag_suspend"))
+    coord = strict | flag(y, "has_coord_mod_label") | flag(y, "profile_label_flag_spam")
+    ended_gone = y["last_status"].isin(["deactivated", "not_found"]) & ~flag(y, "reactivated")
     # the collector's broad flag fires on any deactivation, so returning accounts are unknown
-    broad = coord | ended_gone | (b("collector_label_broad_inauthentic") & ~b("reactivated"))
+    broad = coord | ended_gone | (flag(y, "collector_label_broad_inauthentic") & ~flag(y, "reactivated"))
 
     n_valid = y["n_valid_checks"].fillna(0)
     span = y["valid_span_days"].fillna(0)
-    clean = (b("all_valid_active") & ~b("has_any_negative_mod_label") & ~broad)
+    clean = (flag(y, "all_valid_active") & ~flag(y, "has_any_negative_mod_label") & ~broad)
     negative = (clean & (n_valid >= cfg.min_valid_checks_for_negative)
                 & (span >= cfg.min_check_span_days_for_negative))
 
@@ -262,7 +266,7 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     state[y["n_check_days"].isna()] = "unknown_never_checked"
     state[y["n_check_days"].notna() & (n_valid == 0)] = "unknown_only_failed_checks"
     state[clean & ~negative & (n_valid > 0)] = "unknown_too_few_checks"
-    state[b("reactivated") & ~coord] = "unknown_reactivated"
+    state[flag(y, "reactivated") & ~coord] = "unknown_reactivated"
     state[negative] = "negative"
     state[broad & ~coord] = "positive_broad_only"
     state[coord & ~strict] = "positive_coord_label"
@@ -270,11 +274,11 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     y["label_state"] = state
 
     evidence_cols = {
-        "status_takedown": b("ever_takendown"), "status_suspended": b("ever_suspended"),
-        "mod_strict_label": b("has_strict_mod_label"), "mod_coord_label": b("has_coord_mod_label"),
-        "profile_spam_flag": b("profile_label_flag_spam"),
-        "collector_strict": b("collector_label_strict_takedown"),
-        "collector_broad": b("collector_label_broad_inauthentic"),
+        "status_takedown": flag(y, "ever_takendown"), "status_suspended": flag(y, "ever_suspended"),
+        "mod_strict_label": flag(y, "has_strict_mod_label"), "mod_coord_label": flag(y, "has_coord_mod_label"),
+        "profile_spam_flag": flag(y, "profile_label_flag_spam"),
+        "collector_strict": flag(y, "collector_label_strict_takedown"),
+        "collector_broad": flag(y, "collector_label_broad_inauthentic"),
         "ended_deactivated_or_deleted": ended_gone,
     }
     ev = pd.DataFrame(evidence_cols)
