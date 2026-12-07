@@ -27,12 +27,18 @@ There are two ways to get it.
 
 1. Download the snapshot archive (link in the report appendix) and unpack it so that
    `data/snapshot/2026-12-06/manifest.json` exists.
-2. With read access to the project's MongoDB database, put `MONGO_URI=...` in a `.env` file and export a new
-   snapshot. A new export also contains posts collected after 6 December, so its numbers will differ.
+2. With read access to the project's MongoDB database, put `MONGO_URI=...` in a `.env` file and rebuild the
+   snapshot from the live database, cut at the moment the original was exported.
 
 ```bash
-uv run python -m chorusrank.snapshot export --date 2026-12-06
+uv run python -m chorusrank.snapshot export --date 2026-12-06 --before 2026-12-06T17:49:07.505791+00:00
+uv run python scripts/backfill_repost_times.py
 ```
+
+The cut keeps exactly the posts, profiles, and accounts of the original and rewinds every account's status
+history to that moment. A few values the collector kept updating cannot be rewound, such as about 30 posts
+deleted since then and like counts, so a handful of numbers may differ slightly. Without `--before` the export
+takes everything collected so far.
 
 ## Reproduce the results
 
@@ -50,7 +56,8 @@ the previous step's output from `data/processed/<step>/<snapshot>/` and writes i
 | 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph |
 
 Step 1 also uses repost times recovered by `scripts/backfill_repost_times.py`, which queries public Bluesky
-servers. Its output for the snapshot is included in the snapshot archive, so it does not need to be rerun.
+servers. Its output is included in the snapshot archive. When rebuilding the snapshot from the database, run
+it once after the export.
 
 ## Figures
 

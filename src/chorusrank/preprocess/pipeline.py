@@ -95,7 +95,7 @@ def run(cfg: Config) -> dict:
     out = Path(cfg.out_dir) if cfg.out_dir else ROOT / "data" / "processed" / "pp" / snap
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((snapshot.SNAPSHOT_DIR / snap / "manifest.json").read_text())
-    reference_time = pd.Timestamp(manifest["exported_at"])
+    reference_time = pd.Timestamp(manifest.get("reference_time") or manifest["exported_at"])
     stats: dict = {"snapshot": snap, "config": {k: sorted(v) if isinstance(v, frozenset) else v
                                                 for k, v in vars(cfg).items() if k != "mongo_uri"}}
 
