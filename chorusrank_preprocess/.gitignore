@@ -1,0 +1,15 @@
+# generated data and reports (contain real account data)
+data/
+*.parquet
+schema_report.txt
+report.md
+stats.json
+
+# secrets
+.env
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
