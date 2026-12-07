@@ -10,67 +10,10 @@ by many accounts carry little evidence, so they are weighted by inverse document
 
 from __future__ import annotations
 
-import json
 import math
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import numpy as np
 import pandas as pd
-
-HOST_ALIASES = {"youtu.be": "youtube.com", "twitter.com": "x.com", "m.youtube.com": "youtube.com"}
-TRACKING_PARAMS = {"fbclid", "gclid", "ref", "ref_src", "si", "igshid"}
-
-
-def canonical_url(url: str) -> str | None:
-    """
-    Reduce a link to a canonical form so trivial variants match. Lowercases the host, drops www,
-    tracking parameters, fragments, and trailing slashes, and maps host aliases.
-
-    :param url: str, raw link
-    :returns: str or None, canonical link, None for bare domains or unparsable input
-    """
-    try:
-        parts = urlsplit(url.strip())
-    except ValueError:
-        return None
-    host = parts.netloc.lower().removeprefix("www.")
-    host = HOST_ALIASES.get(host, host)
-    path = parts.path.rstrip("/")
-    query = urlencode([(k, v) for k, v in parse_qsl(parts.query)
-                       if not (k.lower().startswith("utm_") or k.lower() in TRACKING_PARAMS)])
-    if not host or (not path and not query):
-        return None
-    return urlunsplit(("https", host, path, query, ""))
-
-
-def corrected_times(events: pd.DataFrame, ahead: str = "5min", behind: str = "1D") -> pd.DataFrame:
-    """
-    Post times with backdated or future createdAt values replaced by the server indexedAt time.
-    createdAt is set by the client and can be faked, indexedAt is when Bluesky saw the post.
-
-    :param events: DataFrame, needs event_id, created_at, raw_payload as a JSON string
-    :param ahead: str, createdAt later than indexedAt by more than this is replaced
-    :param behind: str, createdAt earlier than indexedAt by more than this is replaced
-    :returns: DataFrame, event_id, t as UTC datetime, ts_corrected as bool
-    """
-    created = pd.to_datetime(events["created_at"], utc=True, format="ISO8601", errors="coerce")
-    indexed = pd.to_datetime(events["raw_payload"].map(_indexed_at), utc=True, format="ISO8601", errors="coerce")
-    bad = indexed.notna() & ((created > indexed + pd.Timedelta(ahead)) | (created < indexed - pd.Timedelta(behind)) | created.isna())
-    return pd.DataFrame({"event_id": events["event_id"], "t": created.where(~bad, indexed),
-                         "ts_corrected": bad}).reset_index(drop=True)
-
-
-def _indexed_at(raw) -> str | None:
-    """
-    indexedAt field of a raw post payload.
-
-    :param raw: str or dict or None, raw payload
-    :returns: str or None, ISO time
-    """
-    if isinstance(raw, str):
-        raw = json.loads(raw)
-    return raw.get("indexedAt") if isinstance(raw, dict) else None
-
 
 def sync_pairs(items: pd.DataFrame, window: float, max_group: int = 1000) -> tuple[pd.DataFrame, list]:
     """
@@ -116,38 +59,26 @@ def _timed(df: pd.DataFrame, ts: pd.Series) -> pd.DataFrame:
     return df.assign(ts=df["event_id"].map(ts)).dropna(subset=["ts"])[["event_id", "did", "item", "ts"]]
 
 
-def target_items(events: pd.DataFrame) -> pd.DataFrame:
-    """
-    Accounts each post is aimed at, meaning mentioned accounts, the author replied to, and the author quoted.
-    Self targets are dropped, so threads of an account replying to itself do not count.
-
-    :param events: DataFrame, needs event_id, did, mentions, reply_parent_did, quote_did
-    :returns: DataFrame, event_id, did, item with the target DID as item
-    """
-    mentions = events[["event_id", "did", "mentions"]].explode("mentions").rename(columns={"mentions": "item"})
-    replies = events[["event_id", "did", "reply_parent_did"]].rename(columns={"reply_parent_did": "item"})
-    quotes = events[["event_id", "did", "quote_did"]].rename(columns={"quote_did": "item"})
-    out = pd.concat([mentions, replies, quotes]).dropna(subset=["item"])
-    return out[out["item"] != out["did"]]
-
-
-def item_tables(sim_posts: pd.DataFrame, events: pd.DataFrame) -> dict[str, pd.DataFrame]:
+def item_tables(sim_posts: pd.DataFrame, posts: pd.DataFrame, entities: pd.DataFrame,
+                interactions: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """
     Timed items per post, one table per kind. nd is the near-duplicate cluster, link a canonical link,
-    and target an account the post mentions, replies to, or quotes.
+    and target an account the post mentions, replies to, quotes, or reposts. Self targets are dropped,
+    so an account replying to its own thread does not count.
 
     :param sim_posts: DataFrame, similarity output with event_id, did, nd_cluster
-    :param events: DataFrame, snapshot posts with event_id, did, created_at, raw_payload, urls, mentions,
-        reply_parent_did, quote_did
+    :param posts: DataFrame, chorusrank.preprocess posts with event_id and corrected ts
+    :param entities: DataFrame, chorusrank.preprocess post_entities with event_id, did, entity_type, value
+    :param interactions: DataFrame, chorusrank.preprocess interactions with event_id, src_did, dst_did, is_self
     :returns: dict of str to DataFrame, item tables with event_id, did, item, ts
     """
-    ts = corrected_times(events).set_index("event_id")["t"].astype("int64") / 1e9
-    links = events[["event_id", "did", "urls"]].explode("urls")
-    links["item"] = links["urls"].map(canonical_url, na_action="ignore")
+    ts = posts.set_index("event_id")["ts"].dropna().astype("int64") / 1e9
+    links = entities.loc[entities["entity_type"] == "url", ["event_id", "did", "value"]]
+    targets = interactions.loc[~interactions["is_self"], ["event_id", "src_did", "dst_did"]]
     return {
         "nd": _timed(sim_posts.rename(columns={"nd_cluster": "item"}), ts),
-        "link": _timed(links, ts),
-        "target": _timed(target_items(events), ts),
+        "link": _timed(links.rename(columns={"value": "item"}), ts),
+        "target": _timed(targets.rename(columns={"src_did": "did", "dst_did": "item"}), ts),
     }
 
 

@@ -1,4 +1,6 @@
-"""Write a human-readable validation report (report.md) and stats.json."""
+"""
+Write a readable validation report, report.md, and the raw numbers, stats.json.
+"""
 from __future__ import annotations
 
 import json
@@ -8,16 +10,37 @@ import pandas as pd
 
 
 def _vc(s: pd.Series, n: int = 20) -> dict:
+    """
+    Top value counts including missing values.
+
+    :param s: Series, values
+    :param n: int, number of values kept
+    :returns: dict of str to int, value to count
+    """
     return {str(k): int(v) for k, v in s.value_counts(dropna=False).head(n).items()}
 
 
 def _table(d: dict, h1: str = "value", h2: str = "count") -> str:
+    """
+    Two-column markdown table.
+
+    :param d: dict, rows as key to value
+    :param h1: str, first header
+    :param h2: str, second header
+    :returns: str, markdown table
+    """
     lines = [f"| {h1} | {h2} |", "|---|---:|"]
     lines += [f"| {k} | {v:,} |" if isinstance(v, int) else f"| {k} | {v} |" for k, v in d.items()]
     return "\n".join(lines)
 
 
 def _label_counts(acc: pd.DataFrame) -> dict:
+    """
+    Positive, negative, and unknown counts for each target.
+
+    :param acc: DataFrame, accounts with y_strict, y_coord, y_broad
+    :returns: dict, counts per target
+    """
     out = {}
     for y in ("y_strict", "y_coord", "y_broad"):
         out[y] = {"positive": int((acc[y] == 1).sum()), "negative": int((acc[y] == 0).sum()),
@@ -26,6 +49,13 @@ def _label_counts(acc: pd.DataFrame) -> dict:
 
 
 def write_report(out: Path, t: dict[str, pd.DataFrame], stats: dict) -> None:
+    """
+    Write stats.json and report.md for one run.
+
+    :param out: Path, output folder
+    :param t: dict of str to DataFrame, output tables
+    :param stats: dict, statistics collected during the run, extended in place
+    """
     posts, acc, groups = t["posts"], t["accounts"], t["content_groups"]
     ent, inter = t["post_entities"], t["interactions"]
     authors = acc.loc[acc["has_posts"]]
@@ -62,7 +92,6 @@ def write_report(out: Path, t: dict[str, pd.DataFrame], stats: dict) -> None:
     ev = authors["label_evidence"].explode().dropna()
     s["label_evidence_authors"] = _vc(ev)
 
-    # Per time slice: accounts active in that slice and their label balance.
     per_slice = {}
     sl = authors[["did", "time_slices_active", "y_coord", "y_strict"]].explode("time_slices_active")
     for name, g in sl.groupby("time_slices_active"):
@@ -79,7 +108,7 @@ def write_report(out: Path, t: dict[str, pd.DataFrame], stats: dict) -> None:
                                 "y_coord_neg": int((g["y_coord"] == 0).sum())}
     s["per_topic"] = dict(sorted(per_topic.items(), key=lambda kv: -kv[1]["accounts"])[:25])
 
-    (out / "stats.json").write_text(json.dumps(s, indent=2, default=str))
+    (out / "stats.json").write_text(json.dumps(s, indent=2, default=str), encoding="utf-8")
 
     md = ["# Preprocessing report", ""]
     md += ["## Records", _table(s["dedup"]), ""]
@@ -96,11 +125,7 @@ def write_report(out: Path, t: dict[str, pd.DataFrame], stats: dict) -> None:
         md.append("")
     md += ["## Entities", _table(s["entities"]), "", "Top domains:", _table(s["top_domains"]), ""]
     md += ["## Interactions", _table(s["interactions"]), ""]
-    md += ["## Co-activity edges", "| window (s) | keyed events | groups ≥2 accounts | dense windows skipped | edges |",
-           "|---:|---:|---:|---:|---:|"]
-    md += [f"| {c['window_s']} | {c['keyed_events']:,} | {c['key_groups_with_2plus_accounts']:,} | "
-           f"{c['dense_windows_skipped']:,} | {c['edges']:,} |" for c in s["coactivity"]]
-    md += ["", "## Coverage", _table(s["coverage"]), ""]
+    md += ["## Coverage", _table(s["coverage"]), ""]
     md += ["## Labels", "Label state, all accounts:", _table(s["label_state_all_accounts"]), "",
            "Targets, authors only:", "| target | positive | negative | unknown |", "|---|---:|---:|---:|"]
     md += [f"| {k} | {v['positive']:,} | {v['negative']:,} | {v['unknown']:,} |"
@@ -117,4 +142,4 @@ def write_report(out: Path, t: dict[str, pd.DataFrame], stats: dict) -> None:
            "| query tag | accounts | y_coord + | y_coord − |", "|---|---:|---:|---:|"]
     md += [f"| {k} | {v['accounts']:,} | {v['y_coord_pos']:,} | {v['y_coord_neg']:,} |"
            for k, v in s["per_topic"].items()]
-    (out / "report.md").write_text("\n".join(md) + "\n")
+    (out / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")

@@ -12,8 +12,7 @@ import pytest
 from sklearn.metrics import normalized_mutual_info_score
 
 from chorusrank.graph import (
-    WeightedGraph, aggregate, best_louvain, build_edges, canonical_url, corrected_times,
-    disparity_filter, modularity, sync_pairs, target_items,
+    WeightedGraph, aggregate, best_louvain, build_edges, disparity_filter, item_tables, modularity, sync_pairs,
 )
 
 
@@ -69,12 +68,6 @@ def test_planted_partition_recovered():
     assert normalized_mutual_info_score(nx_labels, labels) > 0.9
 
 
-def test_canonical_url():
-    assert canonical_url("https://WWW.Example.com/a/?utm_source=x&id=3#top") == "https://example.com/a?id=3"
-    assert canonical_url("https://youtu.be/abc") == "https://youtube.com/abc"
-    assert canonical_url("https://example.com/") is None
-
-
 def test_sync_pairs_window():
     items = pd.DataFrame({"item": [1, 1, 1, 2, 2], "did": ["a", "b", "c", "a", "a"], "ts": [0, 100, 1000, 0, 5]})
     pairs, skipped = sync_pairs(items, window=300)
@@ -94,19 +87,16 @@ def test_build_edges_counts_and_idf():
     assert e["n_target"].sum() == 0
 
 
-def test_target_items_drop_self():
-    ev = pd.DataFrame({"event_id": [1, 2], "did": ["a", "b"], "mentions": [["x", "a"], []],
-                       "reply_parent_did": ["a", "y"], "quote_did": [None, "z"]})
-    got = set(map(tuple, target_items(ev)[["did", "item"]].values))
-    assert got == {("a", "x"), ("b", "y"), ("b", "z")}
-
-
-def test_corrected_times_replaces_backdated():
-    ev = pd.DataFrame({"event_id": [1, 2], "created_at": ["2020-01-01T00:00:00Z", "2026-10-30T00:00:00Z"],
-                       "raw_payload": ['{"indexedAt": "2026-10-30T00:00:01Z"}', '{"indexedAt": "2026-10-30T00:00:01Z"}']})
-    out = corrected_times(ev)
-    assert out.ts_corrected.tolist() == [True, False]
-    assert out.t.iloc[0] == pd.Timestamp("2026-10-30T00:00:01Z")
+def test_item_tables_drop_self_and_untimed():
+    posts = pd.DataFrame({"event_id": [1, 2, 3], "ts": pd.to_datetime([0, 10, None], unit="s", utc=True)})
+    sim = pd.DataFrame({"event_id": [1, 2], "did": ["a", "b"], "nd_cluster": [7, 7]})
+    ent = pd.DataFrame({"event_id": [1, 1, 3], "did": ["a", "a", "c"], "entity_type": ["url", "hashtag", "url"],
+                        "value": ["https://x.io/p", "tag", "https://x.io/p"]})
+    inter = pd.DataFrame({"event_id": [1, 2], "src_did": ["a", "b"], "dst_did": ["a", "z"], "is_self": [True, False]})
+    t = item_tables(sim, posts, ent, inter)
+    assert t["link"]["item"].tolist() == ["https://x.io/p"]
+    assert set(map(tuple, t["target"][["did", "item"]].values)) == {("b", "z")}
+    assert t["nd"]["ts"].tolist() == [0.0, 10.0]
 
 
 def test_disparity_keeps_dominant_edge():

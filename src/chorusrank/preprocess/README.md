@@ -6,21 +6,25 @@ and classification stages.
 
 ## Run
 
-```bash
-pip install -r requirements.txt
-export MONGO_URI='mongodb+srv://<user>:<password>@<your-cluster>.mongodb.net/?authSource=admin'
+Reads the frozen snapshot in `data/snapshot/<date>` by default, never the live database.
 
-python -m chorusrank_preprocess --out data/processed              # Parquet files
-python -m chorusrank_preprocess --out data/processed --write-mongo # + pp_* collections
-python -m chorusrank_preprocess --help                             # all settings
+```bash
+uv run python -m chorusrank.preprocess                          # latest snapshot
+uv run python -m chorusrank.preprocess --snapshot 2026-12-06    # a given snapshot
+uv run python -m chorusrank.preprocess --from-mongo             # live Atlas, needs MONGO_URI
+uv run python -m chorusrank.preprocess --help                   # all settings
 ```
 
-Run it from the folder that contains `chorusrank_preprocess/`. Full data takes
-about a minute plus download time. `data/processed/report.md` summarizes every
-step; read it after each run.
+Outputs go to `data/processed/pp/<snapshot>/`, with `report.md` summarizing
+every step. `--write-mongo` replaces the `pp_*` collections in Atlas (it drops
+them first). Repost times come from `data/processed/reposts/<snapshot>/` when the
+backfill has been run (`scripts/backfill_repost_times.py`).
 
-Tests (no database needed): `python -m pytest tests -q`. They run the whole
-pipeline on a synthetic copy of your schema in `tests/make_fixture.py`.
+Downstream, `scripts/run_similarity.py` reads `norm_text` from `posts`, and
+`scripts/run_graph.py` reads `ts`, `post_entities` and `interactions`. Co-activity
+edges are built in `chorusrank.graph`, not here.
+
+There are no tests for this package yet.
 
 ## Outputs
 
@@ -31,7 +35,6 @@ pipeline on a synthetic copy of your schema in `tests/make_fixture.py`.
 | `post_entities` | post × entity | canonical URLs, domains, hashtags, mentioned DIDs, emoji |
 | `interactions` | link | directed account→account edges: reply, quote, repost, mention |
 | `activity_buckets` | account × bucket × width | per-interval counts at 60 / 300 / 900 s |
-| `coactivity_edges` | account pair × window | pairs that hit the same text, URL, repost, quote or reply target within the window. Input for your own graph and community detection |
 | `status_timeline` | account × check day | normalized re-check results |
 | `account_labels_raw` | account × labeler × value | labels after negation and expiry, tagged `moderation` / `third_party` / `self` |
 | `labels` | account | fused targets `y_strict`, `y_coord`, `y_broad`, `label_state`, `label_evidence`, `label_first_ts` |
@@ -66,11 +69,6 @@ imports), `indexedAt` is used and the row is flagged (`ts_source`,
 `is_backdated`, `is_future_dated`). Without this, imported posts would appear
 as fake bursts.
 
-**Co-activity.** For each shared target, account pairs acting within the window
-of each other are counted, using a sliding window so bucket edges never split a
-burst. Windows with more than 50 accounts (viral content) are skipped and
-counted in the report.
-
 **Deleted content.** Deleted posts stay in every table, because the activity
 happened and deleting after a burst is itself a pattern. `text_status` says
 whether text was captured before deletion; only rows with text are used for
@@ -99,4 +97,10 @@ activity before it to avoid leaking the label.
 give the three or more time and topic slices for the evaluation. The report
 shows how many labeled accounts fall in each.
 
-All thresholds are in `chorusrank_preprocess/config.py` and most are CLI flags.
+All thresholds are in `config.py` and most are CLI flags.
+
+**Known label issue.** `status_history` now holds one document per account with
+a `transitions` list, while `status_timeline` expects one document per check.
+As a result no account currently reaches 0, and `y_strict` has positives only.
+`y_coord` also matches the `profile_label_flag_spam` substring and `y_broad`
+uses the collector's broad flag. These are open for the label owner.

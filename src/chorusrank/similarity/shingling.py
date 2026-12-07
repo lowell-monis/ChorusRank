@@ -1,5 +1,5 @@
 """
-Text normalization and shingling for near-duplicate search.
+Shingling for near-duplicate search. Texts arrive already normalized by chorusrank.preprocess.text.
 
 A shingle is a short overlapping piece of a text, either k consecutive characters or k consecutive words.
 Two posts are near-duplicates when their sets of shingles overlap heavily, which survives small edits
@@ -9,38 +9,10 @@ that exact matching misses.
 from __future__ import annotations
 
 import hashlib
-import re
-import unicodedata
 
 import numpy as np
 
 PRIME = (1 << 31) - 1
-
-_URL = re.compile(r"(https?://\S+|www\.\S+|\b[\w-]+\.(com|net|org|io|ch|me|xyz|co|app|ly|gg)(/\S*)?)", re.I)
-_MENTION = re.compile(r"@[\w.-]+")
-_ZERO_WIDTH = re.compile(r"[​-‏⁠﻿]")
-_DIGITS = re.compile(r"\d+")
-_PUNCT = re.compile(r"[^\w\s#]")
-_SPACE = re.compile(r"\s+")
-
-
-def normalize(text: str | None) -> str:
-    """
-    Reduce a post to the form compared for similarity, so that templates differing only in links,
-    mentions, numbers, case, or punctuation look the same. Links become url, mentions become mention,
-    and every run of digits becomes 0.
-
-    :param text: str or None, raw post text
-    :returns: str, normalized text, empty when the input is empty
-    """
-    if not text:
-        return ""
-    t = _ZERO_WIDTH.sub("", unicodedata.normalize("NFKC", text)).casefold()
-    t = _URL.sub(" url ", t)
-    t = _MENTION.sub(" mention ", t)
-    t = _DIGITS.sub("0", t)
-    t = _PUNCT.sub(" ", t).replace("_", " ")
-    return _SPACE.sub(" ", t).strip()
 
 
 def char_shingles(text: str, k: int = 5) -> set[str]:
