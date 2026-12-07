@@ -28,6 +28,7 @@ dependencies = [
     "scipy>=1.15.3",
     "datasketch>=2.0.0",
     "python-louvain>=0.16",
+    "regex>=2026.9.29",
 ]
 
 [project.optional-dependencies]

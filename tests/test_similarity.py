@@ -11,8 +11,9 @@ from datasketch import MinHash
 
 from chorusrank.similarity import (
     LSHIndex, MinHasher, Shingler, SimilarityConfig, approx_threshold, char_shingles,
-    choose_params, cluster_pairs, estimate_jaccard, jaccard, normalize, run, s_curve,
+    choose_params, cluster_pairs, estimate_jaccard, jaccard, run, s_curve,
 )
+from chorusrank.preprocess.text import normalize
 from chorusrank.similarity.validate import brute_force_pairs, recall
 
 WORDS = ("wallet recovery support crypto token airdrop claim free giveaway link telegram bonus "
@@ -42,9 +43,18 @@ def make_corpus(n_templates=60, copies=6, n_noise=400, seed=0):
     return texts
 
 
+def norm(text):
+    return normalize(text)["norm_text"]
+
+
+def posts_frame(texts):
+    out = pd.DataFrame([normalize(t) for t in texts])
+    return out.assign(event_id=range(len(texts)))
+
+
 def test_normalize_masks_noise():
-    a = normalize("Claim 500 $ETH now at https://scam.xyz/abc @bob.bsky.social!!")
-    b = normalize("claim 750 $eth NOW at https://other.io @alice")
+    a = norm("Claim 500 $ETH now at https://scam.xyz/abc @bob.bsky.social!!")
+    b = norm("claim 750 $eth NOW at https://other.io @alice.bsky.social")
     assert a == b
 
 
@@ -94,7 +104,7 @@ def test_s_curve_and_params():
 
 
 def test_lsh_recall_against_brute_force():
-    texts = [normalize(t) for t in make_corpus(80, 5, 600, seed=3)]
+    texts = [norm(t) for t in make_corpus(80, 5, 600, seed=3)]
     ids = Shingler().ids_many(texts)
     sets = [set(x.tolist()) for x in ids]
     sig = MinHasher(128).signatures(ids)
@@ -115,6 +125,6 @@ def test_union_find_components():
 
 def test_pipeline_groups_templates():
     texts = make_corpus(10, 4, 30, seed=4)
-    res = run(pd.DataFrame({"event_id": range(len(texts)), "text": texts}), SimilarityConfig(threshold=0.6))
+    res = run(posts_frame(texts), SimilarityConfig(threshold=0.6))
     assert (res.posts.groupby("nd_cluster").size() >= 4).sum() >= 8
     assert res.stats["verified_pairs"] <= res.stats["candidate_pairs"]

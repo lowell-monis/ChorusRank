@@ -1,27 +1,36 @@
-"""Ground-truth construction from moderation labels and daily re-checks.
+"""
+Ground truth from moderation labels and daily status checks.
 
-Takedown labels are sparse and one-sided: an account that was never taken
-down is not proof of a genuine account, it may simply not have been caught
-yet. So each target has three states:
+Labels are sparse and one-sided. An account never taken down is not proof of a genuine account, it may not
+have been caught yet. So each target has three states. 1 means positive evidence such as a takedown, a
+suspension, or a moderation label. 0 means checked often enough over enough days, always active, and never
+labeled by a moderation service. NaN means unknown, for example too few checks or ambiguous outcomes.
+Train and evaluate on the 0 and 1 rows, and keep the NaN rows for unsupervised baselines.
 
-    1   positive evidence (takedown, suspension, moderation label, ...)
-    0   negative: checked enough times over enough days, always active, and
-        never labeled by a moderation service
-    NaN unknown: too few checks, only failed checks, or ambiguous outcomes
-
-Train and evaluate on the 0/1 rows. Keep the NaN rows for unsupervised
-baselines (Isolation Forest) and for reporting how sparsity affects results.
+Known issue for the label owner. status_timeline expects one document per check with checked_at and
+check_date, but status_history now stores one document per account with a transitions array, so the
+negative rule cannot be met until the timeline is rebuilt from transitions.
 """
 from __future__ import annotations
 
 import pandas as pd
 
 from .config import Config
+from .util import flag, to_utc
 
 STATUS_ORDER = ["active", "deactivated", "not_found", "suspended", "takendown", "error", "other"]
 
 
 def _status_category(status, code, err_name, err_msg) -> str:
+    """
+    Normalized status category of one status check.
+
+    :param status: str or None, stored status
+    :param code: int or None, HTTP status code
+    :param err_name: str or None, API error name
+    :param err_msg: str or None, API error message
+    :returns: str, one of STATUS_ORDER
+    """
     s = str(status or "").upper()
     e = str(err_name or "")
     m = str(err_msg or "").lower()
@@ -40,11 +49,17 @@ def _status_category(status, code, err_name, err_msg) -> str:
     return "other"
 
 
-# ---------------------------------------------------------------- labels ----
 
 def collect_account_labels(status: pd.DataFrame, profiles: pd.DataFrame,
                            posts: pd.DataFrame) -> pd.DataFrame:
-    """Every account-level label seen anywhere, one row per sighting."""
+    """
+    Every account-level label seen in status checks, profiles, and post author fields, one row per sighting.
+
+    :param status: DataFrame, status checks with raw_labels
+    :param profiles: DataFrame, profiles with raw_labels
+    :param posts: DataFrame, posts with author_labels
+    :returns: DataFrame, did, src, val, uri, cts, neg, exp, seen_in, cts_ts, exp_ts
+    """
     rows = []
 
     def add(did, labels, source):
@@ -70,18 +85,22 @@ def collect_account_labels(status: pd.DataFrame, profiles: pd.DataFrame,
     for did, labs in zip(posts["did"], posts["author_labels"]):
         add(did, labs, "events_author")
     df = pd.DataFrame(rows, columns=["did", "src", "val", "uri", "cts", "neg", "exp", "seen_in"])
-    df["cts_ts"] = pd.to_datetime(df["cts"], utc=True, errors="coerce", format="ISO8601")
-    df["exp_ts"] = pd.to_datetime(df["exp"], utc=True, errors="coerce", format="ISO8601")
+    df["cts_ts"] = to_utc(df["cts"])
+    df["exp_ts"] = to_utc(df["exp"])
     return df
 
 
 def resolve_labels(raw: pd.DataFrame, cfg: Config, now: pd.Timestamp) -> pd.DataFrame:
-    """Apply negations and expiry; classify the label source.
+    """
+    Apply negations and expiry and classify each label's source. Self labels such as !no-unauthenticated are
+    account preferences, never moderation evidence. A later negating label from the same source cancels the
+    label, and expired labels are inactive.
 
-    * self-labels (src == the account itself, e.g. "!no-unauthenticated") are
-      user preferences, never moderation evidence;
-    * a later `neg: true` label from the same source cancels the label;
-    * expired labels are inactive."""
+    :param raw: DataFrame, label sightings
+    :param cfg: Config, labeler settings
+    :param now: Timestamp, reference time for expiry, the snapshot time
+    :returns: DataFrame, latest state per account, source, and value, with active and source_kind
+    """
     if raw.empty:
         return raw.assign(active=pd.Series(dtype=bool), source_kind=pd.Series(dtype=object))
     r = raw.drop_duplicates(["did", "src", "val", "cts", "neg"]).copy()
@@ -100,6 +119,13 @@ def resolve_labels(raw: pd.DataFrame, cfg: Config, now: pd.Timestamp) -> pd.Data
 
 
 def label_summary(resolved: pd.DataFrame, cfg: Config) -> pd.DataFrame:
+    """
+    Per-account label columns from resolved labels.
+
+    :param resolved: DataFrame, resolved labels
+    :param cfg: Config, label value sets
+    :returns: DataFrame, label lists and has_ flags indexed by did
+    """
     act = resolved.loc[resolved["active"]]
     mod = act.loc[act["source_kind"] == "moderation"]
     strict = mod.loc[mod["val"].isin(cfg.strict_label_values)]
@@ -121,13 +147,16 @@ def label_summary(resolved: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     return out
 
 
-# --------------------------------------------------------------- status -----
 
 def status_timeline(status: pd.DataFrame) -> pd.DataFrame:
-    """One row per account per check day (latest check that day), with a
-    normalized status category."""
+    """
+    One row per account and check day, the latest check that day, with a normalized status category.
+
+    :param status: DataFrame, status checks
+    :returns: DataFrame, timeline rows
+    """
     s = status.copy()
-    s["checked_ts"] = pd.to_datetime(s["checked_at"], utc=True, errors="coerce", format="ISO8601")
+    s["checked_ts"] = to_utc(s["checked_at"])
     s["status_cat"] = [
         _status_category(a, b, c, d) for a, b, c, d in
         zip(s["status"], s["status_code"], s["error_name"], s["error_message"])
@@ -142,6 +171,12 @@ def status_timeline(status: pd.DataFrame) -> pd.DataFrame:
 
 
 def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
+    """
+    Per-account summary of the status timeline, counting failed checks as missing.
+
+    :param tl: DataFrame, status timeline
+    :returns: DataFrame, check counts, spans, ever_ flags, first_ times, reactivation, indexed by did
+    """
     valid = tl.loc[tl["status_cat"] != "error"]
     g = tl.groupby("did")
     out = pd.DataFrame({
@@ -160,7 +195,7 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
         out[f"ever_{cat}"] = out.index.isin(hit["did"])
         out[f"first_{cat}_ts"] = hit.groupby("did")["checked_ts"].min()
     out["all_valid_active"] = gv["status_cat"].agg(lambda s: bool((s == "active").all()))
-    # Deactivated, then active again: the account came back (often a normal user).
+    # an account that deactivates and comes back is usually a normal user
     def _reactivated(s):
         seq = list(s)
         return any(a == "deactivated" and "active" in seq[i + 1:] for i, a in enumerate(seq))
@@ -175,10 +210,21 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-# ----------------------------------------------------------------- fuse -----
 
 def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame,
                 profiles: pd.DataFrame, cfg: Config) -> pd.DataFrame:
+    """
+    Combine status, labels, and profile flags into the targets y_strict, y_coord, and y_broad, a label_state
+    explaining each account, the positive evidence, and label_first_ts, the earliest positive evidence.
+    Features must use only activity before label_first_ts.
+
+    :param accounts_index: Index, all account DIDs
+    :param stat: DataFrame, status summary
+    :param labs: DataFrame, label summary
+    :param profiles: DataFrame, raw profiles
+    :param cfg: Config, negative thresholds
+    :returns: DataFrame, one row per account with targets and evidence
+    """
     y = pd.DataFrame(index=accounts_index.rename("did"))
     y = y.join(stat).join(labs)
     prof = profiles.drop_duplicates("did").set_index("did")
@@ -186,15 +232,14 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
         y[f"profile_{c}"] = prof[c].reindex(y.index).fillna(False).astype(bool) if c in prof else False
 
     def b(col):
-        return y[col].fillna(False).astype(bool) if col in y else pd.Series(False, index=y.index)
+        return flag(y, col)
 
     strict = (b("ever_takendown") | b("ever_suspended") | b("has_strict_mod_label")
               | b("collector_label_strict_takedown") | b("profile_label_flag_takedown")
               | b("profile_label_flag_suspend"))
     coord = strict | b("has_coord_mod_label") | b("profile_label_flag_spam")
     ended_gone = y["last_status"].isin(["deactivated", "not_found"]) & ~b("reactivated")
-    # The collector's broad flag fires on any deactivation; an account that came
-    # back afterwards is treated as unknown rather than positive.
+    # the collector's broad flag fires on any deactivation, so returning accounts are unknown
     broad = coord | ended_gone | (b("collector_label_broad_inauthentic") & ~b("reactivated"))
 
     n_valid = y["n_valid_checks"].fillna(0)
@@ -234,8 +279,6 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     }
     ev = pd.DataFrame(evidence_cols)
     y["label_evidence"] = ev.apply(lambda r: [k for k, v in r.items() if v], axis=1)
-    # Earliest moment positive evidence existed. Features must come from
-    # activity before this time to avoid leaking the label.
     times = pd.concat([y.get("first_takendown_ts"), y.get("first_suspended_ts"),
                        y.get("first_mod_label_ts")], axis=1)
     y["label_first_ts"] = times.min(axis=1)

@@ -1,7 +1,7 @@
 """
 End-to-end near-duplicate detection on posts.
 
-Posts are normalized, identical normalized texts are collapsed, the distinct texts are shingled,
+Posts arrive normalized by chorusrank.preprocess, identical normalized texts are collapsed, the distinct texts are shingled,
 MinHashed, and banded with LSH, candidates are verified with exact Jaccard, and verified pairs are
 joined into clusters with union-find.
 """
@@ -17,7 +17,7 @@ import pandas as pd
 from .clusters import cluster_pairs
 from .lsh import LSHIndex, approx_threshold, choose_params, verify_pairs
 from .minhash import MinHasher
-from .shingling import Shingler, normalize
+from .shingling import Shingler
 
 
 @dataclass
@@ -31,7 +31,7 @@ class SimilarityConfig:
     :param threshold: float, minimum Jaccard for a verified pair
     :param bands: int or None, LSH bands, chosen from the threshold when None
     :param rows: int or None, LSH rows per band, chosen with bands
-    :param min_tokens: int, posts with fewer normalized words are dropped
+    :param min_tokens: int, posts with fewer content words are dropped
     :param max_bucket: int, larger LSH buckets are skipped
     :param seed: int, MinHash seed
     """
@@ -80,15 +80,14 @@ class SimilarityResult:
 
 def prepare_texts(posts: pd.DataFrame, min_tokens: int) -> tuple[pd.DataFrame, pd.Series]:
     """
-    Normalize posts, drop short ones, and give identical normalized texts one shared text_id.
+    Drop short posts and give identical normalized texts one shared text_id.
 
-    :param posts: DataFrame, needs event_id and text
-    :param min_tokens: int, minimum normalized words to keep a post
+    :param posts: DataFrame, needs event_id, norm_text, n_content_tokens from chorusrank.preprocess
+    :param min_tokens: int, minimum content words to keep a post
     :returns: (DataFrame, Series), kept posts with norm and text_id, and the distinct texts indexed by text_id
     """
-    df = posts[["event_id", "text"]].copy()
-    df["norm"] = df["text"].map(normalize)
-    df = df[df["norm"].str.split().str.len() >= min_tokens].reset_index(drop=True)
+    df = posts.loc[posts["n_content_tokens"] >= min_tokens, ["event_id", "norm_text"]].rename(columns={"norm_text": "norm"})
+    df = df.reset_index(drop=True)
     df["text_id"], uniq = pd.factorize(df["norm"])
     return df, pd.Series(uniq)
 
@@ -126,7 +125,7 @@ def run(posts: pd.DataFrame, cfg: SimilarityConfig | None = None) -> SimilarityR
     """
     Find near-duplicate clusters among posts.
 
-    :param posts: DataFrame, needs event_id and text
+    :param posts: DataFrame, needs event_id, norm_text, n_content_tokens
     :param cfg: SimilarityConfig or None, defaults when None
     :returns: SimilarityResult, clusters, pairs, signatures, and stats
     """
@@ -162,7 +161,7 @@ def run(posts: pd.DataFrame, cfg: SimilarityConfig | None = None) -> SimilarityR
         **summarize(df, texts, len(candidates), len(index.skipped_buckets)),
         "seconds": timer.laps,
     }
-    return SimilarityResult(df.drop(columns=["text"]), texts, pairs, sig, sets, stats)
+    return SimilarityResult(df, texts, pairs, sig, sets, stats)
 
 
 class _Timer:

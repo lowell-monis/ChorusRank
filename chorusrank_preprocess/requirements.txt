@@ -1,4 +1,0 @@
-pandas>=2.0
-pyarrow>=12
-regex>=2023.0
-pymongo[srv]>=4.6

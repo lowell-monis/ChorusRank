@@ -1,5 +1,5 @@
 """
-Build the temporal co-activity graph from the snapshot and the near-duplicate clusters, run Louvain, and write
+Build the temporal co-activity graph from the preprocessed snapshot and the near-duplicate clusters, run Louvain, and write
 edges, communities, and a report to data/processed/graph/<snapshot>/<setting>.
 """
 
@@ -76,11 +76,12 @@ def main():
     """Build graphs for each window, run Louvain on the main one, and write outputs."""
     args = parse_args()
     snap = args.snapshot or snapshot.latest_snapshot().name
-    events = snapshot.load("events", snap, parse_json=False)
-    events = events[events.collection == "app.bsky.feed.post"]
+    pp = ROOT / "data" / "processed" / "pp" / snap
+    posts = pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts"])
     sim_posts = pd.read_parquet(ROOT / "data" / "processed" / "similarity" / snap / args.similarity / "posts.parquet")
-    items = {k: v for k, v in item_tables(sim_posts, events).items() if k in args.kinds}
-    n_accounts = events["did"].nunique()
+    tables = item_tables(sim_posts, posts, pd.read_parquet(pp / "post_entities.parquet"), pd.read_parquet(pp / "interactions.parquet"))
+    items = {k: v for k, v in tables.items() if k in args.kinds}
+    n_accounts = posts["did"].nunique()
 
     report = {"snapshot": snap, "similarity": args.similarity, "filter": args.filter, "kinds": args.kinds, "windows": {}}
     for window in sorted({args.window, *args.sensitivity}):
@@ -97,7 +98,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     main_edges.to_parquet(out / "edges.parquet", index=False)
     communities.to_parquet(out / "communities.parquet", index=False)
-    (out / "report.json").write_text(json.dumps(report, indent=2, default=str))
+    (out / "report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     print(json.dumps(report, indent=2, default=str))
     print(f"written to {out}")
 
