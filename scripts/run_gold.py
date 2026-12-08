@@ -1,5 +1,5 @@
 """
-Gold set for hand labelling, in two steps.
+Gold set for hand labelling, in three steps.
 
 sample draws 30 near-duplicate clusters and 120 accounts from strata and writes one Excel evidence pack per
 annotator, plus a key that annotators must not open. Clusters are 5 per size band and timing result.
@@ -10,6 +10,12 @@ score reads both filled packs, reports Cohen's kappa for clusters and accounts, 
 file listing both labels. Once its final column is filled, score also reports label counts per stratum and
 weighted estimates for the whole population. Removal by Bluesky is read from the current labels, so a
 label fix after sampling is picked up.
+
+evaluate needs the filled adjudication file. It measures, against the settled labels and weighted back to
+the population, whether clusters that passed the timing test are more often coordinated, and how well each
+account score ranks coordinated accounts: the classifier (V0), ChorusRank propagation (V3 to V5, with the
+alpha run_propagation.py chose), the isolation forest, and the yes or no flags Bluesky removal, the
+20-minute rule, shared near-duplicate cluster, and co-activity graph membership. Output is evaluation.json.
 
 Output goes to data/processed/gold/<snapshot>/.
 """
@@ -22,7 +28,9 @@ import pandas as pd
 from chorusrank.features.matrix import group_columns
 from chorusrank.gold import (ACCOUNT_LABELS, ACCOUNT_SIZES, CLUSTER_LABELS, account_evidence, account_pools,
                              cluster_evidence, cluster_strata, item_names, kappa_interval, read_labels,
-                             stratified_sample, weighted_share, write_workbook)
+                             share_by, stratified_sample, weighted_flag, weighted_ranking, weighted_share,
+                             write_workbook)
+from chorusrank.graph import VARIANTS, propagate_scores
 from chorusrank.models import Detector
 from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
 
@@ -50,7 +58,9 @@ def parse_args():
     :returns: argparse.Namespace, parsed options
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["sample", "score"])
+    ap.add_argument("step", choices=["sample", "score", "evaluate"])
+    ap.add_argument("--label", default="y_strict",
+                    help="model run folder whose scores evaluate uses, such as y_strict or y_strict_known_only")
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     ap.add_argument("--clusters-per-stratum", type=int, default=5)
     ap.add_argument("--force", action="store_true", help="overwrite packs that already exist")
@@ -147,14 +157,71 @@ def score(snap: str) -> None:
     print(json.dumps(report, indent=2))
 
 
+def evaluate(snap: str, label: str) -> None:
+    """
+    Settled gold labels against the timing test, the account scores, and the yes or no flags.
+
+    :param snap: str, snapshot date
+    :param label: str, model run to take classifier scores and propagation settings from
+    """
+    out = stage_dir("gold", snap)
+    adj = out / "adjudication.xlsx"
+    if not adj.exists():
+        raise SystemExit("run score first and settle the blank labels in adjudication.xlsx")
+    key = pd.read_csv(out / "key.csv").set_index("item")
+    report = {"label_run": label}
+
+    cl = key[key["kind"] == "cluster"].join(read_labels(adj, "clusters").rename("final"), how="inner")
+    cl = cl[cl["final"] != "UNCERTAIN"]
+    if len(cl):
+        coordinated = cl["final"] == "COORDINATED"
+        report["clusters_by_timing_test"] = share_by(
+            coordinated, cl["stratum"].str.extract(r"(not_in_sync|in_sync)$")[0], cl["inclusion_probability"])
+        report["clusters_by_size"] = share_by(
+            coordinated, cl["stratum"].str.extract(r"^(\S+) accounts")[0], cl["inclusion_probability"])
+
+    acc = key[key["kind"] == "account"].join(read_labels(adj, "accounts").rename("final"), how="inner")
+    acc = acc[acc["final"] != "UNCERTAIN"]
+    if len(acc):
+        gold = acc["final"] == "INAUTHENTIC_COORDINATED"
+        p = acc["inclusion_probability"]
+        did = acc["id"]
+        run = stage_dir("models", snap, label)
+        path = run / "all_scores.parquet" if (run / "all_scores.parquet").exists() else run / "scores.parquet"
+        prior = pd.read_parquet(path).set_index("did")["score"]
+        edges = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet")
+        chosen = json.loads((run / "propagation.json").read_text()) if (run / "propagation.json").exists() else {}
+        scores = {"V0_classifier": prior}
+        for name, options in VARIANTS.items():
+            if name in chosen:
+                scores[name] = propagate_scores(prior, edges, chosen[name]["alpha"], **options)
+        features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+        X = features[group_columns(features.columns, "pct")]
+        scores["isolation_forest"] = pd.Series(Detector("isolation_forest").fit(X).score(X), index=features.index)
+        report["account_scores"] = {name: weighted_ranking(gold, s.reindex(did).set_axis(acc.index), p)
+                                    for name, s in scores.items()}
+        labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")["y_strict"]
+        f = features.reindex(did).set_axis(acc.index)
+        flags = {"removed_by_bluesky_y_strict": labels.reindex(did).eq(1).set_axis(acc.index),
+                 "20_minute_rule": f["s_sync_rule"].fillna(0) > 0,
+                 "in_shared_near_duplicate_cluster": f["s_shared_post_share"].fillna(0) > 0,
+                 "in_co_activity_graph": f["g_in_graph"].fillna(0) > 0}
+        report["account_flags"] = {name: weighted_flag(gold, flag, p) for name, flag in flags.items()}
+        report["accounts_by_pool"] = share_by(gold, acc["stratum"], p)
+    (out / "evaluation.json").write_text(json.dumps(report, indent=2, default=float))
+    print(json.dumps(report, indent=2, default=float))
+
+
 def main():
     """Run the chosen step on the chosen snapshot."""
     args = parse_args()
     snap = snapshot_name(args.snapshot)
     if args.step == "sample":
         sample(snap, args.clusters_per_stratum, args.force)
-    else:
+    elif args.step == "score":
         score(snap)
+    else:
+        evaluate(snap, args.label)
 
 
 if __name__ == "__main__":
