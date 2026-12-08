@@ -170,7 +170,7 @@ def post_strata(posts: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     :returns: (numpy array, numpy array), times in seconds and stratum ids aligned with posts
     """
     key = family(posts["query_tag"]) + "|" + posts["ts"].dt.strftime("%Y-%m-%d")
-    return posts["ts"].astype("int64").to_numpy() / 1e9, pd.factorize(key)[0]
+    return posts["ts"].dt.as_unit("ns").astype("int64").to_numpy() / 1e9, pd.factorize(key)[0]
 
 
 def nd_rows(sim_posts: pd.DataFrame, pos: pd.Series) -> pd.DataFrame:
