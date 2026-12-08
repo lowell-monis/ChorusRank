@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
-from sklearn.metrics import cohen_kappa_score
+from sklearn.metrics import average_precision_score, cohen_kappa_score, roc_auc_score
 
 ACCOUNT_SIZES = {"co_activity": 35, "removed": 25, "unusual": 15, "active": 25, "light": 20}
 CLUSTER_BANDS = [(2, 3), (4, 9), (10, None)]
@@ -259,3 +259,61 @@ def weighted_share(flag: pd.Series, probability: pd.Series) -> float:
     """
     w = 1 / probability
     return float((flag * w).sum() / w.sum())
+
+
+def weighted_ranking(gold: pd.Series, score: pd.Series, probability: pd.Series) -> dict:
+    """
+    How well a score ranks hand-labelled coordinated accounts above benign ones, each account weighted by
+    1 / inclusion probability so the result describes the whole population rather than the sample.
+
+    :param gold: Series, True for a coordinated account, indexed by item
+    :param score: Series, score per item, higher meaning more suspicious, missing scores left out
+    :param probability: Series, inclusion probability per item
+    :returns: dict, items, coordinated items, weighted average precision, its value for a random ranking
+        (the weighted coordinated share), and weighted ROC AUC
+    """
+    d = pd.concat([gold.rename("g"), score.rename("s"), (1 / probability).rename("w")], axis=1, join="inner")
+    d = d.dropna()
+    out = {"items": int(len(d)), "coordinated": int(d["g"].sum())}
+    if d["g"].nunique() < 2:
+        return out
+    g, s, w = d["g"].astype(int).to_numpy(), d["s"].to_numpy(float), d["w"].to_numpy(float)
+    out |= {"average_precision": float(average_precision_score(g, s, sample_weight=w)),
+            "random_average_precision": float((g * w).sum() / w.sum()),
+            "roc_auc": float(roc_auc_score(g, s, sample_weight=w))}
+    return out
+
+
+def weighted_flag(gold: pd.Series, flag: pd.Series, probability: pd.Series) -> dict:
+    """
+    Precision and recall of a yes or no flag, such as a Bluesky removal or a rule, against hand labels,
+    weighted by 1 / inclusion probability.
+
+    :param gold: Series, True for a coordinated account, indexed by item
+    :param flag: Series, True where the flag fires
+    :param probability: Series, inclusion probability per item
+    :returns: dict, flagged items, weighted precision and weighted recall
+    """
+    d = pd.concat([gold.rename("g"), flag.rename("f"), (1 / probability).rename("w")], axis=1, join="inner")
+    d = d.dropna()
+    g, f, w = d["g"].astype(bool), d["f"].astype(bool), d["w"]
+    hit = (w * (g & f)).sum()
+    return {"items": int(len(d)), "flagged": int(f.sum()),
+            "precision": float(hit / (w * f).sum()) if f.any() else None,
+            "recall": float(hit / (w * g).sum()) if g.any() else None}
+
+
+def share_by(gold: pd.Series, group: pd.Series, probability: pd.Series) -> dict:
+    """
+    Weighted share of coordinated items within each group, such as clusters that passed or failed the
+    timing test.
+
+    :param gold: Series, True for a coordinated item, indexed by item
+    :param group: Series, group name per item
+    :param probability: Series, inclusion probability per item
+    :returns: dict, per group the items, coordinated items, and the weighted coordinated share
+    """
+    d = pd.concat([gold.rename("g"), group.rename("k"), probability.rename("p")], axis=1, join="inner").dropna()
+    return {str(k): {"items": int(len(x)), "coordinated": int(x["g"].sum()),
+                     "weighted_share": weighted_share(x["g"].astype(bool), x["p"])}
+            for k, x in d.groupby("k")}

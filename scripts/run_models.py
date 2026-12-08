@@ -18,7 +18,8 @@ import pandas as pd
 
 from chorusrank.features import group_columns
 from chorusrank.models import (
-    CLASSIFIERS, Detector, holdout, importance, leave_one_out, out_of_fold, select_and_test, target, test_scores,
+    CLASSIFIERS, Detector, holdout, importance, leave_one_out, make_classifier, out_of_fold, positive_score,
+    select_and_test, target, test_scores,
 )
 from chorusrank.paths import snapshot_name, stage_dir
 
@@ -55,7 +56,8 @@ def main():
     """Run every experiment and write results, predictions, and importances."""
     args = parse_args()
     snap = snapshot_name(args.snapshot)
-    table = target(pd.read_parquet(stage_dir("features", snap) / "features.parquet"), args.label, args.unknown)
+    full = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+    table = target(full, args.label, args.unknown)
     features = group_columns(table.columns, "pctsg")
     X, y, groups = table[features], table["y"].to_numpy(), table["group"].to_numpy()
     train, test = holdout(y, groups)
@@ -115,6 +117,17 @@ def main():
     pd.DataFrame({"did": table.index, "y": y, "score": oof, "group": groups,
                   "in_test": np.isin(np.arange(len(y)), test)}).to_parquet(out / "scores.parquet", index=False)
     imp.to_parquet(out / "importance.parquet", index=False)
+    # a score for every account, for the gold set and the prototype: out-of-fold for labelled accounts, and
+    # for accounts left out with --unknown drop, the selected model refitted on all labelled accounts, which
+    # never saw them
+    rest = full.index.difference(table.index)
+    every = pd.DataFrame({"did": table.index, "score": oof, "y": y, "scored_by": "out_of_fold"})
+    if len(rest):
+        model = make_classifier(best, main_model.params).fit(X, y)
+        extra = pd.DataFrame({"did": rest, "score": positive_score(model, full.loc[rest, features]),
+                              "y": np.nan, "scored_by": "refit_on_labelled"})
+        every = pd.concat([every, extra], ignore_index=True)
+    every.to_parquet(out / "all_scores.parquet", index=False)
     (out / "report.json").write_text(json.dumps(report, indent=2, default=float), encoding="utf-8")
     print(f"written to {out}")
 

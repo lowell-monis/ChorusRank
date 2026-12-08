@@ -11,4 +11,4 @@ from .significance import (
     StratumShuffler, bh_adjust, community_rows, gap_pairs, nd_rows, permutation_test, post_strata, segment_median,
     select_testable, synchrony_baseline,
 )
-from .propagation import averaging_matrix, closed_form, propagate, propagate_scores, strong_links
+from .propagation import ALPHAS, VARIANTS, averaging_matrix, closed_form, propagate, propagate_scores, strong_links

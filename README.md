@@ -55,7 +55,7 @@ the previous step's output from `data/processed/<step>/<snapshot>/` and writes i
 | 5. account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
 | 6. models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
 | 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph |
-| 8. gold set | `uv run python scripts/run_gold.py sample`, then label, then `score` | evidence packs for two annotators, then kappa and weighted results, see `config/labeling_rubric.md` |
+| 8. gold set | `uv run python scripts/run_gold.py sample`, then label, then `score`, then `evaluate` | evidence packs for two annotators, then kappa and weighted results, then the pipeline measured against the gold labels, see `config/labeling_rubric.md` |
 
 Step 1 also uses repost times recovered by `scripts/backfill_repost_times.py`, which queries public Bluesky
 servers. Its output is included in the snapshot archive. When rebuilding the snapshot from the database, run
