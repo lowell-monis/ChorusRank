@@ -72,7 +72,7 @@ def item_tables(sim_posts: pd.DataFrame, posts: pd.DataFrame, entities: pd.DataF
     :param interactions: DataFrame, chorusrank.preprocess interactions with event_id, src_did, dst_did, is_self
     :returns: dict of str to DataFrame, item tables with event_id, did, item, ts
     """
-    ts = posts.set_index("event_id")["ts"].dropna().astype("int64") / 1e9
+    ts = posts.set_index("event_id")["ts"].dropna().dt.as_unit("ns").astype("int64") / 1e9
     links = entities.loc[entities["entity_type"] == "url", ["event_id", "did", "value"]]
     targets = interactions.loc[~interactions["is_self"], ["event_id", "src_did", "dst_did"]]
     return {
