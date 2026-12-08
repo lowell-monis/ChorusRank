@@ -1,0 +1,261 @@
+"""
+Gold set, a small hand-labelled sample of accounts and near-duplicate clusters that does not depend on
+Bluesky's moderation. Items are drawn from strata, groups sampled separately so rare kinds such as removed
+accounts still show up. Each item keeps its inclusion probability, the chance it was drawn from its stratum,
+so labelled shares can be weighted back to the whole population. Annotators see only the evidence pack,
+never model scores, cluster ids, or removal status.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from openpyxl import Workbook
+from openpyxl.worksheet.datavalidation import DataValidation
+from sklearn.metrics import cohen_kappa_score
+
+ACCOUNT_SIZES = {"co_activity": 35, "removed": 25, "unusual": 15, "active": 25, "light": 20}
+CLUSTER_BANDS = [(2, 3), (4, 9), (10, None)]
+ACCOUNT_LABELS = ["INAUTHENTIC_COORDINATED", "ORGANIC_BENIGN", "UNCERTAIN"]
+CLUSTER_LABELS = ["COORDINATED", "NOT_COORDINATED", "UNCERTAIN"]
+
+
+def account_pools(accounts: pd.DataFrame, graph_dids: set, unusual: pd.Series, unusual_share: float = 0.01) -> pd.Series:
+    """
+    Put every account in exactly one pool. An account goes to the first pool it fits, in this order.
+    co_activity is inside the co-activity graph, removed is a strict positive, unusual is in the top share of
+    anomaly scores among the rest, active has at least 3 collected records, light has 1 or 2.
+
+    :param accounts: DataFrame, preprocess accounts with did, y_strict, n_events
+    :param graph_dids: set, accounts with at least one co-activity edge
+    :param unusual: Series, anomaly score per did, higher meaning more unusual
+    :param unusual_share: float, share of remaining accounts counted as unusual
+    :returns: Series, pool name per did
+    """
+    a = accounts.set_index("did")
+    pool = pd.Series(pd.NA, index=a.index, dtype="object")
+    pool[a.index.isin(graph_dids)] = "co_activity"
+    pool[pool.isna() & a["y_strict"].eq(1)] = "removed"
+    rest = unusual.reindex(a.index)[pool.isna()]
+    pool[rest[rest >= rest.quantile(1 - unusual_share)].index] = "unusual"
+    pool[pool.isna() & (a["n_events"] >= 3)] = "active"
+    pool[pool.isna()] = "light"
+    return pool
+
+
+def cluster_strata(clusters: pd.DataFrame, q_cut: float = 0.05) -> pd.Series:
+    """
+    Stratum of each tested near-duplicate cluster, its size band crossed with whether its timing test passed.
+
+    :param clusters: DataFrame, significance output with cluster_key, the near-duplicate cluster id, n_accounts, q
+    :param q_cut: float, corrected p-value below which a cluster counts as in sync
+    :returns: Series, stratum name per near-duplicate cluster id
+    """
+    band = pd.Series("", index=clusters["cluster_key"].to_numpy())
+    for low, high in CLUSTER_BANDS:
+        inside = (clusters["n_accounts"] >= low) & (clusters["n_accounts"] <= (high or np.inf))
+        band[inside.to_numpy()] = f"{low}-{high}" if high else f"{low}+"
+    sync = np.where(clusters["q"].to_numpy() < q_cut, "in_sync", "not_in_sync")
+    return band + " accounts " + sync
+
+
+def stratified_sample(strata: pd.Series, sizes: dict, seed: int = 881) -> pd.DataFrame:
+    """
+    Simple random sample inside each stratum. A stratum smaller than its target is taken whole.
+
+    :param strata: Series, stratum name per item id
+    :param sizes: dict, items to draw per stratum
+    :param seed: int, random seed
+    :returns: DataFrame, id, stratum, stratum_size, inclusion_probability
+    """
+    rng = np.random.default_rng(seed)
+    parts = []
+    for name, n in sizes.items():
+        ids = strata.index[strata == name].to_numpy()
+        take = rng.choice(ids, size=min(n, len(ids)), replace=False)
+        parts.append(pd.DataFrame({"id": take, "stratum": name, "stratum_size": len(ids),
+                                   "inclusion_probability": len(take) / len(ids)}))
+    return pd.concat(parts, ignore_index=True)
+
+
+def item_names(sample: pd.DataFrame, prefix: str, seed: int = 881) -> pd.DataFrame:
+    """
+    Shuffle the sample and name its items, so the order and names reveal nothing about the strata.
+
+    :param sample: DataFrame, output of stratified_sample
+    :param prefix: str, A for accounts or C for clusters
+    :param seed: int, random seed
+    :returns: DataFrame, the sample with an item column, in shuffled order
+    """
+    out = sample.sample(frac=1, random_state=seed).reset_index(drop=True)
+    out.insert(0, "item", [f"{prefix}{i:03d}" for i in range(1, len(out) + 1)])
+    return out
+
+
+def post_link(uri) -> str:
+    """
+    Web address of a post on bsky.app.
+
+    :param uri: str, AT protocol address such as at://did/app.bsky.feed.post/rkey
+    :returns: str, bsky.app address, empty when unknown
+    """
+    if not isinstance(uri, str) or "/app.bsky.feed.post/" not in uri:
+        return ""
+    did, rkey = uri.removeprefix("at://").split("/app.bsky.feed.post/")
+    return f"https://bsky.app/profile/{did}/post/{rkey}"
+
+
+def post_rows(posts: pd.DataFrame) -> pd.DataFrame:
+    """
+    Readable post rows for an evidence pack. A repost shows a link to the post it repeated.
+
+    :param posts: DataFrame, preprocess posts
+    :returns: DataFrame, time, kind, text, links, post_link
+    """
+    kind = np.select([posts["is_repost"], posts["is_reply"], posts["is_quote"]], ["repost", "reply", "quote"], "post")
+    uri = posts["post_uri"].where(~posts["is_repost"], posts["reposted_uri"])
+    return pd.DataFrame({"time": posts["ts"].dt.strftime("%Y-%m-%d %H:%M:%S UTC"), "kind": kind,
+                         "text": posts["display_text"].fillna(""),
+                         "links": posts["urls"].map(lambda u: " ".join(u) if u is not None else ""),
+                         "post_link": uri.map(post_link)}, index=posts.index)
+
+
+def account_evidence(items: pd.DataFrame, accounts: pd.DataFrame, posts: pd.DataFrame,
+                     n_posts: int = 10, seed: int = 881) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Evidence pack for sampled accounts, the profile and up to n_posts collected records in time order.
+
+    :param items: DataFrame, named sample with item and id, the id being a did
+    :param accounts: DataFrame, preprocess accounts
+    :param posts: DataFrame, preprocess posts
+    :param n_posts: int, most records shown per account
+    :param seed: int, random seed for choosing records when there are more
+    :returns: tuple of DataFrame, one row per account for labelling, and the records shown
+    """
+    a = accounts.set_index("did").loc[items["id"]]
+    sheet = pd.DataFrame({
+        "item": items["item"].to_numpy(),
+        "handle": a["handle"].to_numpy(),
+        "profile_link": "https://bsky.app/profile/" + a.index.to_series().to_numpy(),
+        "display_name": a["display_name"].to_numpy(),
+        "bio": a["description"].to_numpy(),
+        "account_created": a["account_created_ts"].dt.strftime("%Y-%m-%d").to_numpy(),
+        "followers": a["followers_count"].to_numpy(),
+        "follows": a["follows_count"].to_numpy(),
+        "posts_on_profile": a["posts_count"].to_numpy(),
+        "records_collected": a["n_events"].to_numpy(),
+        "label": "", "opened_live_profile": "", "notes": ""})
+    chosen = (posts[posts["did"].isin(items["id"])].sample(frac=1, random_state=seed)
+              .groupby("did").head(n_posts))
+    shown = post_rows(chosen)
+    shown.insert(0, "item", chosen["did"].map(items.set_index("id")["item"]))
+    return sheet, shown.sort_values(["item", "time"]).reset_index(drop=True)
+
+
+def cluster_evidence(items: pd.DataFrame, sim_posts: pd.DataFrame, posts: pd.DataFrame,
+                     clusters: pd.DataFrame, n_posts: int = 15) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Evidence pack for sampled near-duplicate clusters, the first post of each account up to n_posts accounts.
+
+    :param items: DataFrame, named sample with item and id, the id being a cluster
+    :param sim_posts: DataFrame, similarity output with event_id, nd_cluster
+    :param posts: DataFrame, preprocess posts
+    :param clusters: DataFrame, significance output with cluster_key, n_accounts, n_posts
+    :param n_posts: int, most accounts shown per cluster
+    :returns: tuple of DataFrame, one row per cluster for labelling, and the posts shown
+    """
+    item_of = items.set_index("id")["item"]
+    members = sim_posts.loc[sim_posts["nd_cluster"].isin(items["id"]), ["event_id", "nd_cluster"]].merge(
+        posts, on="event_id").sort_values("ts")
+    first = members.drop_duplicates(["nd_cluster", "did"]).groupby("nd_cluster").head(n_posts)
+    shown = post_rows(first)
+    shown.insert(0, "item", first["nd_cluster"].map(item_of))
+    shown.insert(1, "handle", first["handle"])
+    shown.insert(2, "profile_link", "https://bsky.app/profile/" + first["did"])
+    size = clusters.set_index("cluster_key").loc[items["id"]]
+    span = members.groupby("nd_cluster")["ts"].agg(["min", "max"]).loc[items["id"]]
+    sheet = pd.DataFrame({
+        "item": items["item"].to_numpy(),
+        "accounts": size["n_accounts"].to_numpy(),
+        "posts": size["n_posts"].to_numpy(),
+        "first_post": span["min"].dt.strftime("%Y-%m-%d %H:%M:%S UTC").to_numpy(),
+        "last_post": span["max"].dt.strftime("%Y-%m-%d %H:%M:%S UTC").to_numpy(),
+        "label": "", "notes": ""})
+    return sheet, shown.sort_values(["item", "time"]).reset_index(drop=True)
+
+
+def write_workbook(path, sheets: dict, choices: dict) -> None:
+    """
+    Write sheets to one Excel file, with a drop-down list on each label column.
+
+    :param path: Path, output file
+    :param sheets: dict, sheet name to DataFrame, or to a list of text lines
+    :param choices: dict, sheet name to the allowed labels of its label column
+    """
+    wb = Workbook()
+    wb.remove(wb.active)
+    for name, data in sheets.items():
+        ws = wb.create_sheet(name)
+        if isinstance(data, list):
+            for line in data:
+                ws.append([line])
+            ws.column_dimensions["A"].width = 120
+            continue
+        ws.append(list(data.columns))
+        for row in data.astype(object).where(data.notna(), "").itertuples(index=False):
+            ws.append(list(row))
+        ws.freeze_panes = "B2"
+        if name in choices:
+            col = chr(ord("A") + list(data.columns).index("label"))
+            dv = DataValidation(type="list", formula1='"' + ",".join(choices[name]) + '"', allow_blank=True)
+            ws.add_data_validation(dv)
+            dv.add(f"{col}2:{col}{len(data) + 1}")
+    wb.save(path)
+
+
+def read_labels(path, sheet: str) -> pd.Series:
+    """
+    Labels an annotator entered in one sheet.
+
+    :param path: Path, filled annotator workbook
+    :param sheet: str, accounts or clusters
+    :returns: Series, label per item, blank labels left out
+    """
+    df = pd.read_excel(path, sheet_name=sheet, dtype=str)
+    return df.set_index("item")["label"].str.strip().dropna()
+
+
+def kappa_interval(a: pd.Series, b: pd.Series, n_boot: int = 1000, seed: int = 881) -> dict:
+    """
+    Cohen's kappa between two annotators, the agreement beyond what chance would give, where 1 is full
+    agreement and 0 is chance level. The interval comes from resampling items with replacement.
+
+    :param a: Series, first annotator's label per item
+    :param b: Series, second annotator's label per item
+    :param n_boot: int, resamples
+    :param seed: int, random seed
+    :returns: dict, items, raw agreement, kappa, and a 95 percent interval
+    """
+    both = pd.concat([a, b], axis=1, join="inner").to_numpy()
+    rng = np.random.default_rng(seed)
+    boots = []
+    for _ in range(n_boot):
+        s = both[rng.integers(0, len(both), len(both))]
+        if len(set(s[:, 0]) | set(s[:, 1])) > 1:
+            boots.append(cohen_kappa_score(s[:, 0], s[:, 1]))
+    return {"items": len(both), "agreement": float((both[:, 0] == both[:, 1]).mean()),
+            "kappa": float(cohen_kappa_score(both[:, 0], both[:, 1])),
+            "kappa_interval": [float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))]}
+
+
+def weighted_share(flag: pd.Series, probability: pd.Series) -> float:
+    """
+    Estimated population share of items with a flag, each labelled item counting 1 / inclusion probability,
+    the number of population items it stands for.
+
+    :param flag: Series, True when the item has the property
+    :param probability: Series, inclusion probability of each item
+    :returns: float, estimated share
+    """
+    w = 1 / probability
+    return float((flag * w).sum() / w.sum())

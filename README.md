@@ -54,6 +54,7 @@ the previous step's output from `data/processed/<step>/<snapshot>/` and writes i
 | 5. account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
 | 6. models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
 | 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph |
+| 8. gold set | `uv run python scripts/run_gold.py sample`, then label, then `score` | evidence packs for two annotators, then kappa and weighted results, see `config/labeling_rubric.md` |
 
 Step 1 also uses repost times recovered by `scripts/backfill_repost_times.py`, which queries public Bluesky
 servers. Its output is included in the snapshot archive. When rebuilding the snapshot from the database, run
@@ -101,6 +102,7 @@ src/chorusrank/
     features/          account features in five groups
     models/            classifiers, anomaly detectors, grouped splits, measures
     topics.py          search query to topic family
+    gold.py            gold set sampling, evidence packs, agreement
     paths.py           output folders
     collection/        data collection, finished and not part of the analysis
 scripts/               one script per analysis step
