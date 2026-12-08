@@ -34,6 +34,7 @@ dependencies = [
     "jupyter>=1.1.1",
     "nbconvert>=7.17.2",
     "ipykernel>=7.3.0",
+    "openpyxl>=3.1.5",
 ]
 
 [project.optional-dependencies]

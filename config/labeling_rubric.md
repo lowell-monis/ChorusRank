@@ -1,6 +1,6 @@
 # ChorusRank: Gold Set Labeling Rubric
 
-To ensure rigorous, non-circular evaluation for CSE 881, we create a hand-labeled benchmark of 200–300 accounts.
+To ensure rigorous, non-circular evaluation for CSE 881, we label a sample by hand, 30 near-duplicate clusters and 120 accounts for the presentation, extended toward 60 clusters and 240 accounts for the report. The labels do not depend on Bluesky's moderation.
 
 ---
 
@@ -27,9 +27,32 @@ Accounts where human annotators cannot reach consensus or evidence is ambiguous 
 
 ---
 
-## 2. Independent Annotation Protocol
+## 2. Cluster Labels
 
-1. Two annotators label the exported `gold_set_sample.csv` independently without viewing the other's tags.
-2. Compute **Cohen's Kappa ($\kappa$)** or percentage agreement across the two annotators.
-3. Disagreements are reviewed and either resolved by consensus or moved to `UNCERTAIN`.
-4. Validate the resulting gold set against longitudinal takedowns: record what percentage of `INAUTHENTIC_COORDINATED` accounts were later taken down by Bluesky Trust & Safety.
+A cluster is a group of near-identical posts from two or more accounts. Judge the group as a whole.
+
+* `COORDINATED`: the accounts act together. Signs are the same template with small edits, posts minutes or seconds apart, the same link or target account, new or look-alike accounts, or a reply pile-on.
+* `NOT_COORDINATED`: the text matches for an innocent reason. Common cases are
+  - many outlets or readers posting the same news headline or article title
+  - a famous quote, song lyric, or meme phrase
+  - one organisation's several accounts, or one bot's feed (an alert or RSS bot) cross-posted
+  - a template people fill in by hand, such as a game result or a share button
+* `UNCERTAIN`: the evidence points both ways. Say why in notes.
+
+Shared text alone is not enough for `COORDINATED`. Look for timing, targets, or account signs as well.
+
+## 3. Hard Cases for Accounts
+
+* A news outlet or an alert bot posting headlines is `ORGANIC_BENIGN` for this task, even though it is automated. The question is coordination, not automation.
+* An account with one or two records and nothing else to go on is usually `UNCERTAIN`.
+* An account pushing a scam alone, with no sign of partners, is `UNCERTAIN` unless its posts match other accounts.
+
+## 4. Annotation Protocol
+
+1. `uv run python scripts/run_gold.py sample` draws 30 clusters and 120 accounts and writes `annotator_1.xlsx`, `annotator_2.xlsx`, and `key.csv` to `data/processed/gold/<snapshot>/`.
+2. Each annotator fills only their own file, without seeing the other's. Do not open `key.csv`, which holds the strata and Bluesky's removal status.
+3. Calibrate on the first 5 clusters and 10 accounts together, discuss the differences, then label the rest alone.
+4. Judge from the pack first. Open the live profile only when unsure and write yes in `opened_live_profile`, because the live page can show that Bluesky removed the account.
+5. `uv run python scripts/run_gold.py score` reports Cohen's kappa, the agreement beyond chance, for clusters and accounts, with a 95% interval, and writes `adjudication.xlsx`. Agreed labels are filled in already.
+6. Settle each blank label in `adjudication.xlsx` together or with a third person, then run `score` again. It reports labels per stratum, population shares weighted by inclusion probability, and how many coordinated accounts Bluesky removed.
+7. Record the time spent. It goes in the report.
