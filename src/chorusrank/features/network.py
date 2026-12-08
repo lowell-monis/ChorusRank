@@ -74,8 +74,9 @@ def graph_features(edges: pd.DataFrame, communities: pd.DataFrame, interactions:
     out["g_in_graph"] = out.index.isin(list(G.nodes)).astype(float)
     out["g_degree"] = pd.Series(dict(G.degree()))
     out["g_weighted_degree"] = pd.Series(dict(G.degree(weight="weight")))
-    out["g_clustering"] = pd.Series(nx.clustering(G, weight="weight"))
-    out["g_pagerank"] = pd.Series(nx.pagerank(G, weight="weight")) * G.number_of_nodes()
+    # networkx sums in a different order each run so the last digits are rounded away
+    out["g_clustering"] = pd.Series(nx.clustering(G, weight="weight")).round(12)
+    out["g_pagerank"] = (pd.Series(nx.pagerank(G, weight="weight")) * G.number_of_nodes()).round(12)
 
     comm = communities.set_index("did")
     out["g_community_size"] = comm["community_size"]
