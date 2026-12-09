@@ -101,12 +101,30 @@ def when(value) -> pd.Timestamp:
     return pd.NaT if t is None else t
 
 
+def checks_as_of(doc: dict, cutoff: pd.Timestamp) -> int | None:
+    """
+    Number of status checks made up to the cutoff. The first check is at first_checked_at and the rest are
+    taken as evenly spaced up to last_checked_at.
+
+    :param doc: dict, status_history document before rewinding
+    :param cutoff: Timestamp, UTC cutoff
+    :returns: int or None, checks up to the cutoff, None when the count or times are missing
+    """
+    count, first, last = doc.get("check_count"), when(doc.get("first_checked_at")), when(doc.get("last_checked_at"))
+    if count is None or pd.isna(count) or pd.isna(first) or pd.isna(last):
+        return None
+    if last <= cutoff or last <= first:
+        return int(count)
+    return 1 + int((int(count) - 1) * (cutoff - first) / (last - first))
+
+
 def status_as_of(doc: dict, cutoff: pd.Timestamp) -> dict | None:
     """
     Rewind one status record to its state at the cutoff. Status changes after the cutoff are removed, the
     status and category become the ones the first removed change started from, and the ever flags are
     recomputed from the statuses seen up to the cutoff with the collector's own rules. The check count
-    cannot be rewound and is cleared.
+    cannot be rewound exactly, so when checking went on past the cutoff it is estimated from the share of the
+    checking period before the cutoff, assuming evenly spaced checks, and check_count_estimated is set.
 
     :param doc: dict, status_history document
     :param cutoff: Timestamp, UTC cutoff
@@ -127,7 +145,8 @@ def status_as_of(doc: dict, cutoff: pd.Timestamp) -> dict | None:
                 "last_status_change_at": kept[-1].get("timestamp") if kept else None}
     status = doc.get("status")
     seen = {doc.get("initial_status")} | {t.get("to_status") for t in kept}
-    doc |= {"transitions": kept, "status_change_count": len(kept), "check_count": None,
+    doc |= {"transitions": kept, "status_change_count": len(kept), "check_count": checks_as_of(doc, cutoff),
+            "check_count_estimated": when(doc.get("last_checked_at")) > cutoff,
             "is_currently_active": status == "ACTIVE",
             "label_strict_takedown": status in STRICT_STATUSES, "label_broad_inauthentic": status in BROAD_STATUSES,
             "label_churn": status in CHURN_STATUSES, "ever_strict_takedown": bool(seen & STRICT_STATUSES),

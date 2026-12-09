@@ -62,3 +62,6 @@ data/snapshot/
 .claude/
 CLAUDE.md
 CLAUDE.local.md
+
+# Jupyter
+.ipynb_checkpoints/

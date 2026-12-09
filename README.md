@@ -37,7 +37,8 @@ uv run python scripts/backfill_repost_times.py
 
 The cut keeps exactly the posts, profiles, and accounts of the original and rewinds every account's status
 history to that moment. A few values the collector kept updating cannot be rewound, such as about 30 posts
-deleted since then and like counts, so a handful of numbers may differ slightly. Without `--before` the export
+deleted since then and like counts, so a handful of numbers may differ slightly. The number of status checks
+before the cut is estimated, which only matters for accounts first checked within about two days of it. Without `--before` the export
 takes everything collected so far.
 
 ## Reproduce the results

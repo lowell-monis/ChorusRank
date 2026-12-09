@@ -195,9 +195,9 @@ def account_observations(rec: dict) -> list[dict]:
     """
     Every status a per account record shows was actually observed, in time order: initial_status at
     first_checked_at, each transition's new status at its time, and the current status at last_checked_at.
-    The last one is used only when check_count is present. Snapshots rewound to a cutoff clear check_count
-    and can set last_checked_at to the cutoff, which is not a real probe. Collector flags describe only the
-    current status, so they go on the current observation alone.
+    The last one is used only when check_count is present. A snapshot rewound to a cutoff sets
+    last_checked_at to the cutoff and estimates check_count, and the status it keeps is the one in force at
+    the cutoff. Collector flags describe only the current status, so they go on the current observation alone.
 
     :param rec: dict, one per account status record
     :returns: list of dict, observations with checked_at, status, error_name, and collector fields

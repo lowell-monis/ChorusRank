@@ -8,7 +8,8 @@ with 3 or more records, and light with 1 or 2.
 
 score reads both filled packs, reports Cohen's kappa for clusters and accounts, and writes an adjudication
 file listing both labels. Once its final column is filled, score also reports label counts per stratum and
-weighted estimates for the whole population.
+weighted estimates for the whole population. Removal by Bluesky is read from the current labels, so a
+label fix after sampling is picked up.
 
 Output goes to data/processed/gold/<snapshot>/.
 """
@@ -107,6 +108,8 @@ def score(snap: str) -> None:
     """
     out = stage_dir("gold", snap)
     key = pd.read_csv(out / "key.csv").set_index("item")
+    labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")["y_strict"]
+    key["y_strict"] = key["id"].map(labels).where(key["kind"] == "account")
     report, both = {}, {}
     for sheet in ("clusters", "accounts"):
         a, b = (read_labels(out / f"{name}.xlsx", sheet) for name in ANNOTATORS)
