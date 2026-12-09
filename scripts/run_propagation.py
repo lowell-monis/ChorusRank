@@ -18,14 +18,10 @@ import json
 
 import pandas as pd
 
-from chorusrank.graph import propagate_scores
+from chorusrank.graph import ALPHAS, VARIANTS, propagate_scores
 from chorusrank.models import summary
 from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir
 
-VARIANTS = {"V3_unweighted_strong": {"weighted": False, "strong": True},
-            "V4_weighted_all_links": {"weighted": True, "strong": False},
-            "V5_weighted_strong": {"weighted": True, "strong": True}}
-ALPHAS = [0.5, 0.7, 0.85, 0.95]
 
 
 def parse_args():

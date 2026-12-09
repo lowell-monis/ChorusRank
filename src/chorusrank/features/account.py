@@ -178,7 +178,7 @@ def interval_stats(ts: pd.Series) -> dict:
     :returns: dict, gap median, min, coefficient of variation, burstiness, share under 60 seconds,
         lag-one autocorrelation, missing values when there are too few records
     """
-    gaps = np.diff(np.sort(ts.dropna().astype("int64").to_numpy() / 1e9))
+    gaps = np.diff(np.sort(ts.dropna().dt.as_unit("ns").astype("int64").to_numpy() / 1e9))
     if len(gaps) == 0:
         return {}
     m, s = gaps.mean(), gaps.std()

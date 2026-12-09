@@ -87,6 +87,12 @@ def strong_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
     return edges[np.array(shared) | (edges["coactions"] >= min_coactions)].reset_index(drop=True)
 
 
+VARIANTS = {"V3_unweighted_strong": {"weighted": False, "strong": True},
+            "V4_weighted_all_links": {"weighted": True, "strong": False},
+            "V5_weighted_strong": {"weighted": True, "strong": True}}
+ALPHAS = [0.5, 0.7, 0.85, 0.95]
+
+
 def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85, weighted: bool = True,
                      strong: bool = True) -> pd.Series:
     """

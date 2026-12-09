@@ -54,3 +54,41 @@ def test_workbook_round_trip(tmp_path):
     path = tmp_path / "pack.xlsx"
     write_workbook(path, {"instructions": ["read me"], "accounts": sheet}, {"accounts": ["YES", "NO"]})
     assert read_labels(path, "accounts").empty
+
+
+def test_weighted_ranking_matches_unweighted_when_probabilities_are_equal():
+    from sklearn.metrics import average_precision_score
+
+    from chorusrank.gold import weighted_ranking
+    gold = pd.Series([True, False, True, False, False], index=list("abcde"))
+    score = pd.Series([0.9, 0.8, 0.7, 0.2, 0.1], index=list("abcde"))
+    r = weighted_ranking(gold, score, pd.Series(0.5, index=gold.index))
+    assert r["average_precision"] == pytest.approx(average_precision_score(gold, score))
+    assert r["random_average_precision"] == pytest.approx(0.4) and r["coordinated"] == 2
+
+
+def test_weighted_ranking_counts_rare_strata_more():
+    from chorusrank.gold import weighted_ranking
+    gold = pd.Series([True, False, False], index=list("abc"))
+    score = pd.Series([0.5, 0.9, 0.1], index=list("abc"))
+    heavy = pd.Series([1.0, 0.01, 1.0], index=list("abc"))   # b stands for 100 accounts
+    light = pd.Series([1.0, 1.0, 1.0], index=list("abc"))
+    heavy_ap = weighted_ranking(gold, score, heavy)["average_precision"]
+    assert heavy_ap < weighted_ranking(gold, score, light)["average_precision"]
+
+
+def test_weighted_flag_and_share_by():
+    from chorusrank.gold import share_by, weighted_flag
+    gold = pd.Series([True, True, False, False], index=list("abcd"))
+    flag = pd.Series([True, False, True, False], index=list("abcd"))
+    p = pd.Series(0.5, index=gold.index)
+    f = weighted_flag(gold, flag, p)
+    assert f["precision"] == pytest.approx(0.5) and f["recall"] == pytest.approx(0.5) and f["flagged"] == 2
+    s = share_by(gold, pd.Series(["x", "x", "y", "y"], index=gold.index), p)
+    assert s["x"]["weighted_share"] == 1.0 and s["y"]["weighted_share"] == 0.0
+
+
+def test_kappa_interval_when_everyone_uses_one_label():
+    a = pd.Series(["COORDINATED"] * 5)
+    r = kappa_interval(a, a.copy())
+    assert r["items"] == 5 and r["agreement"] == 1.0 and r["kappa"] is None and r["kappa_interval"] is None
