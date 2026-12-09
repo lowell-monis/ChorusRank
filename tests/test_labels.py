@@ -54,7 +54,7 @@ def test_always_active_with_enough_checks_is_negative():
     y = run([account("a")]).loc["a"]
     assert y["n_valid_checks"] == 10 and y["valid_checks_source"] == "check_count_no_failures"
     assert y["label_state"] == "negative"
-    assert y["y_strict"] == 0 and y["y_coord"] == 0 and y["y_broad"] == 0
+    assert y["y_strict"] == 0 and y["y_sustained"] == 0 and y["y_coord"] == 0 and y["y_broad"] == 0
 
 
 def test_insufficient_history_is_unknown():
@@ -100,6 +100,17 @@ def test_takedown_from_transition_is_strict_with_its_time():
     assert y["label_state"] == "positive_strict"
     assert y["y_strict"] == 1 and y["y_coord"] == 1 and y["y_broad"] == 1
     assert y["label_first_ts"] == pd.Timestamp("2026-11-05T00:00:00Z")
+
+
+def test_reversed_takedown_is_strict_but_not_sustained():
+    kept = account("k", status="TAKEDOWN", check_count=8,
+                   transitions=[change("ACTIVE", "TAKEDOWN", "2026-11-05T00:00:00Z", err="AccountTakedown")])
+    back = account("r", check_count=8,
+                   transitions=[change("ACTIVE", "TAKEDOWN", "2026-11-05T00:00:00Z", err="AccountTakedown"),
+                                change("TAKEDOWN", "ACTIVE", "2026-11-08T00:00:00Z")])
+    y = run([kept, back])
+    assert y.loc["k", "y_strict"] == 1 and y.loc["k", "y_sustained"] == 1
+    assert y.loc["r", "y_strict"] == 1 and is_nan(y.loc["r", "y_sustained"])
 
 
 def test_deactivation_then_reactivation_is_unknown():

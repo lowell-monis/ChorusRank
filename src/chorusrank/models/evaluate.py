@@ -23,7 +23,7 @@ def target(table: pd.DataFrame, label: str, unknown: str = "negative") -> pd.Dat
     usual choice when only positives are confirmed, or dropped once confirmed negatives exist.
 
     :param table: DataFrame, feature table with the label column
-    :param label: str, y_strict, y_coord, or y_broad
+    :param label: str, y_strict, y_sustained, y_coord, or y_broad
     :param unknown: str, negative or drop
     :returns: DataFrame, table rows kept with a y column
     """

@@ -356,7 +356,7 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
 def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame,
                 profiles: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     """
-    Combine status, labels, and profile flags into the targets y_strict, y_coord, and y_broad, a label_state
+    Combine status, labels, and profile flags into the targets y_strict, y_sustained, y_coord, and y_broad, a label_state
     explaining each account, the positive evidence, and label_first_ts, the earliest positive evidence.
     Features must use only activity before label_first_ts.
 
@@ -397,6 +397,9 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
         return t
 
     y["y_strict"] = target(strict)
+    # y_sustained: a strict positive whose last successful check did not find it active again. Reversed
+    # takedowns may be mistakes corrected on appeal, so they are unknown rather than negative.
+    y["y_sustained"] = target(strict & ~y["last_status"].eq("active"))
     y["y_coord"] = target(coord)
     y["y_broad"] = target(broad)
 

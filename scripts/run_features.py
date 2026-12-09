@@ -32,7 +32,7 @@ def main():
     table.to_parquet(out / "features.parquet")
     report = {"accounts": len(table), "groups": {name: len(group_columns(table.columns, g)) for g, name in GROUPS.items()},
               "campaign_groups": int(table["group"].nunique()),
-              "positives": {y: int((table[y] == 1).sum()) for y in ["y_strict", "y_coord", "y_broad"]}}
+              "positives": {y: int((table[y] == 1).sum()) for y in ["y_strict", "y_sustained", "y_coord", "y_broad"]}}
     (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     print(f"written to {out}")

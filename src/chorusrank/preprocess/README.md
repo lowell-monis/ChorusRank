@@ -35,7 +35,7 @@ Optional:
 | `activity_buckets` | account, time bucket, bucket width | counts per 60, 300, and 900 second interval |
 | `status_timeline` | account and check day | the account's status on each daily check |
 | `account_labels_raw` | account, labeler, label | labels after cancellations and expiry, marked as from moderation, another labeler, or the account itself |
-| `labels` | account | targets `y_strict`, `y_coord`, `y_broad`, with the reason and the time of the first evidence |
+| `labels` | account | targets `y_strict`, `y_sustained`, `y_coord`, `y_broad`, with the reason and the time of the first evidence |
 | `accounts` | account | profile, activity summary, and labels in one row |
 
 Co-activity edges between accounts are built later in `chorusrank.graph`, not here.
@@ -74,6 +74,8 @@ with text are used for similarity. Edited posts also keep a hash of their earlie
 
 - `y_strict` is 1 when the account was taken down or suspended, seen in the daily checks, Bluesky
   moderation labels, or profile flags.
+- `y_sustained` is 1 for a `y_strict` account that was not active again at its last successful check.
+  A takedown Bluesky later reversed is unknown here, because it may have been a mistake corrected on appeal.
 - `y_coord` is 1 for `y_strict` or a moderation label such as spam, impersonation, or inauthentic.
 - `y_broad` is 1 for `y_coord` or when the account ended deactivated or deleted and never came back.
 - 0 needs at least 3 successful checks over at least 2 days, always active, and no negative moderation

@@ -15,7 +15,7 @@ from .account import LOG_COLUMNS, before_label, content_features, log_counts, pr
 from .network import campaign_groups, graph_features, similarity_features
 
 GROUPS = {"p": "profile", "c": "content", "t": "timing", "s": "similarity", "g": "graph"}
-LABELS = ["y_strict", "y_coord", "y_broad"]
+LABELS = ["y_strict", "y_sustained", "y_coord", "y_broad"]
 
 
 def group_columns(columns, groups: str) -> list[str]:

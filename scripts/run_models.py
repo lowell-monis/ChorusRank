@@ -35,7 +35,7 @@ def parse_args():
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
-    ap.add_argument("--label", default="y_strict", choices=["y_strict", "y_coord", "y_broad"])
+    ap.add_argument("--label", default="y_strict", choices=["y_strict", "y_sustained", "y_coord", "y_broad"])
     ap.add_argument("--unknown", default="negative", choices=["negative", "drop"],
                     help="treat accounts with unknown labels as negative, or drop them")
     return ap.parse_args()

@@ -39,11 +39,11 @@ def label_counts(acc: pd.DataFrame) -> dict:
     """
     Positive, negative, and unknown counts for each target.
 
-    :param acc: DataFrame, accounts with y_strict, y_coord, y_broad
+    :param acc: DataFrame, accounts with y_strict, y_sustained, y_coord, y_broad
     :returns: dict, counts per target
     """
     out = {}
-    for y in ("y_strict", "y_coord", "y_broad"):
+    for y in ("y_strict", "y_sustained", "y_coord", "y_broad"):
         out[y] = {"positive": int((acc[y] == 1).sum()), "negative": int((acc[y] == 0).sum()),
                   "unknown": int(acc[y].isna().sum())}
     return out
