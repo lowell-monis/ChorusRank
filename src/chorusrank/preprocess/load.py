@@ -40,6 +40,9 @@ STATUS_FIELDS = [
     "raw_labels", "label_values", "label_strict_takedown",
     "label_broad_inauthentic", "label_churn", "is_self_declared_bot",
     "is_bot_labeled", "label_category", "checked_at", "check_date",
+    # one document per account: the status history is rebuilt from these
+    "first_checked_at", "last_checked_at", "check_count", "initial_status",
+    "initial_category", "transitions",
 ]
 
 SOURCES = {"events": ("events", EVENT_FIELDS), "profiles": ("profiles", PROFILE_FIELDS),

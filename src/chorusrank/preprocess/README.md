@@ -83,16 +83,35 @@ Labels an account puts on itself are ignored, a later label that cancels an earl
 failed checks count as missing, and accounts that deactivate and come back are unknown. `label_first_ts`
 is the time of the first positive evidence. Features must only use activity before it.
 
+Only labels from the moderation labelers in `mod_labeler_dids` count for `y_coord`. The profile
+`label_flag_spam` and the collector's `SPAM_LABEL` status match label names loosely and from any labeler,
+so they are kept as columns but are not evidence. An account whose only sign is `SPAM_LABEL` is
+`unknown_unverified_spam_label`. The collector's `label_broad_inauthentic` flag fires on any deactivation,
+so `y_broad` uses the status history instead.
+
+**Status history.** `status_history` holds one document per account. The account's history is rebuilt
+from `initial_status` at `first_checked_at`, each entry of `transitions` at its `timestamp`, and the
+current status at `last_checked_at`. Older exports with one document per check are still read. A
+transition records a change, not a check, so successful checks are counted this way:
+
+- `check_count` counts every probe, failed ones included, and every status change is a transition. When
+  no failed status appears in the history, every probe succeeded, so `check_count` is used.
+- Otherwise only the distinct days with an observed successful status count, which is a lower bound.
+- A snapshot rewound with `--before` clears `check_count` and may move `last_checked_at` to the cutoff.
+  Then `last_checked_at` is not counted as a check, so always-active accounts in such a snapshot usually
+  stay `unknown_too_few_checks`.
+
+`valid_checks_source` in `labels` says which rule was used.
+
 **Slices.** `time_slice` splits posts into three periods T1 to T3 with equal post counts, used to test
 whether a model trained on two periods works on the third.
 
 All thresholds are in `config.py` and most can be changed from the command line.
 
-## Known label issue
+## Known label issues
 
-`status_history` now stores one document per account with a list of status changes, while
-`status_timeline` expects one document per daily check. As a result no account currently gets 0, and
-the targets have positives only. Two more open points are that `y_coord` counts the profile spam flag
-and `y_broad` uses the collector's own broad flag. These belong to the label owner.
+The per-account status history, the profile spam flag in `y_coord`, and the collector's broad flag in
+`y_broad` are fixed as described above. Tests are in `tests/test_labels.py`.
 
-There are no tests for this package yet.
+Still open: the collector's `SUSPENDED_LABEL` status and `label_strict_takedown` flag also come from a
+loose match on label names, and both still count toward `y_strict`.
