@@ -7,12 +7,15 @@ suspension, or a moderation label. 0 means checked often enough over enough days
 labeled by a moderation service. NaN means unknown, for example too few checks or ambiguous outcomes.
 Train and evaluate on the 0 and 1 rows, and keep the NaN rows for unsupervised baselines.
 
-Known issue for the label owner. status_timeline expects one document per check with checked_at and
-check_date, but status_history now stores one document per account with a transitions array, so the
-negative rule cannot be met until the timeline is rebuilt from transitions.
+status_history holds one document per account. The collector writes initial_status at first_checked_at,
+appends a transition whenever the status, category, or label set changes, and on every probe, failed probes
+included, moves last_checked_at and adds one to check_count. Older exports held one document per check with
+checked_at and check_date, and those are still read.
 """
 
 from __future__ import annotations
+
+import math
 
 import pandas as pd
 
@@ -20,6 +23,11 @@ from .config import Config
 from .util import flag, to_utc
 
 STATUS_ORDER = ["active", "deactivated", "not_found", "suspended", "takendown", "error", "other"]
+
+# collector status set from a loosely matched label name of any labeler, not a verified moderation label
+SPAM_LABEL_STATUS = "SPAM_LABEL"
+COLLECTOR_FLAG_COLS = ("label_strict_takedown", "label_broad_inauthentic", "label_churn",
+                       "is_self_declared_bot", "is_bot_labeled")
 
 
 def status_category(status, code, err_name, err_msg) -> str:
@@ -45,7 +53,8 @@ def status_category(status, code, err_name, err_msg) -> str:
         return "not_found"
     if s == "ACTIVE":
         return "active"
-    if "ERROR" in s or (isinstance(code, (int, float)) and (code == 429 or code >= 500)):
+    # transitions keep no status code, so a rate limited probe is known only by its stored status
+    if "ERROR" in s or "RATE_LIMIT" in s or (isinstance(code, (int, float)) and (code == 429 or code >= 500)):
         return "error"
     return "other"
 
@@ -104,7 +113,8 @@ def resolve_labels(raw: pd.DataFrame, cfg: Config, now: pd.Timestamp) -> pd.Data
     :returns: DataFrame, latest state per account, source, and value, with active and source_kind
     """
     if raw.empty:
-        return raw.assign(active=pd.Series(dtype=bool), source_kind=pd.Series(dtype=object))
+        return raw.assign(first_cts=pd.Series(dtype="datetime64[ns, UTC]"),
+                          active=pd.Series(dtype=bool), source_kind=pd.Series(dtype=object))
     r = raw.drop_duplicates(["did", "src", "val", "cts", "neg"]).copy()
     r = r.sort_values(["did", "src", "val", "cts_ts"], na_position="first", kind="stable")
     last = r.groupby(["did", "src", "val"], as_index=False).tail(1).copy()
@@ -149,25 +159,128 @@ def label_summary(resolved: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     return out
 
 
+def missing(x) -> bool:
+    """
+    Whether a cell value is absent, None or a float NaN.
+
+    :param x: any, value from a DataFrame cell
+    :returns: bool, True when absent
+    """
+    return x is None or (isinstance(x, float) and math.isnan(x))
+
+
+def time_key(value) -> int:
+    """
+    Sort key for a stored time, unreadable times first.
+
+    :param value: str or datetime or None, stored time
+    :returns: int, nanoseconds since the epoch in UTC, -1 when missing or unreadable
+    """
+    t = pd.to_datetime(value, utc=True, errors="coerce")
+    return -1 if pd.isna(t) else t.value
+
+
+def is_per_account(rec: dict) -> bool:
+    """
+    Whether a status record is the current one document per account form rather than one per check.
+
+    :param rec: dict, status record
+    :returns: bool, True when it has a transitions list, an initial status, or a first check time
+    """
+    return not (missing(rec.get("transitions")) and missing(rec.get("initial_status"))
+                and missing(rec.get("first_checked_at")))
+
+
+def account_observations(rec: dict) -> list[dict]:
+    """
+    Every status a per account record shows was actually observed, in time order: initial_status at
+    first_checked_at, each transition's new status at its time, and the current status at last_checked_at.
+    The last one is used only when check_count is present. Snapshots rewound to a cutoff clear check_count
+    and can set last_checked_at to the cutoff, which is not a real probe. Collector flags describe only the
+    current status, so they go on the current observation alone.
+
+    :param rec: dict, one per account status record
+    :returns: list of dict, observations with checked_at, status, error_name, and collector fields
+    """
+    def obs(when, status, err=None, **extra):
+        return {"did": rec.get("did"), "handle": rec.get("handle"), "checked_at": when, "status": status,
+                "status_code": None, "error_name": err, "error_message": None, "label_category": None,
+                **{c: False for c in COLLECTOR_FLAG_COLS}, **extra}
+
+    trans = [t for t in ([] if missing(rec.get("transitions")) else list(rec["transitions"]))
+             if isinstance(t, dict)]
+    trans.sort(key=lambda t: time_key(t.get("timestamp")))
+    initial = rec.get("initial_status")
+    if missing(initial):
+        # with no change recorded, the status never moved from the first check
+        initial = trans[0].get("from_status") if trans else rec.get("status")
+    initial_cat = rec.get("initial_category")
+    out = [obs(rec.get("first_checked_at"), initial,
+               label_category=None if missing(initial_cat) else initial_cat)]
+    for t in trans:
+        out.append(obs(t.get("timestamp"), t.get("to_status"), t.get("error_name"),
+                       label_category=t.get("to_category")))
+    if not missing(rec.get("check_count")) and not missing(rec.get("last_checked_at")):
+        out.append(obs(rec.get("last_checked_at"), rec.get("status"), rec.get("error_name"),
+                       status_code=rec.get("status_code"), error_message=rec.get("error_message"),
+                       label_category=rec.get("label_category"),
+                       **{c: rec.get(c) is True for c in COLLECTOR_FLAG_COLS}))
+    for o in out:
+        o["record_format"] = "per_account"
+        o["doc_check_count"] = rec.get("check_count")
+    return out
+
+
+def status_observations(status: pd.DataFrame) -> pd.DataFrame:
+    """
+    All observed statuses, one row per observation, from records in either stored form. Per check records
+    are one observation each. Per account records are expanded with account_observations.
+
+    :param status: DataFrame, status_history records
+    :returns: DataFrame, observations with checked_at, status, record_format, and doc_check_count
+    """
+    rows = []
+    for rec in status.to_dict("records"):
+        if is_per_account(rec):
+            rows.extend(account_observations(rec))
+        else:
+            rows.append({**rec, "record_format": "per_check", "doc_check_count": None})
+    cols = ["did", "handle", "checked_at", "check_date", "status", "status_code", "error_name",
+            "error_message", "label_category", *COLLECTOR_FLAG_COLS, "record_format", "doc_check_count"]
+    obs = pd.DataFrame(rows)
+    for c in cols:
+        if c not in obs:
+            obs[c] = None
+    return obs[cols]
+
+
 def status_timeline(status: pd.DataFrame) -> pd.DataFrame:
     """
-    One row per account and check day, the latest check that day, with a normalized status category.
+    One row per account and observed check day, the latest observation that day, with a normalized status
+    category. For per account records only days with a recorded status are present, since unchanged probes
+    keep no time. Account level columns are taken over all observations before days are merged:
+    acct_failed_check_seen is whether any probe failed and acct_spam_label_seen whether the collector ever
+    gave the loosely matched SPAM_LABEL status.
 
-    :param status: DataFrame, status checks
+    :param status: DataFrame, status_history records in either stored form
     :returns: DataFrame, timeline rows
     """
-    s = status.copy()
+    s = status_observations(status)
     s["checked_ts"] = to_utc(s["checked_at"])
     s["status_cat"] = [
         status_category(a, b, c, d) for a, b, c, d in
         zip(s["status"], s["status_code"], s["error_name"], s["error_message"])
     ]
     s["check_date"] = s["check_date"].fillna(s["checked_ts"].dt.strftime("%Y-%m-%d"))
+    s["acct_failed_check_seen"] = s.groupby("did")["status_cat"].transform(lambda x: bool((x == "error").any()))
+    s["acct_spam_label_seen"] = s.groupby("did")["status"].transform(
+        lambda x: bool((x.astype(str) == SPAM_LABEL_STATUS).any()))
     s = (s.sort_values("checked_ts", kind="stable")
           .drop_duplicates(["did", "check_date"], keep="last"))
     keep = ["did", "handle", "check_date", "checked_ts", "status", "status_code",
             "error_name", "status_cat", "label_strict_takedown", "label_broad_inauthentic",
-            "label_churn", "label_category", "is_self_declared_bot", "is_bot_labeled"]
+            "label_churn", "label_category", "is_self_declared_bot", "is_bot_labeled",
+            "record_format", "doc_check_count", "acct_failed_check_seen", "acct_spam_label_seen"]
     return s[keep].reset_index(drop=True)
 
 
@@ -186,9 +299,20 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
     """
     Per-account summary of the status timeline, counting failed checks as missing.
 
+    n_valid_checks counts successful probes only from fields that record them. A transition records a change,
+    not a probe, so transitions are never counted as checks. For a per account record check_count counts
+    every probe, failed ones included, and every status change is a transition. So when no failure appears
+    anywhere in the history, every probe succeeded and check_count is the number of successful checks.
+    Otherwise, or when check_count is missing, only the distinct observed successful days are counted, a lower
+    bound. valid_checks_source says which rule was used.
+
     :param tl: DataFrame, status timeline
     :returns: DataFrame, check counts, spans, ever_ flags, first_ times, reactivation, indexed by did
     """
+    for c, default in (("record_format", "per_check"), ("doc_check_count", None),
+                       ("acct_failed_check_seen", None), ("acct_spam_label_seen", False)):
+        if c not in tl:
+            tl = tl.assign(**{c: default})
     valid = tl.loc[tl["status_cat"] != "error"]
     g = tl.groupby("did")
     out = pd.DataFrame({
@@ -197,8 +321,20 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
         "last_check_ts": g["checked_ts"].max(),
     })
     gv = valid.groupby("did")
-    out["n_valid_checks"] = gv.size()
-    out["n_valid_checks"] = out["n_valid_checks"].fillna(0).astype(int)
+    observed = gv.size().reindex(out.index).fillna(0).astype(int)
+    failed = g["acct_failed_check_seen"].agg(lambda s: bool(s.eq(True).any()))
+    failed = failed | g["status_cat"].agg(lambda s: bool((s == "error").any()))
+    per_account = g["record_format"].agg(lambda s: bool((s == "per_account").all()))
+    count = (pd.to_numeric(tl["doc_check_count"], errors="coerce").astype(float)
+             .groupby(tl["did"]).max().reindex(out.index))
+    from_count = per_account & ~failed & count.notna()
+    out["observed_valid_check_days"] = observed
+    best = pd.concat([count.fillna(0), observed.astype(float)], axis=1).max(axis=1)
+    out["n_valid_checks"] = pd.Series(observed.to_numpy(), index=out.index)
+    out.loc[from_count, "n_valid_checks"] = best[from_count].astype(int)
+    out["valid_checks_source"] = "observed_days"
+    out.loc[from_count, "valid_checks_source"] = "check_count_no_failures"
+    out["ever_spam_label_status"] = g["acct_spam_label_seen"].agg(lambda s: bool(s.eq(True).any()))
     out["valid_span_days"] = ((gv["checked_ts"].max() - gv["checked_ts"].min())
                               .dt.total_seconds() / 86400)
     out["last_status"] = gv["status_cat"].last()
@@ -209,9 +345,8 @@ def status_summary(tl: pd.DataFrame) -> pd.DataFrame:
     out["all_valid_active"] = gv["status_cat"].agg(lambda s: bool((s == "active").all()))
     out["reactivated"] = gv["status_cat"].agg(came_back)
     out["n_status_changes"] = gv["status_cat"].agg(lambda s: int((s != s.shift()).sum() - 1))
-    for c in ("label_strict_takedown", "label_broad_inauthentic", "label_churn",
-              "is_self_declared_bot", "is_bot_labeled"):
-        out[f"collector_{c}"] = g[c].agg(lambda s: bool(s.fillna(False).any()))
+    for c in COLLECTOR_FLAG_COLS:
+        out[f"collector_{c}"] = g[c].agg(lambda s: bool(s.eq(True).any()))
     out["collector_last_category"] = g["label_category"].last()
     for c in ("all_valid_active", "reactivated"):
         out[c] = out[c].fillna(False).astype(bool)
@@ -241,10 +376,13 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     strict = (flag(y, "ever_takendown") | flag(y, "ever_suspended") | flag(y, "has_strict_mod_label")
               | flag(y, "collector_label_strict_takedown") | flag(y, "profile_label_flag_takedown")
               | flag(y, "profile_label_flag_suspend"))
-    coord = strict | flag(y, "has_coord_mod_label") | flag(y, "profile_label_flag_spam")
+    # y_coord: a moderation label in coordination_label_values. The profile spam flag and the SPAM_LABEL
+    # status match label names loosely and from any labeler, so they are kept as columns but are not evidence.
+    coord = strict | flag(y, "has_coord_mod_label")
+    # y_broad: the last successful check found the account deactivated or deleted and it never came back.
+    # The collector's broad flag fires on any deactivation and on SPAM_LABEL, so it is not used.
     ended_gone = y["last_status"].isin(["deactivated", "not_found"]) & ~flag(y, "reactivated")
-    # the collector's broad flag fires on any deactivation, so returning accounts are unknown
-    broad = coord | ended_gone | (flag(y, "collector_label_broad_inauthentic") & ~flag(y, "reactivated"))
+    broad = coord | ended_gone
 
     n_valid = y["n_valid_checks"].fillna(0)
     span = y["valid_span_days"].fillna(0)
@@ -266,6 +404,7 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     state[y["n_check_days"].isna()] = "unknown_never_checked"
     state[y["n_check_days"].notna() & (n_valid == 0)] = "unknown_only_failed_checks"
     state[clean & ~negative & (n_valid > 0)] = "unknown_too_few_checks"
+    state[flag(y, "ever_spam_label_status") & ~coord] = "unknown_unverified_spam_label"
     state[flag(y, "reactivated") & ~coord] = "unknown_reactivated"
     state[negative] = "negative"
     state[broad & ~coord] = "positive_broad_only"
@@ -276,9 +415,7 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     evidence_cols = {
         "status_takedown": flag(y, "ever_takendown"), "status_suspended": flag(y, "ever_suspended"),
         "mod_strict_label": flag(y, "has_strict_mod_label"), "mod_coord_label": flag(y, "has_coord_mod_label"),
-        "profile_spam_flag": flag(y, "profile_label_flag_spam"),
         "collector_strict": flag(y, "collector_label_strict_takedown"),
-        "collector_broad": flag(y, "collector_label_broad_inauthentic"),
         "ended_deactivated_or_deleted": ended_gone,
     }
     ev = pd.DataFrame(evidence_cols)
