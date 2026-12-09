@@ -234,9 +234,13 @@ def kappa_interval(a: pd.Series, b: pd.Series, n_boot: int = 1000, seed: int = 8
     :param b: Series, second annotator's label per item
     :param n_boot: int, resamples
     :param seed: int, random seed
-    :returns: dict, items, raw agreement, kappa, and a 95 percent interval
+    :returns: dict, items, raw agreement, kappa, and a 95 percent interval. When both annotators used a single
+        label for every item, kappa is undefined, so kappa and its interval are None.
     """
     both = pd.concat([a, b], axis=1, join="inner").to_numpy()
+    if len(both) == 0 or len(set(both[:, 0]) | set(both[:, 1])) < 2:
+        agreement = float((both[:, 0] == both[:, 1]).mean()) if len(both) else None
+        return {"items": len(both), "agreement": agreement, "kappa": None, "kappa_interval": None}
     rng = np.random.default_rng(seed)
     boots = []
     for _ in range(n_boot):
@@ -245,7 +249,7 @@ def kappa_interval(a: pd.Series, b: pd.Series, n_boot: int = 1000, seed: int = 8
             boots.append(cohen_kappa_score(s[:, 0], s[:, 1]))
     return {"items": len(both), "agreement": float((both[:, 0] == both[:, 1]).mean()),
             "kappa": float(cohen_kappa_score(both[:, 0], both[:, 1])),
-            "kappa_interval": [float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))]}
+            "kappa_interval": [float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))] if boots else None}
 
 
 def weighted_share(flag: pd.Series, probability: pd.Series) -> float:

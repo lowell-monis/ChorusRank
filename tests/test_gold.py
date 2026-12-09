@@ -86,3 +86,9 @@ def test_weighted_flag_and_share_by():
     assert f["precision"] == pytest.approx(0.5) and f["recall"] == pytest.approx(0.5) and f["flagged"] == 2
     s = share_by(gold, pd.Series(["x", "x", "y", "y"], index=gold.index), p)
     assert s["x"]["weighted_share"] == 1.0 and s["y"]["weighted_share"] == 0.0
+
+
+def test_kappa_interval_when_everyone_uses_one_label():
+    a = pd.Series(["COORDINATED"] * 5)
+    r = kappa_interval(a, a.copy())
+    assert r["items"] == 5 and r["agreement"] == 1.0 and r["kappa"] is None and r["kappa_interval"] is None
