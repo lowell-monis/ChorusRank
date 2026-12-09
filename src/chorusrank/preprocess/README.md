@@ -97,9 +97,9 @@ transition records a change, not a check, so successful checks are counted this 
 - `check_count` counts every probe, failed ones included, and every status change is a transition. When
   no failed status appears in the history, every probe succeeded, so `check_count` is used.
 - Otherwise only the distinct days with an observed successful status count, which is a lower bound.
-- A snapshot rewound with `--before` clears `check_count` and may move `last_checked_at` to the cutoff.
-  Then `last_checked_at` is not counted as a check, so always-active accounts in such a snapshot usually
-  stay `unknown_too_few_checks`.
+- A snapshot rewound with `--before` moves `last_checked_at` to the cutoff and estimates `check_count`
+  from the share of the checking period before the cutoff, assuming evenly spaced checks. Such records
+  have `check_count_estimated` set.
 
 `valid_checks_source` in `labels` says which rule was used.
 

@@ -1,5 +1,6 @@
 """
 Train and test the account models and write every result to data/processed/models/<snapshot>/<label>.
+With --unknown drop, accounts whose label is unknown are left out and results go to <label>_known_only.
 
 1. One grouped test split is set aside. Settings are chosen inside the training accounts only.
 2. The three classifiers are compared on all features and on profile features alone, the usual baseline.
@@ -105,7 +106,7 @@ def main():
     oof = out_of_fold(best, main_model.params, X, y, groups)
     imp = importance(main_model, X.iloc[test], y[test])
 
-    out = stage_dir("models", snap, args.label)
+    out = stage_dir("models", snap, args.label if args.unknown == "negative" else f"{args.label}_known_only")
     out.mkdir(parents=True, exist_ok=True)
     preds = pd.DataFrame({"did": table.index[test], "y": y[test]})
     for (name, fs), f in fitted.items():
