@@ -86,6 +86,22 @@ def stratified_sample(strata: pd.Series, sizes: dict, seed: int = 881, exclude=(
     return pd.concat(parts, ignore_index=True)
 
 
+def combined_probability(key: pd.DataFrame) -> pd.Series:
+    """
+    Inclusion probability of every item once several batches are scored together. In each stratum it is the
+    number of items drawn in all the given batches divided by the stratum size. When batches recorded slightly
+    different stratum sizes, because a few clusters moved between strata in a rerun, the largest recorded size
+    is used, which gives the smaller and more cautious probability.
+
+    :param key: DataFrame, rows of the keys of the batches being combined, with kind, stratum, stratum_size
+    :returns: Series, combined inclusion probability per row, aligned with key
+    """
+    by = [key["kind"], key["stratum"]]
+    drawn = key.groupby(by)["stratum"].transform("size")
+    size = key.groupby(by)["stratum_size"].transform("max")
+    return (drawn / size).clip(upper=1.0)
+
+
 def item_names(sample: pd.DataFrame, prefix: str, seed: int = 881, start: int = 1) -> pd.DataFrame:
     """
     Shuffle the sample and name its items, so the order and names reveal nothing about the strata.

@@ -1,5 +1,5 @@
 """
-Gold set for hand labelling, in three steps.
+Gold set for hand labelling, in four steps: sample, score, pairs and evaluate.
 
 sample draws 30 near-duplicate clusters and 120 accounts from strata and writes one Excel evidence pack per
 annotator, plus a key that annotators must not open. Clusters are 5 per size band and timing result. The
@@ -10,18 +10,23 @@ numbered after the first set's, and its inclusion probabilities are for both bat
 Accounts come from five pools, co-activity graph, removed by Bluesky, unusual by isolation forest, active
 with 3 or more records, and light with 1 or 2.
 
-score reads both filled packs, reports Cohen's kappa for clusters and accounts, and writes an adjudication
-file listing both labels. Once its final column is filled, score also reports label counts per stratum and
-weighted estimates for the whole population. Removal by Bluesky is read from the current labels, so a
-label fix after sampling is picked up.
+score reads every batch whose packs both annotators have filled. For each such batch it reports Cohen's kappa
+for clusters and accounts, and writes an adjudication file listing both labels (adjudication.xlsx for the first
+batch, adjudication_batch<n>.xlsx for later ones) if it does not exist yet. It also reports kappa for all labelled
+batches together. Once adjudication files are settled, score reports label counts per stratum and weighted
+estimates for the whole population over every settled batch. Each item's inclusion probability is then recomputed
+over those batches together, the items drawn in its stratum in all of them divided by the stratum size, and the
+value stored in its own key file is kept as batch_inclusion_probability. Removal by Bluesky is read from the
+current labels, so a label fix after sampling is picked up. The key files, packs and adjudication files are only
+read, never changed, except that a missing adjudication file is created.
 
-evaluate needs the filled adjudication file. It measures, against the settled labels and weighted back to
-the population, whether clusters that passed the timing test are more often coordinated, and how well each
+evaluate needs at least one settled adjudication file and uses every settled batch. It measures, against the
+settled labels and weighted back to the population, whether clusters that passed the timing test are more often coordinated, and how well each
 account score ranks coordinated accounts: the classifier (V0), ChorusRank propagation (V3 to V5, with the
 alpha run_propagation.py chose), the isolation forest, and the yes or no flags Bluesky removal, the
 20-minute rule, shared near-duplicate cluster, and co-activity graph membership. Output is evaluation.json.
 
-pairs also needs the filled adjudication file. It trains the pair model on every pair of accounts inside the
+pairs also uses every settled batch. It trains the pair model on every pair of accounts inside the
 settled clusters, 1 when the cluster is coordinated, and tests it with one whole cluster left out at a time.
 It reports how well held-out pairs and clusters are ranked, compares the removal-trained pair model on the
 same links, and refits on all clusters to score every co-activity link for propagation variant V7. Run
@@ -37,7 +42,8 @@ import pandas as pd
 
 from chorusrank.features.matrix import group_columns
 from chorusrank.gold import (ACCOUNT_LABELS, ACCOUNT_SIZES, CLUSTER_LABELS, account_evidence, account_pools,
-                             cluster_evidence, cluster_strata, item_names, kappa_interval, post_link, read_labels,
+                             cluster_evidence, cluster_strata, combined_probability, item_names, kappa_interval,
+                             post_link, read_labels,
                              share_by, stratified_sample, weighted_flag, weighted_ranking, weighted_share,
                              weighted_share_interval, write_workbook)
 from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features,
@@ -167,35 +173,100 @@ def sample(snap: str, per_stratum: int, force: bool, batch: int = 1) -> None:
     print(key.groupby(["kind", "stratum"]).agg(drawn=("id", "size"), stratum_size=("stratum_size", "first")))
 
 
+def batch_numbers(out) -> list:
+    """
+    Batches drawn so far, 1 for key.csv and n for each key_batch<n>.csv.
+
+    :param out: Path, gold folder
+    :returns: list of int, batch numbers in order
+    """
+    found = [1] if (out / "key.csv").exists() else []
+    found += sorted(int(p.stem.removeprefix("key_batch")) for p in out.glob("key_batch*.csv"))
+    return found
+
+
+def settled_batches(out) -> list:
+    """
+    Batches whose adjudication file exists, so their final labels can be used.
+
+    :param out: Path, gold folder
+    :returns: list of int, batch numbers in order
+    """
+    return [b for b in batch_numbers(out) if (out / f"{batch_name('adjudication', b)}.xlsx").exists()]
+
+
+def load_key(out, batches: list) -> pd.DataFrame:
+    """
+    Keys of the given batches in one table. Each item's inclusion probability is recomputed over these batches
+    together, and the value stored in its own key file is kept as batch_inclusion_probability.
+
+    :param out: Path, gold folder
+    :param batches: list of int, batch numbers to combine
+    :returns: DataFrame, key rows indexed by item, with a batch column
+    """
+    key = pd.concat([pd.read_csv(out / f"{batch_name('key', b)}.csv").assign(batch=b) for b in batches],
+                    ignore_index=True)
+    key["batch_inclusion_probability"] = key["inclusion_probability"]
+    key["inclusion_probability"] = combined_probability(key)
+    return key.set_index("item")
+
+
+def settled_labels(out, batches: list, sheet: str) -> pd.Series:
+    """
+    Final labels from the adjudication files of the given batches.
+
+    :param out: Path, gold folder
+    :param batches: list of int, settled batch numbers
+    :param sheet: str, clusters or accounts
+    :returns: Series, final label per item
+    """
+    return pd.concat([read_labels(out / f"{batch_name('adjudication', b)}.xlsx", sheet) for b in batches])
+
+
 def score(snap: str) -> None:
     """
-    Agreement between annotators, the adjudication file, and weighted results once it is filled.
+    Agreement between annotators for each batch and for all labelled batches together, an adjudication file for
+    each labelled batch that does not have one yet, and weighted results over every settled batch.
 
     :param snap: str, snapshot date
     """
     out = stage_dir("gold", snap)
-    key = pd.read_csv(out / "key.csv").set_index("item")
     labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")["y_strict"]
-    key["y_strict"] = key["id"].map(labels).where(key["kind"] == "account")
-    report, both = {}, {}
-    for sheet in ("clusters", "accounts"):
-        a, b = (read_labels(out / f"{name}.xlsx", sheet) for name in ANNOTATORS)
-        report[f"{sheet}_agreement"] = kappa_interval(a, b)
-        both[sheet] = pd.concat([a.rename("label_1"), b.rename("label_2")], axis=1, join="inner")
-
-    adj_path = out / "adjudication.xlsx"
-    if not adj_path.exists():
-        sheets = {}
+    report, pooled = {"agreement_by_batch": {}}, {"clusters": [], "accounts": []}
+    for b in batch_numbers(out):
+        both = {}
+        for sheet in ("clusters", "accounts"):
+            a, c = (read_labels(out / f"{batch_name(name, b)}.xlsx", sheet) for name in ANNOTATORS)
+            both[sheet] = pd.concat([a.rename("label_1"), c.rename("label_2")], axis=1, join="inner")
+        if all(df.empty for df in both.values()):
+            print(f"batch {b} has no labels from both annotators yet")
+            continue
+        report["agreement_by_batch"][str(b)] = {
+            sheet: kappa_interval(df["label_1"], df["label_2"]) for sheet, df in both.items()}
         for sheet, df in both.items():
-            df = df.reset_index().rename(columns={"index": "item"})
-            df["agree"] = df["label_1"] == df["label_2"]
-            df["label"] = df["label_1"].where(df["agree"], "")
-            sheets[sheet] = df
-        write_workbook(adj_path, sheets, {"clusters": CLUSTER_LABELS, "accounts": ACCOUNT_LABELS})
-        print(f"adjudication file written to {adj_path}, settle the blank labels and run score again")
-    else:
+            pooled[sheet].append(df)
+        adj_path = out / f"{batch_name('adjudication', b)}.xlsx"
+        if not adj_path.exists():
+            sheets = {}
+            for sheet, df in both.items():
+                df = df.reset_index().rename(columns={"index": "item"})
+                df["agree"] = df["label_1"] == df["label_2"]
+                df["label"] = df["label_1"].where(df["agree"], "")
+                sheets[sheet] = df
+            write_workbook(adj_path, sheets, {"clusters": CLUSTER_LABELS, "accounts": ACCOUNT_LABELS})
+            print(f"adjudication file written to {adj_path}, settle the blank labels and run score again")
+    for sheet, parts in pooled.items():
+        if parts:
+            df = pd.concat(parts)
+            report[f"{sheet}_agreement"] = kappa_interval(df["label_1"], df["label_2"])
+
+    settled = settled_batches(out)
+    report["settled_batches"] = settled
+    if settled:
+        key = load_key(out, settled)
+        key["y_strict"] = key["id"].map(labels).where(key["kind"] == "account")
         for sheet, positive in (("clusters", "COORDINATED"), ("accounts", "INAUTHENTIC_COORDINATED")):
-            final = key.join(read_labels(adj_path, sheet).rename("final"), how="inner")
+            final = key.join(settled_labels(out, settled, sheet).rename("final"), how="inner")
             if final.empty:
                 continue
             report[f"{sheet}_labels_by_stratum"] = final.groupby("stratum")["final"].value_counts().unstack(
@@ -205,7 +276,7 @@ def score(snap: str) -> None:
                 sure["final"] == positive, sure["inclusion_probability"])
             report[f"{sheet}_weighted_share_{positive}_interval"] = weighted_share_interval(
                 sure["final"] == positive, sure["inclusion_probability"], sure["stratum"])
-            report[f"{sheet}_population"] = int(sure.groupby("stratum")["stratum_size"].first().sum())
+            report[f"{sheet}_population"] = int(sure.groupby("stratum")["stratum_size"].max().sum())
             if sheet == "accounts":
                 kept = sure[sure["y_strict"] != 1]
                 report["accounts_not_removed_weighted_share_coordinated"] = weighted_share(
@@ -227,13 +298,13 @@ def evaluate(snap: str, label: str) -> None:
     :param label: str, model run to take classifier scores and propagation settings from
     """
     out = stage_dir("gold", snap)
-    adj = out / "adjudication.xlsx"
-    if not adj.exists():
-        raise SystemExit("run score first and settle the blank labels in adjudication.xlsx")
-    key = pd.read_csv(out / "key.csv").set_index("item")
-    report = {"label_run": label}
+    settled = settled_batches(out)
+    if not settled:
+        raise SystemExit("run score first and settle the blank labels in the adjudication file")
+    key = load_key(out, settled)
+    report = {"label_run": label, "settled_batches": settled}
 
-    cl = key[key["kind"] == "cluster"].join(read_labels(adj, "clusters").rename("final"), how="inner")
+    cl = key[key["kind"] == "cluster"].join(settled_labels(out, settled, "clusters").rename("final"), how="inner")
     cl = cl[cl["final"] != "UNCERTAIN"]
     if len(cl):
         coordinated = cl["final"] == "COORDINATED"
@@ -242,7 +313,7 @@ def evaluate(snap: str, label: str) -> None:
         report["clusters_by_size"] = share_by(
             coordinated, cl["stratum"].str.extract(r"^(\S+) accounts")[0], cl["inclusion_probability"])
 
-    acc = key[key["kind"] == "account"].join(read_labels(adj, "accounts").rename("final"), how="inner")
+    acc = key[key["kind"] == "account"].join(settled_labels(out, settled, "accounts").rename("final"), how="inner")
     acc = acc[acc["final"] != "UNCERTAIN"]
     if len(acc):
         gold = acc["final"] == "INAUTHENTIC_COORDINATED"
@@ -274,15 +345,17 @@ def evaluate(snap: str, label: str) -> None:
     print(json.dumps(report, indent=2, default=float))
 
 
-def cluster_members(out) -> dict:
+def cluster_members(out, batches: list) -> dict:
     """
-    Accounts of each labelled cluster, read from the posts in the evidence pack, so the clusters match what
+    Accounts of each labelled cluster, read from the posts in the evidence packs, so the clusters match what
     the annotators saw even if cluster numbers differ between runs.
 
     :param out: Path, gold folder
+    :param batches: list of int, batches whose packs are read
     :returns: dict, cluster item to set of account DIDs
     """
-    posts = pd.read_excel(out / f"{ANNOTATORS[0]}.xlsx", sheet_name="cluster_posts")
+    posts = pd.concat([pd.read_excel(out / f"{batch_name(ANNOTATORS[0], b)}.xlsx", sheet_name="cluster_posts")
+                       for b in batches])
     posts["did"] = posts["post_link"].str.extract(r"profile/([^/]+)/")[0]
     return posts.dropna(subset=["did"]).groupby("item")["did"].agg(set).to_dict()
 
@@ -295,13 +368,16 @@ def pairs(snap: str, label: str) -> None:
     :param label: str, model run whose folder receives the link scores
     """
     out = stage_dir("gold", snap)
-    final = read_labels(out / "adjudication.xlsx", "clusters")
+    settled = settled_batches(out)
+    if not settled:
+        raise SystemExit("run score first and settle the blank labels in the adjudication file")
+    final = settled_labels(out, settled, "clusters")
     final = final[final != "UNCERTAIN"]
     run = stage_dir("models", snap, label)
     edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"), run)
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
 
-    P = with_edge_evidence(cluster_pairs(cluster_members(out), (final == "COORDINATED").to_dict()), edges)
+    P = with_edge_evidence(cluster_pairs(cluster_members(out, settled), (final == "COORDINATED").to_dict()), edges)
     X, y = pair_features(P, features), P["coordinated"].to_numpy()
     P["held_out_score"] = leave_one_cluster_out(X, y, P["cluster"].to_numpy())
     by_cluster = P.groupby("cluster").agg(coordinated=("coordinated", "first"), score=("held_out_score", "mean"))

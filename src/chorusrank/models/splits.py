@@ -39,16 +39,21 @@ def holdout(y: np.ndarray, groups: np.ndarray, test_share: float = 0.2, seed: in
     return grouped_folds(y, groups, round(1 / test_share), seed)[0]
 
 
-def leave_one_out(values: np.ndarray) -> list[tuple[str, np.ndarray, np.ndarray]]:
+def leave_one_out(values: np.ndarray, groups: np.ndarray | None = None) -> list[tuple[str, np.ndarray, np.ndarray]]:
     """
-    Train on every slice but one and test on the one left out, for each slice in turn.
+    Train on every slice but one and test on the one left out, for each slice in turn. A campaign group can
+    have accounts in several slices, so when groups are given, accounts whose group has any member in the
+    test slice are left out of training.
 
     :param values: numpy array, slice name per account such as T1 or F2, missing values are never tested
+    :param groups: numpy array or None, campaign group per account
     :returns: list of (str, numpy array, numpy array), slice name, training positions, test positions
     """
     out = []
     for name in sorted({v for v in values if isinstance(v, str)}):
-        test = np.flatnonzero(values == name)
-        train = np.flatnonzero(values != name)
-        out.append((name, train, test))
+        in_test = values == name
+        keep = values != name
+        if groups is not None:
+            keep &= ~np.isin(groups, groups[in_test])
+        out.append((name, np.flatnonzero(keep), np.flatnonzero(in_test)))
     return out

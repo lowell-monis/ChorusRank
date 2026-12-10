@@ -1,0 +1,378 @@
+# Descriptions of every column in the CSV copies written by `python -m chorusrank.archive export-csv`.
+# A column with the same name means the same thing in every table, so each is described once.
+# An account is identified by its DID (decentralized identifier), a permanent id such as did:plc:abc...,
+# because handles can change. Times are in Coordinated Universal Time (UTC).
+
+tables:
+  posts: >-
+    One row per collected post or repost, after cleaning. This is the main table of the analysis.
+  accounts: >-
+    One row per account: profile, a summary of its activity, its status history and its labels.
+  labels: >-
+    One row per account: the status-check summary and the four label versions. The same label columns also
+    appear in accounts.
+  post_entities: >-
+    One row per post and item found in it: a link, the website domain of a link, a hashtag, a mentioned account
+    or an emoji.
+  interactions: >-
+    One row per action from one account toward another: a reply, quote, repost or mention.
+  content_groups: >-
+    One row per distinct normalized text, with how many posts and accounts used exactly that text.
+  status_timeline: >-
+    One row per account and day it was checked: the status Bluesky returned that day.
+  account_labels_raw: >-
+    One row per label put on an account, by Bluesky's moderation service, another labeling service, or the
+    account itself, after removing labels that were later cancelled or expired.
+  activity_buckets: >-
+    Counts of each account's activity per time interval of 60, 300 or 900 seconds, for intervals with activity.
+  near_duplicate_posts: >-
+    One row per post eligible for the near-duplicate search, with the near-duplicate cluster it belongs to.
+  coactivity_edges: >-
+    One row per pair of accounts linked in the co-activity graph: they posted the same near-duplicate text,
+    shared the same link, or targeted the same account within 5 minutes of each other.
+  communities: >-
+    One row per account in the co-activity graph, with the Louvain community it was placed in.
+  cluster_timing_test: >-
+    One row per near-duplicate cluster with posts from at least two accounts, with the result of the timing
+    permutation test.
+  account_timing_test: >-
+    One row per account in a tested cluster or community, with the strongest timing result among its clusters
+    and whether the 20-minute rule flags it.
+  features: >-
+    One row per account with at least one post: the features given to the classifiers, the labels, the
+    campaign group used to keep campaigns on one side of the train and test split, and the time slice and topic
+    family used for the hold-out experiments.
+  account_scores: >-
+    One row per account: its classifier score for the main label (strict removal), computed by a model that
+    never saw the account or its campaign group (out-of-fold).
+
+columns:
+  # identifiers and raw post fields
+  event_id: Identifier of the collected record, the account DID joined to the post's record key. Joins posts to other tables.
+  did: Decentralized identifier (DID) of the account, its permanent id on Bluesky.
+  handle: The account's handle (user name) when the record was collected. A real, public Bluesky handle.
+  collection: Record type, app.bsky.feed.post for a post or app.bsky.feed.repost for a repost.
+  created_at: Time the posting app says the post was written, as text. It can be wrong or faked.
+  collected_at: Time our collector stored the record, as text.
+  last_checked_at: Time our collector last re-read the record, as text.
+  post_uri: Address of the post in the AT Protocol, at://<did>/app.bsky.feed.post/<record key>.
+  cid: Content identifier, a fingerprint of the post record's exact content.
+  rkey: Record key, the last part of the post's address.
+  text: The post text as written.
+  previous_text: The text before an edit, when the post was edited.
+  is_deleted: True when the post was deleted after collection.
+  is_edited: True when the post was edited after collection.
+  facets: Bluesky's markers for links, mentions and hashtags inside the text, as JSON with byte positions.
+  mentions: Accounts mentioned in the post, as a JSON list.
+  urls: Links in the post, as a JSON list.
+  domains: Website domains of the links, as a JSON list.
+  tags: Hashtags in the post, as a JSON list.
+  langs: Languages the posting app declared, as a JSON list.
+  reply_parent_did: DID of the account whose post this one replies to.
+  reply_parent_uri: Address of the post this one replies to.
+  reply_root_did: DID of the account that started the thread.
+  reply_root_uri: Address of the first post of the thread.
+  quote_did: DID of the account whose post is quoted.
+  quote_uri: Address of the quoted post.
+  reposted_did: DID of the account whose post was reposted, for reposts.
+  reposted_uri: Address of the reposted post, for reposts.
+  like_count: Likes at the last check. Recorded after collection, so never used as a feature.
+  repost_count: Reposts at the last check. Never used as a feature, for the same reason.
+  reply_count: Replies at the last check. Never used as a feature, for the same reason.
+  quote_count: Quotes at the last check. Never used as a feature, for the same reason.
+  query_tag: The search query that found the post, such as crypto or wallet recovery.
+  matched_queries: Every search query that found the post, as a JSON list.
+  stratum: Collection stream the record came from. Every record in this snapshot came from the targeted keyword search.
+  author_labels: Labels on the author shown with the post, as JSON.
+  post_labels: Labels on the post itself, as JSON.
+  query_tags: Every search query that found the post, after merging repeated copies, as a JSON list.
+  n_collected_copies: How many times the collector stored this post before duplicates were merged.
+  # cleaned post fields
+  created_ts: created_at as a time value.
+  indexed_ts: Time Bluesky's server first saw the post (indexedAt), harder to fake than created_at.
+  collected_ts: collected_at as a time value.
+  clock_skew_s: Seconds between created_ts and indexed_ts. Large values suggest a wrong or faked posting time.
+  is_future_dated: True when created_at is more than 5 minutes after the server's time.
+  is_backdated: True when created_at is more than a day before the server's time, as for posts imported from other sites.
+  ts: Corrected post time used by every analysis step. It is created_ts unless that looked wrong (see ts_source).
+  ts_source: Where ts came from, created_at, indexedAt (server time used instead), repost_backfill (recovered repost time) or missing.
+  norm_text: Normalized text used to compare posts. Links and mentions become placeholders, emoji, punctuation and invisible characters are removed, letters are lower case and numbers become 0.
+  emoji: Emoji found in the post, as a JSON list.
+  n_tokens: Number of words in norm_text.
+  n_content_tokens: Number of real words in norm_text, not counting placeholders.
+  facet_errors: Number of link or mention markers whose byte positions did not fit the text.
+  display_text: Text for reading, with invisible characters removed.
+  content_hash: Fingerprint of norm_text. Posts with the same value are exact copies after normalization. Empty for posts with fewer than 4 real words.
+  prev_content_hash: Fingerprint of the normalized text before an edit.
+  is_repost: True for a repost.
+  is_post: True for an original post (not a repost).
+  is_reply: True when the post replies to another post.
+  is_quote: True when the post quotes another post.
+  has_text: True when the record has text.
+  is_bridged: True when the post was copied in from another network by a bridge service.
+  client_via: Name of the posting app when it declared one.
+  text_status: available (text present), deleted_text_captured (deleted later, text saved before) or no_text (reposts).
+  similarity_eligible: True when the post has enough text to take part in the near-duplicate search.
+  bucket_60s: Start of the 60-second interval the post falls in.
+  bucket_300s: Start of the 5-minute interval the post falls in.
+  bucket_900s: Start of the 15-minute interval the post falls in.
+  time_slice: Time period of the post, T1, T2 or T3, three periods with equal numbers of posts, used for the time hold-out experiment. In features, the period most of the account's posts fall in.
+  embed_type: Kind of attachment, such as images, video, an external link card, or a quoted record.
+  # profile and account summary
+  profile_handle: Handle on the account's profile when the profile was fetched.
+  display_name: Display name on the profile.
+  description: Profile bio text.
+  account_created_ts: Time the account was created.
+  profile_enriched_ts: Time our collector fetched the profile.
+  website: Website on the profile, when given.
+  joined_via_starter_pack: The starter pack (a shared list of accounts to follow) the account joined through, when any.
+  handle_is_default_domain: True when the handle ends in .bsky.social rather than a domain the owner controls.
+  handle_n_digits: Number of digits in the handle.
+  handle_len: Number of characters in the handle.
+  display_name_len: Number of characters in the display name.
+  description_len: Number of characters in the bio.
+  followers_count: Followers when the profile was fetched.
+  follows_count: Accounts it follows when the profile was fetched.
+  posts_count: Total posts on the profile when fetched, including posts we did not collect.
+  has_avatar: True when the profile has a picture.
+  has_banner: True when the profile has a banner image.
+  is_self_declared_bot: True when the account labels itself as a bot.
+  is_self_labeled: True when the account put any label on itself.
+  n_events: Records collected from the account, posts and reposts.
+  n_posts: Original posts collected from the account.
+  n_reposts: Reposts collected from the account.
+  n_replies: Replies collected from the account.
+  n_quotes: Quote posts collected from the account.
+  n_deleted: Collected posts the account later deleted.
+  n_edited: Collected posts the account later edited.
+  n_backdated: Collected posts with a posting time more than a day before the server's time.
+  n_bridged: Collected posts copied in from another network.
+  first_ts: Time of the account's first collected record. In content_groups, the first post with that text.
+  last_ts: Time of the account's last collected record. In content_groups, the last post with that text.
+  n_distinct_content: Distinct normalized texts the account posted.
+  mean_content_tokens: Average number of real words per post.
+  latest_handle: Most recent handle seen for the account.
+  primary_query_tag: Search query that found most of the account's posts.
+  time_slices_active: Time periods (T1, T2, T3) in which the account posted, as a JSON list.
+  strata: Collection streams the account's records came from, as a JSON list.
+  active_days: Distinct days on which the account posted.
+  frac_deleted: Share of the account's collected posts that were later deleted.
+  n_active_buckets_300s: Number of 5-minute intervals in which the account posted.
+  n_posts_shared_text_cross_account: Posts whose exact normalized text was also posted by another account.
+  n_url_mentions: Links in the account's posts.
+  n_domain_mentions: Website domains in the account's posts.
+  n_hashtag_mentions: Hashtags in the account's posts.
+  n_mention_mentions: Mentions of other accounts in the account's posts.
+  n_emoji_mentions: Emoji in the account's posts.
+  n_distinct_domains: Distinct website domains the account linked to.
+  n_shortener_links: Links through link shorteners such as bit.ly.
+  n_interactions_out: Replies, quotes, reposts and mentions the account made toward others.
+  n_interactions_in: Replies, quotes, reposts and mentions other collected accounts made toward it.
+  n_distinct_targets_out: Distinct accounts it replied to, quoted, reposted or mentioned.
+  # status checks
+  n_check_days: Days on which the account's status was recorded.
+  first_check_ts: Time of the first daily status check.
+  last_check_ts: Time of the last daily status check before the snapshot.
+  observed_valid_check_days: Days with a successful status check that appear in the status history.
+  n_valid_checks: Successful status checks counted for the account (see valid_checks_source).
+  valid_checks_source: How n_valid_checks was counted, from the collector's check count when no check failed (check_count_no_failures) or from observed days otherwise (observed_days).
+  ever_spam_label_status: True when the collector ever recorded its loose "spam label" status. Not used as evidence.
+  valid_span_days: Days between the first and last successful status check.
+  last_status: Status at the last successful check, active, takendown, suspended, deactivated, not_found or other.
+  ever_takendown: True when any check found the account taken down by Bluesky.
+  first_takendown_ts: Time of the first check that found it taken down.
+  ever_suspended: True when any check found the account suspended.
+  first_suspended_ts: Time of the first check that found it suspended.
+  ever_deactivated: True when any check found the account deactivated by its owner.
+  first_deactivated_ts: Time of the first check that found it deactivated.
+  ever_not_found: True when any check found the account missing.
+  first_not_found_ts: Time of the first check that found it missing.
+  all_valid_active: True when every successful check found the account active.
+  reactivated: True when the account was deactivated or removed and later active again.
+  n_status_changes: Number of times its status changed between successful checks.
+  collector_label_strict_takedown: The collector's own takedown flag, kept for comparison.
+  collector_label_broad_inauthentic: The collector's own broad flag, which fires on any deactivation. Not used as evidence.
+  collector_label_churn: The collector's own flag for accounts that left.
+  collector_is_self_declared_bot: The collector's record of a self-declared bot label.
+  collector_is_bot_labeled: The collector's record of any bot label.
+  collector_last_category: The collector's last status category, such as ACTIVE_CLEAN, ACTIVE_LABELED, TAKEDOWN or DEACTIVATED.
+  # moderation labels
+  mod_labels: Active labels from Bluesky's moderation service, as a JSON list.
+  third_party_labels: Active labels from other labeling services, as a JSON list.
+  self_labels: Labels the account put on itself, as a JSON list. Ignored for labels.
+  has_strict_mod_label: True when Bluesky's moderation service gave a takedown or suspension label.
+  has_coord_mod_label: True when Bluesky's moderation service gave a spam, impersonation or inauthentic label.
+  has_any_negative_mod_label: True when Bluesky's moderation service gave any negative label.
+  first_mod_label_ts: Time of the first negative moderation label.
+  profile_label_flag_takedown: Takedown flag read from the profile's labels.
+  profile_label_flag_suspend: Suspension flag read from the profile's labels.
+  profile_label_flag_spam: Spam flag read loosely from the profile's labels, from any labeler. Not used as evidence.
+  # labels
+  y_strict: Main label. 1 when Bluesky took down or suspended the account at any point, 0 for a confirmed normal account, blank when unknown.
+  y_sustained: 1 when the account was taken down and still down at its last check. A reversed takedown is blank (unknown).
+  y_coord: 1 for y_strict or a moderation label for spam, impersonation or inauthentic behaviour.
+  y_broad: 1 for y_coord or when the account ended deactivated or deleted and never came back.
+  label_state: Why the account has its label, such as negative, positive_strict, positive_coord_label, positive_broad_only, unknown_reactivated or unknown_too_few_checks.
+  label_evidence: The pieces of evidence behind a positive label, as a JSON list.
+  label_first_ts: Time of the first positive evidence. Features only use posts made before it.
+  has_profile: True when the profile could be fetched.
+  has_posts: True when at least one post or repost was collected.
+  has_status_checks: True when at least one status check exists.
+  account_age_days_at_first_post: Days between account creation and its first collected post.
+  # post_entities
+  entity_type: Kind of item, url, domain, hashtag, mention or emoji.
+  value: The item itself in standard form, for example a link without tracking codes or a domain without www.
+  source: Where in the post the item was found, the facet markers, the text, the urls field, the tags field or a link preview card.
+  is_shortener: True when the domain is a link shortener such as bit.ly.
+  # interactions
+  src_did: DID of the account that acted.
+  dst_did: DID of the account acted toward.
+  dst_uri: Address of the post replied to, quoted or reposted, when there is one.
+  type: Kind of action, reply, quote, repost or mention.
+  src_deleted: True when the acting post was later deleted.
+  is_self: True when the account acted toward itself, such as replying to its own thread.
+  # content_groups
+  n_accounts: Number of distinct accounts. In content_groups, accounts that posted the text; in cluster_timing_test, accounts in the cluster.
+  example_text: One example post with this text.
+  span_s: Seconds between the first and last post with this text.
+  cross_account: True when more than one account posted this text.
+  # status_timeline
+  check_date: Day of the status check.
+  checked_ts: Time of the status check.
+  status: Status the collector recorded, such as ACTIVE, TAKEDOWN, DEACTIVATED, NOT_FOUND or an error.
+  status_code: HTTP status code returned by the check, when there was an error.
+  error_name: Error name returned by the check, when there was an error.
+  status_cat: Status in standard form, active, takendown, suspended, deactivated, not_found, other or error (a failed check).
+  label_strict_takedown: The collector's takedown flag on that day.
+  label_broad_inauthentic: The collector's broad flag on that day.
+  label_churn: The collector's flag for an account that left, on that day.
+  label_category: The collector's status category on that day.
+  is_bot_labeled: True when the account had a bot label on that day.
+  record_format: How the collector stored history, one document per account (per_account) or one per check (per_check).
+  doc_check_count: Number of checks the collector counted for the account.
+  acct_failed_check_seen: True when any check of the account failed.
+  acct_spam_label_seen: True when the collector ever recorded its loose spam-label status for the account.
+  # account_labels_raw
+  src: DID of the service or account that gave the label.
+  val: The label, such as spam or !takedown.
+  uri: Address of the labeled object.
+  exp: Expiry time of the label as text, when given.
+  seen_in: Where the label was read, the status history or the profile.
+  cts_ts: Time the label was created.
+  exp_ts: Time the label expires.
+  first_cts: Time this label was first seen on the account.
+  active: True when the label was still in force at the snapshot.
+  source_kind: Who gave the label, moderation (Bluesky's moderation service), third_party (another labeler) or self.
+  # activity_buckets
+  bucket_start: Start of the time interval.
+  width_s: Length of the interval in seconds, 60, 300 or 900.
+  # near_duplicate_posts
+  norm: The normalized text compared in the near-duplicate search.
+  text_id: Number of the distinct normalized text. Posts with the same text share it.
+  nd_cluster: Near-duplicate cluster. Posts in one cluster are linked by chains of pairs with a Jaccard similarity of at least 0.6 on their five-character pieces of text.
+  # coactivity_edges
+  a: DID of the first account of the pair.
+  b: DID of the second account of the pair.
+  n_nd: Number of near-duplicate clusters both accounts posted in within 5 minutes of each other.
+  w_nd: Weight from shared near-duplicate clusters, 1 per cluster.
+  n_link: Number of identical links both accounts shared within 5 minutes.
+  w_link: Weight from shared links, each link weighted by its rarity (inverse document frequency, near 1 for a link few accounts shared and near 0 for one everybody shared).
+  n_target: Number of accounts both replied to, quoted or mentioned within 5 minutes.
+  w_target: Weight from shared targets, each weighted by its rarity.
+  coactions: Total number of synchronized shared items, n_nd plus n_link plus n_target.
+  weight: Link weight used by Louvain, w_nd plus w_link plus w_target.
+  # communities
+  community: Louvain community number. Accounts with the same number were placed in one community.
+  community_size: Number of accounts in the community.
+  # cluster_timing_test
+  cluster: Number of the tested cluster within this table.
+  n_pairs: Number of post pairs from different accounts whose time gaps were measured, at most 2,000.
+  median_gap_s: Observed median time gap in seconds between posts of different accounts in the cluster.
+  null_median_gap_s: Average median gap after shuffling post times among posts of the same topic family and day, 1,000 times.
+  p: Permutation p-value, the share of shuffles with a median gap at least as small as the observed one. Small means tighter than chance.
+  q: p corrected for testing many clusters at once (Benjamini-Hochberg). A cluster with q below 0.05 is counted as in sync.
+  cluster_key: The near-duplicate cluster number (nd_cluster) of the tested cluster.
+  n_posts: Number of posts. In cluster_timing_test, posts in the cluster.
+  family: Topic family of the search queries, F1 crypto promotion, F2 wallet recovery, F3 giveaway and urgency, or other.
+  # account_timing_test
+  nd_min_p: Smallest timing p-value among the account's near-duplicate clusters.
+  nd_min_q: Smallest corrected timing q-value among the account's near-duplicate clusters.
+  community_min_p: Timing p-value of the account's Louvain community. Descriptive only, since communities are built from accounts acting close in time.
+  community_min_q: Corrected q-value of the account's Louvain community.
+  baseline_flag: True when the 20-minute rule flags the account, meaning it forms a triangle of three accounts in which every pair shared at least four items within 20 minutes.
+  # features, profile group
+  p_followers: Followers, as log(1 + count).
+  p_follows: Accounts followed, as log(1 + count).
+  p_follow_ratio: Followers divided by (follows + 1).
+  p_profile_posts: Posts on the profile, as log(1 + count).
+  p_age_days_at_first_post: Account age in days at its first collected post, as log(1 + days).
+  p_has_avatar: 1 when the profile has a picture.
+  p_has_banner: 1 when the profile has a banner.
+  p_description_len: Bio length, as log(1 + characters).
+  p_display_name_len: Display name length in characters.
+  p_handle_len: Handle length in characters.
+  p_handle_digit_share: Share of the handle's characters that are digits.
+  p_handle_entropy: Character entropy of the handle's first part in bits. Randomly generated handles score high.
+  p_custom_domain: 1 when the handle is a domain the owner controls rather than .bsky.social.
+  p_self_declared_bot: 1 when the account labels itself a bot.
+  p_has_website: 1 when the profile lists a website.
+  p_starter_pack: 1 when the account joined through a starter pack.
+  p_name_digit_run: 1 when the handle contains three or more digits in a row.
+  # features, content group (posts before label_first_ts only)
+  c_upper_share: Average share of capital letters among letters.
+  c_mean_chars: Average post length, as log(1 + characters).
+  c_cashtags_per_post: Average cashtags (such as $ETH) per post.
+  c_reply_rate: Share of records that are replies.
+  c_quote_rate: Share of records that are quote posts.
+  c_repost_rate: Share of records that are reposts.
+  c_backdated_rate: Share of records with a posting time more than a day before the server's time.
+  c_media_rate: Share of records with images or video.
+  c_link_card_rate: Share of records with a link preview card.
+  c_word_variety: Distinct words divided by all words over the account's posts. Accounts repeating one template score low.
+  c_urls_per_post: Links per record.
+  c_hashtags_per_post: Hashtags per record.
+  c_mentions_per_post: Mentions per record.
+  c_emojis_per_post: Emoji per record.
+  c_shortener_rate: Share of linked domains that are link shorteners.
+  c_telegram_rate: Share of linked domains that are t.me (Telegram).
+  c_domain_rarity: Average rarity of the linked domains, the log of all accounts divided by accounts linking to the domain.
+  c_distinct_domains: Distinct domains linked, as log(1 + count).
+  c_self_reply_share: Share of the account's replies that reply to itself.
+  # features, timing group (posts before label_first_ts only)
+  t_records: Records collected, as log(1 + count).
+  t_active_days: Distinct days with a record, as log(1 + days).
+  t_hour_entropy: Entropy of the hour of day of its records in bits. Accounts posting at all hours score high.
+  t_records_per_active_day: Records per active day, as log(1 + value).
+  t_single_record: 1 when the account has a single record, so gap features are missing.
+  t_gap_median_s: Median gap between consecutive records, as log(1 + seconds).
+  t_gap_min_s: Shortest gap between consecutive records, as log(1 + seconds).
+  t_gap_cv: Standard deviation of the gaps divided by their mean.
+  t_burstiness: (standard deviation minus mean) divided by (standard deviation plus mean) of the gaps, -1 for perfectly regular posting, about 0 for random, near 1 for bursts.
+  t_gap_under_60s: Share of gaps shorter than 60 seconds.
+  t_gap_autocorr: Correlation between each gap and the next. High when long and short gaps come in runs.
+  # features, similarity group
+  s_shared_post_share: Share of the account's posts in a near-duplicate cluster with another account.
+  s_max_cluster_accounts: Largest number of accounts in any of its near-duplicate clusters.
+  s_self_copy_share: Share of its posts that are near-copies of its own other posts.
+  s_copy_partners: Distinct accounts it shares a near-duplicate cluster with.
+  s_exact_copy_share: Share of its posts whose exact normalized text another account also posted.
+  s_min_cluster_p: Smallest timing p-value among its clusters, 1 when none was tested.
+  s_min_cluster_q: Smallest corrected timing q-value among its clusters, 1 when none was tested.
+  s_sync_rule: 1 when the 20-minute rule flags the account.
+  # features, graph group
+  g_in_graph: 1 when the account has at least one co-activity link.
+  g_degree: Number of accounts it is linked to in the co-activity graph.
+  g_weighted_degree: Sum of the weights of its co-activity links.
+  g_clustering: Share of pairs of its neighbours that are linked to each other, weighted.
+  g_pagerank: PageRank in the co-activity graph, the long-run share of time a random walk spends on the account, multiplied by the number of accounts so 1 is average.
+  g_community_size: Size of its Louvain community.
+  g_community_density: Share of possible pairs in its community that are linked.
+  g_targets_out: Distinct accounts it replied to, quoted, reposted or mentioned.
+  g_targeted_in: Distinct collected accounts that replied to, quoted, reposted or mentioned it.
+  g_reciprocity: Share of the accounts it acted toward that also acted toward it.
+  # features, bookkeeping
+  group: Campaign group. Accounts linked in the co-activity graph or sharing a near-duplicate cluster share a group, and a group always goes wholly to training or wholly to testing.
+  # account_scores
+  score: Classifier score for strict removal, from a model that never saw the account or its group. A ranking, not a calibrated probability.
+  y: The 0 or 1 target the model was trained on, the main label with unknown accounts counted as 0.
+  scored_by: How the score was made, out_of_fold for a model trained on the other folds.

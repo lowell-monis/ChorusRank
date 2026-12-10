@@ -1,0 +1,24 @@
+{
+  "2026-12-06": {
+    "archive": "chorusrank_data_2026-12-06.zip",
+    "bytes": 109990236,
+    "sha256": "649d55b9532bb345fd23d18faab2fc0020e3b08d6837f4f85cc4c3f1472f48e1",
+    "url": null,
+    "files": {
+      "data/snapshot/2026-12-06/events.parquet": "6013e6ff274a6901ab66dd030be7e91752460c4c0d68623ed72afb3c08ec22e5",
+      "data/snapshot/2026-12-06/manifest.json": "3bcc73f63eb58ee7e26a54108fe5533629a596d58eec32fb025fccb1b1c07039",
+      "data/snapshot/2026-12-06/profiles.parquet": "041c2d3d518198e7879d49fcc2a2b20f5d8e0650f578dd4578d2f90cef4d556d",
+      "data/snapshot/2026-12-06/status_history.parquet": "fc9e530cc5ac8a4848eefe6e79be784b21ef3cc727d9e7ebf60a19fff3c32302",
+      "data/processed/reposts/2026-12-06/repost_times.parquet": "ff5df05b265180035f63de3caedd7655c71f2456d9c1864f156a08aa2510be6c",
+      "data/processed/gold/2026-12-06/adjudication.xlsx": "b88bcfda06fe56d99a963cc018d38df876d7cba0ec2360b4982aac9cc4d5bd0a",
+      "data/processed/gold/2026-12-06/annotator_1.xlsx": "b8171a20e9f8469b9d94a032d085689db5a9c14d7e612ff1a0d911c6a81c3f86",
+      "data/processed/gold/2026-12-06/annotator_1_batch2.xlsx": "83136cf429e54fb5ab8698dd9f7f334d67ad7c4130e16273b0b2b49931ffb534",
+      "data/processed/gold/2026-12-06/annotator_2.xlsx": "cc887925eb4a8e8911898da5daa9a282ae8840e0bab74fc2b964f2d28a230b69",
+      "data/processed/gold/2026-12-06/annotator_2_batch2.xlsx": "83136cf429e54fb5ab8698dd9f7f334d67ad7c4130e16273b0b2b49931ffb534",
+      "data/processed/gold/2026-12-06/key.csv": "ca33b63754f6a9a64812571cc6f301fdd9a1b07a2d569001d4907d22e2b60c94",
+      "data/processed/gold/2026-12-06/key_batch2.csv": "f596cd068a901aff3ea5024f26aadb52c4289d6b34889463fee74f9a92e5f120",
+      "data/followup/2026-12-10/manifest.json": "6a545a689b793021c03b13f6140e1ef507f3caf6880bc348b099fb408132443b",
+      "data/followup/2026-12-10/status_history.parquet": "69e8ae0059567d6f9bcd9a9e708bec46e112f4655c882092bd1edebdf169e933"
+    }
+  }
+}

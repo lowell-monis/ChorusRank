@@ -68,3 +68,7 @@ CLAUDE.local.md
 
 # follow-up exports for the prospective test
 data/followup/
+
+# archive of the frozen data and readable CSV copies, both hold real handles
+dist/
+data/export/

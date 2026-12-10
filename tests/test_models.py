@@ -53,6 +53,14 @@ def test_leave_one_out_skips_missing():
     assert [n for n, _, _ in out] == ["T1", "T2"] and out[0][2].tolist() == [0, 3]
 
 
+def test_leave_one_out_keeps_groups_out_of_training():
+    v = np.array(["T1", "T2", "T2", "T1", "T2"], dtype=object)
+    groups = np.array([7, 7, 8, 9, 9])
+    for name, train, test in leave_one_out(v, groups):
+        assert not set(groups[train]) & set(groups[test])
+    assert leave_one_out(v, groups)[0][1].tolist() == [2]
+
+
 def test_measures():
     y = np.array([1, 0, 1, 0, 0])
     s = np.array([0.9, 0.8, 0.7, 0.1, 0.0])

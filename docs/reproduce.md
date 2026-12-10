@@ -1,0 +1,117 @@
+# Reproducing the ChorusRank results
+
+This guide explains how someone outside the team, such as the course instructor, can download the data we analysed, check that it is exactly the data our results came from, rerun every step of the analysis, and read the tables as plain spreadsheet files. Every step is a command typed in a terminal. The notebooks in `notebooks/` run the same commands and add the figures, so the two routes always give the same numbers.
+
+## Why the data is not in the repository
+
+The analysis works on posts and profiles collected from Bluesky, a public social network, between October and December 2026. Those records contain real account names (handles) and post text. Publishing them in a public code repository would spread personal information further than the course needs, so the data folder is excluded from git. Instead the team packs the data into one zip archive and shares it privately. The repository holds only the fingerprint of that archive, so anyone who receives it can prove it has not changed.
+
+## What you need
+
+- Python 3.10 or newer and the `uv` package manager (installation instructions at docs.astral.sh/uv). `uv` reads `pyproject.toml` and `uv.lock` and installs the exact library versions we used, so no manual installation is needed.
+- About 2 GB of free disk space for the data and the outputs.
+- The link to the data archive, which the team sends separately.
+
+Clone the repository and install the libraries:
+
+```
+git clone <repository address>
+cd ChorusRank
+uv sync
+```
+
+## Step 1. Download and check the data
+
+```
+uv run python -m chorusrank.archive download --url "<link from the team>"
+```
+
+The command downloads the zip archive (about 110 MB), computes its SHA-256 checksum and compares it with the value stored in `config/data_checksums.json`. A checksum is a fingerprint of a file: changing a single byte gives a completely different value, so a match proves the archive is the one our results were computed from. Only after that check does the command unpack the files, and it then checks every unpacked file against its own recorded checksum. If any check fails the command stops with a message and leaves the existing data untouched.
+
+Some file-sharing services, OneDrive among them, show a web page before the download starts, so the link cannot be fetched by a script. In that case download the zip in a browser and unpack it with:
+
+```
+uv run python -m chorusrank.archive unpack --file "<path to the downloaded zip>"
+```
+
+which runs the same checks. At any later time, `uv run python -m chorusrank.archive verify` checks the unpacked files again.
+
+The archive holds four kinds of files. The snapshot of 6 December 2026 (`data/snapshot/2026-12-06/`) is the frozen export of posts, profiles and daily status checks that every result is computed from. The recovered repost times (`data/processed/reposts/`) are times that the collection step looked up separately. The gold-set files (`data/processed/gold/2026-12-06/`) are the hand labels of our two annotators: the answer keys, the annotator workbooks and the adjudication files where disagreements were settled. The follow-up status checks of 10 December (`data/followup/2026-12-10/`) are used by the prospective test, which asks whether accounts we scored highly on 6 December were removed afterwards.
+
+## Step 2. Rerun the analysis
+
+One command reruns everything in order:
+
+```
+uv run python -m chorusrank.reproduce
+```
+
+The tool runs thirteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
+
+```
+uv run python -m chorusrank.reproduce --list
+```
+
+To run one step only, for example after changing a setting, use `--only models`. To resume from a step after an interruption, use `--from models`. The gold-set step is skipped with a message when the adjudication file is missing, and the prospective step is skipped when the follow-up files are missing, so a partial archive still produces every other result.
+
+The whole run takes a little over an hour on a recent laptop. Most of that time goes to the two model steps (models and other_labels), because every classifier setting is tried on five validation folds for each classifier and feature combination. Each of the other steps takes a few minutes or less. The tool prints the minutes taken by each step as it finishes.
+
+| Step | What it does |
+|---|---|
+| preprocess | Cleans the raw collections into tables of posts, links, interactions and accounts |
+| similarity | Finds near-duplicate posts with MinHash and locality-sensitive hashing |
+| graph | Builds the co-activity graph at four time windows and finds Louvain communities |
+| significance | Tests whether each near-duplicate cluster posted closer in time than chance |
+| features | Builds 73 features per account in five groups |
+| models | Trains, tunes and tests the classifiers, detectors and rules on the main label |
+| propagation | Spreads classifier scores over the co-activity graph |
+| findings | Removal rates by evidence, results by records, plain against grouped splits |
+| other_labels | Repeats the models for the three other label definitions |
+| gold | Annotator agreement, pair model and evaluation against the hand labels |
+| errors | Error cases and calibration of the selected classifier |
+| prospective | Checks frozen scores against removals after 6 December |
+| tests | Runs the unit tests |
+
+The run is deterministic: every random step uses the fixed seed 881, set in the code, so a rerun gives the same numbers up to the last digit or two of floating-point values.
+
+## Step 3. Look at the results in the notebooks
+
+The notebooks read the outputs of step 2 and draw the figures. Open them with
+
+```
+uv run jupyter lab
+```
+
+and run them in order. Notebook `00_reproduce.ipynb` is an alternative to step 2: it runs the same thirteen steps, one per cell, by calling the same step list. Notebooks `01` to `08` each cover one part of the analysis and save their figures to `figures/`. Each one opens with its purpose and explains under every figure what it shows and what to conclude from it.
+
+| Notebook | Topic |
+|---|---|
+| 00_reproduce | Runs the whole pipeline |
+| 01_data | The snapshot, the cleaning steps and the labels |
+| 02_similarity | Near-duplicate search and its accuracy |
+| 03_graph | The co-activity graph and its communities |
+| 04_significance | The timing test |
+| 05_models | Classifiers, baselines and the grouped split |
+| 06_findings | What separates removed accounts from the rest |
+| 07_network | ChorusRank propagation, the pair model and communities |
+| 08_final_results | Final results, the gold set and the prospective test |
+
+## Step 4. Read the tables as CSV files
+
+The analysis stores its tables in Parquet, a compressed column format that keeps data types (times stay times, lists stay lists) and loads much faster than plain text. For reading the data in a spreadsheet or another language, one command writes a CSV copy of every analysis table:
+
+```
+uv run python -m chorusrank.archive export-csv
+```
+
+The copies go to `data/export/2026-12-06/`, together with `data_dictionary.md`, which describes every table and every column in plain words. Lists and nested values are written as JSON text, and times as ISO 8601 text (for example `2026-10-29T14:05:00+00:00`). The export folder is excluded from git because it holds the same handles as the data.
+
+## For the team: rebuilding the archive
+
+If any file in the archive changes, for example when the second batch of the gold set is adjudicated, rebuild the archive and its checksums with
+
+```
+uv run python -m chorusrank.archive pack
+```
+
+then upload the new `dist/chorusrank_data_2026-12-06.zip` to the same private location and commit the updated `config/data_checksums.json`. An old archive will no longer match the new checksums, which is the intended behaviour.

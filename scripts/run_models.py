@@ -6,7 +6,8 @@ With --unknown drop, accounts whose label is unknown are left out and results go
 2. The three classifiers are compared on all features and on profile features alone, the usual baseline.
 3. Feature groups are added one at a time to the best classifier, and each group is also tried alone.
 4. Anomaly detectors and the two rules are scored on the same test accounts.
-5. The best classifier is trained on two time slices or topic families and tested on the third.
+5. The best classifier is trained on two time slices or topic families and tested on the third. Campaign
+   groups with members in the tested slice are left out of training.
 6. Every account gets an out-of-fold score, used for error analysis and the prototype.
 """
 
@@ -103,11 +104,11 @@ def main():
     print("slices")
     report["slices"] = {}
     for col in ("time_slice", "family"):
-        for name, tr, te in leave_one_out(table[col].to_numpy()):
+        for name, tr, te in leave_one_out(table[col].to_numpy(), groups):
             if y[te].sum() < 3 or y[tr].sum() < 10:
                 continue
             f = select_and_test(best, X, y, groups, tr, te, intervals=False)
-            report["slices"][name] = {"train_positives": int(y[tr].sum()), "test": f.test}
+            report["slices"][name] = {"train_accounts": int(len(tr)), "train_positives": int(y[tr].sum()), "test": f.test}
             print(f"  {name} test {f.test['average_precision']:.3f} with {int(y[te].sum())} positives")
 
     print("out-of-fold scores and importance")

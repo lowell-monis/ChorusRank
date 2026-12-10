@@ -104,3 +104,14 @@ def test_later_batch_skips_earlier_draws():
     assert probs["x"] == pytest.approx(8 / 10) and probs["y"] == pytest.approx(10 / 20)
     named = item_names(second, "A", start=10)
     assert named["item"].min() == "A010" and len(named) == 9
+
+
+def test_combined_probability_counts_every_batch():
+    """Two batches of 2 from a stratum of 10 give each item 4 in 10, and one batch alone gives 2 in 10."""
+    from chorusrank.gold import combined_probability
+    key = pd.DataFrame({"kind": ["account"] * 4 + ["cluster"], "stratum": ["x"] * 4 + ["x"],
+                        "stratum_size": [10, 10, 10, 10, 5]})
+    assert combined_probability(key).tolist() == [0.4, 0.4, 0.4, 0.4, 0.2]
+    assert combined_probability(key.iloc[:2]).tolist() == [0.2, 0.2]
+    moved = pd.DataFrame({"kind": ["cluster"] * 2, "stratum": ["y"] * 2, "stratum_size": [79, 80]})
+    assert combined_probability(moved).tolist() == [2 / 80, 2 / 80]
