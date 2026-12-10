@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from chorusrank.gold import (account_pools, cluster_strata, kappa_interval, post_link, read_labels,
+from chorusrank.gold import (account_pools, cluster_strata, item_names, kappa_interval, post_link, read_labels,
                              stratified_sample, weighted_share, write_workbook)
 
 
@@ -92,3 +92,15 @@ def test_kappa_interval_when_everyone_uses_one_label():
     a = pd.Series(["COORDINATED"] * 5)
     r = kappa_interval(a, a.copy())
     assert r["items"] == 5 and r["agreement"] == 1.0 and r["kappa"] is None and r["kappa_interval"] is None
+
+
+def test_later_batch_skips_earlier_draws():
+    """A second batch draws new items only, numbers them after the first, and gives the combined probability."""
+    strata = pd.Series(["x"] * 10 + ["y"] * 20, index=[f"i{k}" for k in range(30)])
+    first = stratified_sample(strata, {"x": 4, "y": 5})
+    second = stratified_sample(strata, {"x": 4, "y": 5}, seed=882, exclude=first["id"])
+    assert not set(first["id"]) & set(second["id"])
+    probs = second.groupby("stratum")["inclusion_probability"].first()
+    assert probs["x"] == pytest.approx(8 / 10) and probs["y"] == pytest.approx(10 / 20)
+    named = item_names(second, "A", start=10)
+    assert named["item"].min() == "A010" and len(named) == 9

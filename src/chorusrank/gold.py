@@ -59,36 +59,45 @@ def cluster_strata(clusters: pd.DataFrame, q_cut: float = 0.05) -> pd.Series:
     return band + " accounts " + sync
 
 
-def stratified_sample(strata: pd.Series, sizes: dict, seed: int = 881) -> pd.DataFrame:
+def stratified_sample(strata: pd.Series, sizes: dict, seed: int = 881, exclude=()) -> pd.DataFrame:
     """
     Simple random sample inside each stratum. A stratum smaller than its target is taken whole.
+
+    Items in exclude were drawn in an earlier batch and are skipped. The inclusion probability is then for
+    all batches together, the earlier draws plus this one over the stratum size, which is what the earlier
+    items' probability becomes once both batches are scored together.
 
     :param strata: Series, stratum name per item id
     :param sizes: dict, items to draw per stratum
     :param seed: int, random seed
+    :param exclude: collection, ids drawn in earlier batches
     :returns: DataFrame, id, stratum, stratum_size, inclusion_probability
     """
     rng = np.random.default_rng(seed)
+    exclude = set(exclude)
     parts = []
     for name, n in sizes.items():
         ids = strata.index[strata == name].to_numpy()
-        take = rng.choice(ids, size=min(n, len(ids)), replace=False)
+        earlier = np.isin(ids, list(exclude))
+        free = ids[~earlier]
+        take = rng.choice(free, size=min(n, len(free)), replace=False)
         parts.append(pd.DataFrame({"id": take, "stratum": name, "stratum_size": len(ids),
-                                   "inclusion_probability": len(take) / len(ids)}))
+                                   "inclusion_probability": (len(take) + earlier.sum()) / len(ids)}))
     return pd.concat(parts, ignore_index=True)
 
 
-def item_names(sample: pd.DataFrame, prefix: str, seed: int = 881) -> pd.DataFrame:
+def item_names(sample: pd.DataFrame, prefix: str, seed: int = 881, start: int = 1) -> pd.DataFrame:
     """
     Shuffle the sample and name its items, so the order and names reveal nothing about the strata.
 
     :param sample: DataFrame, output of stratified_sample
     :param prefix: str, A for accounts or C for clusters
     :param seed: int, random seed
+    :param start: int, number of the first item, so a later batch continues the earlier names
     :returns: DataFrame, the sample with an item column, in shuffled order
     """
     out = sample.sample(frac=1, random_state=seed).reset_index(drop=True)
-    out.insert(0, "item", [f"{prefix}{i:03d}" for i in range(1, len(out) + 1)])
+    out.insert(0, "item", [f"{prefix}{i:03d}" for i in range(start, start + len(out))])
     return out
 
 

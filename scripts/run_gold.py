@@ -2,7 +2,11 @@
 Gold set for hand labelling, in three steps.
 
 sample draws 30 near-duplicate clusters and 120 accounts from strata and writes one Excel evidence pack per
-annotator, plus a key that annotators must not open. Clusters are 5 per size band and timing result.
+annotator, plus a key that annotators must not open. Clusters are 5 per size band and timing result. The
+plan's full gold set is 60 clusters and 240 accounts, so sample --batch 2 draws a second set of the same
+size, skipping every account and cluster already drawn, and writes annotator_1_batch2.xlsx,
+annotator_2_batch2.xlsx and key_batch2.csv beside the first set, which it leaves untouched. Its items are
+numbered after the first set's, and its inclusion probabilities are for both batches together.
 Accounts come from five pools, co-activity graph, removed by Bluesky, unusual by isolation forest, active
 with 3 or more records, and light with 1 or 2.
 
@@ -33,7 +37,7 @@ import pandas as pd
 
 from chorusrank.features.matrix import group_columns
 from chorusrank.gold import (ACCOUNT_LABELS, ACCOUNT_SIZES, CLUSTER_LABELS, account_evidence, account_pools,
-                             cluster_evidence, cluster_strata, item_names, kappa_interval, read_labels,
+                             cluster_evidence, cluster_strata, item_names, kappa_interval, post_link, read_labels,
                              share_by, stratified_sample, weighted_flag, weighted_ranking, weighted_share,
                              weighted_share_interval, write_workbook)
 from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features,
@@ -72,20 +76,61 @@ def parse_args():
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     ap.add_argument("--clusters-per-stratum", type=int, default=5)
     ap.add_argument("--force", action="store_true", help="overwrite packs that already exist")
+    ap.add_argument("--batch", type=int, default=1, help="1 for the first set, 2 or more for a later set")
     return ap.parse_args()
 
 
-def sample(snap: str, per_stratum: int, force: bool) -> None:
+def batch_name(name: str, batch: int) -> str:
     """
-    Draw the gold set and write the evidence packs and the key.
+    File stem of a pack or key for one batch, unchanged for the first batch.
+
+    :param name: str, stem such as annotator_1 or key
+    :param batch: int, batch number
+    :returns: str, stem with the batch suffix
+    """
+    return name if batch == 1 else f"{name}_batch{batch}"
+
+
+def earlier_draws(out, batch: int, posts: pd.DataFrame, sim_posts: pd.DataFrame) -> tuple[set, set, int, int]:
+    """
+    Accounts and clusters drawn in earlier batches. Clusters are found through the posts shown in each
+    earlier pack, because cluster numbers can differ between runs.
+
+    :param out: Path, gold folder
+    :param batch: int, batch being drawn
+    :param posts: DataFrame, preprocess posts
+    :param sim_posts: DataFrame, similarity output with event_id, nd_cluster
+    :returns: tuple, account DIDs, cluster ids, accounts drawn, clusters drawn
+    """
+    dids, links = set(), set()
+    n_acc = n_cl = 0
+    for b in range(1, batch):
+        key = pd.read_csv(out / f"{batch_name('key', b)}.csv")
+        acc = key[key["kind"] == "account"]
+        dids |= set(acc["id"])
+        n_acc += len(acc)
+        n_cl += int((key["kind"] == "cluster").sum())
+        shown = pd.read_excel(out / f"{batch_name(ANNOTATORS[0], b)}.xlsx", sheet_name="cluster_posts")
+        links |= set(shown["post_link"].dropna())
+    link = posts["post_uri"].map(post_link)
+    events = posts.loc[link.isin(links), "event_id"]
+    clusters = set(sim_posts.loc[sim_posts["event_id"].isin(events), "nd_cluster"].dropna())
+    return dids, clusters, n_acc, n_cl
+
+
+def sample(snap: str, per_stratum: int, force: bool, batch: int = 1) -> None:
+    """
+    Draw the gold set, or a later batch of it, and write the evidence packs and the key.
 
     :param snap: str, snapshot date
     :param per_stratum: int, clusters drawn per cluster stratum
-    :param force: bool, overwrite existing packs
+    :param force: bool, overwrite existing packs of this batch
+    :param batch: int, 1 for the first set, higher for a later set that skips earlier draws
     """
     out = stage_dir("gold", snap)
-    if (out / "key.csv").exists() and not force:
-        raise SystemExit(f"{out} already has a gold set, pass --force to draw a new one")
+    key_path = out / f"{batch_name('key', batch)}.csv"
+    if key_path.exists() and not force:
+        raise SystemExit(f"{key_path} already exists, pass --force to draw it again")
     out.mkdir(parents=True, exist_ok=True)
     pp = stage_dir("pp", snap)
     accounts = pd.read_parquet(pp / "accounts.parquet")
@@ -98,22 +143,26 @@ def sample(snap: str, per_stratum: int, force: bool) -> None:
     X = features[group_columns(features.columns, "pct")]
     unusual = pd.Series(Detector("isolation_forest").fit(X).score(X), index=features.index)
     pools = account_pools(accounts, set(edges["a"]) | set(edges["b"]), unusual)
-    acc = item_names(stratified_sample(pools, ACCOUNT_SIZES), "A")
     strata = cluster_strata(clusters)
-    cl = item_names(stratified_sample(strata, {s: per_stratum for s in sorted(strata.unique())}), "C")
+    seed = 881 + batch - 1
+    old_dids, old_clusters, n_acc, n_cl = (earlier_draws(out, batch, posts, sim_posts) if batch > 1
+                                           else (set(), set(), 0, 0))
+    acc = item_names(stratified_sample(pools, ACCOUNT_SIZES, seed, old_dids), "A", seed, n_acc + 1)
+    cl = item_names(stratified_sample(strata, {s: per_stratum for s in sorted(strata.unique())}, seed,
+                                      old_clusters), "C", seed, n_cl + 1)
 
     acc_sheet, acc_posts = account_evidence(acc, accounts, posts)
     cl_sheet, cl_posts = cluster_evidence(cl, sim_posts, posts, clusters)
     sheets = {"instructions": INSTRUCTIONS, "clusters": cl_sheet, "cluster_posts": cl_posts,
               "accounts": acc_sheet, "account_posts": acc_posts}
     for name in ANNOTATORS:
-        write_workbook(out / f"{name}.xlsx", sheets, {"clusters": CLUSTER_LABELS, "accounts": ACCOUNT_LABELS})
+        write_workbook(out / f"{batch_name(name, batch)}.xlsx", sheets, {"clusters": CLUSTER_LABELS, "accounts": ACCOUNT_LABELS})
 
     y = accounts.set_index("did")["y_strict"]
     q = clusters.set_index("cluster_key")["q"]
     key = pd.concat([acc.assign(kind="account", y_strict=acc["id"].map(y)),
                      cl.assign(kind="cluster", q=cl["id"].map(q))], ignore_index=True)
-    key.to_csv(out / "key.csv", index=False)
+    key.to_csv(key_path, index=False)
     print(f"{len(cl)} clusters and {len(acc)} accounts written to {out}")
     print(key.groupby(["kind", "stratum"]).agg(drawn=("id", "size"), stratum_size=("stratum_size", "first")))
 
@@ -281,7 +330,7 @@ def main():
     args = parse_args()
     snap = snapshot_name(args.snapshot)
     if args.step == "sample":
-        sample(snap, args.clusters_per_stratum, args.force)
+        sample(snap, args.clusters_per_stratum, args.force, args.batch)
     elif args.step == "score":
         score(snap)
     elif args.step == "pairs":
