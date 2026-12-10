@@ -17,7 +17,13 @@ account score ranks coordinated accounts: the classifier (V0), ChorusRank propag
 alpha run_propagation.py chose), the isolation forest, and the yes or no flags Bluesky removal, the
 20-minute rule, shared near-duplicate cluster, and co-activity graph membership. Output is evaluation.json.
 
-Output goes to data/processed/gold/<snapshot>/.
+pairs also needs the filled adjudication file. It trains the pair model on every pair of accounts inside the
+settled clusters, 1 when the cluster is coordinated, and tests it with one whole cluster left out at a time.
+It reports how well held-out pairs and clusters are ranked, compares the removal-trained pair model on the
+same links, and refits on all clusters to score every co-activity link for propagation variant V7. Run
+run_propagation.py and then evaluate afterwards.
+
+Output goes to data/processed/gold/<snapshot>/, and the link scores to the model run folder.
 """
 
 import argparse
@@ -30,7 +36,9 @@ from chorusrank.gold import (ACCOUNT_LABELS, ACCOUNT_SIZES, CLUSTER_LABELS, acco
                              cluster_evidence, cluster_strata, item_names, kappa_interval, read_labels,
                              share_by, stratified_sample, weighted_flag, weighted_ranking, weighted_share,
                              write_workbook)
-from chorusrank.graph import VARIANTS, propagate_scores
+from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features,
+                              propagate_scores, usable_variants, with_edge_evidence)
+from chorusrank.models import make_classifier, positive_score, summary
 from chorusrank.models import Detector
 from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
 
@@ -58,7 +66,7 @@ def parse_args():
     :returns: argparse.Namespace, parsed options
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["sample", "score", "evaluate"])
+    ap.add_argument("step", choices=["sample", "score", "pairs", "evaluate"])
     ap.add_argument("--label", default="y_strict",
                     help="model run folder whose scores evaluate uses, such as y_strict or y_strict_known_only")
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
@@ -189,10 +197,10 @@ def evaluate(snap: str, label: str) -> None:
         run = stage_dir("models", snap, label)
         path = run / "all_scores.parquet" if (run / "all_scores.parquet").exists() else run / "scores.parquet"
         prior = pd.read_parquet(path).set_index("did")["score"]
-        edges = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet")
+        edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"), run)
         chosen = json.loads((run / "propagation.json").read_text()) if (run / "propagation.json").exists() else {}
         scores = {"V0_classifier": prior}
-        for name, options in VARIANTS.items():
+        for name, options in usable_variants(edges).items():
             if name in chosen:
                 scores[name] = propagate_scores(prior, edges, chosen[name]["alpha"], **options)
         features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
@@ -212,6 +220,56 @@ def evaluate(snap: str, label: str) -> None:
     print(json.dumps(report, indent=2, default=float))
 
 
+def cluster_members(out) -> dict:
+    """
+    Accounts of each labelled cluster, read from the posts in the evidence pack, so the clusters match what
+    the annotators saw even if cluster numbers differ between runs.
+
+    :param out: Path, gold folder
+    :returns: dict, cluster item to set of account DIDs
+    """
+    posts = pd.read_excel(out / f"{ANNOTATORS[0]}.xlsx", sheet_name="cluster_posts")
+    posts["did"] = posts["post_link"].str.extract(r"profile/([^/]+)/")[0]
+    return posts.dropna(subset=["did"]).groupby("item")["did"].agg(set).to_dict()
+
+
+def pairs(snap: str, label: str) -> None:
+    """
+    Train and test the pair model on hand-labelled clusters, then score every co-activity link with it.
+
+    :param snap: str, snapshot date
+    :param label: str, model run whose folder receives the link scores
+    """
+    out = stage_dir("gold", snap)
+    final = read_labels(out / "adjudication.xlsx", "clusters")
+    final = final[final != "UNCERTAIN"]
+    run = stage_dir("models", snap, label)
+    edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"), run)
+    features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+
+    P = with_edge_evidence(cluster_pairs(cluster_members(out), (final == "COORDINATED").to_dict()), edges)
+    X, y = pair_features(P, features), P["coordinated"].to_numpy()
+    P["held_out_score"] = leave_one_cluster_out(X, y, P["cluster"].to_numpy())
+    by_cluster = P.groupby("cluster").agg(coordinated=("coordinated", "first"), score=("held_out_score", "mean"))
+    linked = P["n_nd"].add(P["n_link"]).add(P["n_target"]) > 0
+    report = {"clusters": len(by_cluster), "coordinated_clusters": int(by_cluster["coordinated"].sum()),
+              "pairs": len(P), "coordinated_pairs": int(y.sum()), "pairs_that_are_links": int(linked.sum()),
+              "held_out_pairs": summary(y, P["held_out_score"].to_numpy()),
+              "held_out_clusters": summary(by_cluster["coordinated"].to_numpy(), by_cluster["score"].to_numpy(),
+                                           ks=(5, 10))}
+    if "pair_score" in edges:
+        on_links = P[linked].merge(edges[["a", "b", "pair_score"]], on=["a", "b"], how="left").dropna()
+        report["removal_trained_pair_score_on_these_links"] = on_links.groupby("coordinated")[
+            "pair_score"].mean().rename({0: "not_coordinated", 1: "coordinated"}).to_dict()
+
+    model = make_classifier("logistic", {"C": 0.01}).fit(X, y)
+    scored = pair_features(edges, features)
+    edges[["a", "b"]].assign(gold_pair_score=positive_score(model, scored)).to_parquet(
+        run / "gold_pair_scores.parquet", index=False)
+    (out / "pairs.json").write_text(json.dumps(report, indent=2, default=float))
+    print(json.dumps(report, indent=2, default=float))
+
+
 def main():
     """Run the chosen step on the chosen snapshot."""
     args = parse_args()
@@ -220,6 +278,8 @@ def main():
         sample(snap, args.clusters_per_stratum, args.force)
     elif args.step == "score":
         score(snap)
+    elif args.step == "pairs":
+        pairs(snap, args.label)
     else:
         evaluate(snap, args.label)
 

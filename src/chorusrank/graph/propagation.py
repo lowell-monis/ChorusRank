@@ -10,7 +10,8 @@ the same fixed point as label propagation in the graph classification lecture an
 An account without neighbours keeps its prior. Only scipy sparse matrices and numpy are used.
 
 Strong links follow Effendy et al. (2017) as used in SybilHunter. An edge is kept when its two accounts
-share a neighbour or acted together at least twice, which drops one-off coincidences.
+share a neighbour or acted together at least twice, which drops one-off coincidences. Edge weights are
+either the co-activity weight or the pair model's probability that both accounts share a label (pairs.py).
 """
 
 from __future__ import annotations
@@ -87,13 +88,25 @@ def strong_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
     return edges[np.array(shared) | (edges["coactions"] >= min_coactions)].reset_index(drop=True)
 
 
-VARIANTS = {"V3_unweighted_strong": {"weighted": False, "strong": True},
-            "V4_weighted_all_links": {"weighted": True, "strong": False},
-            "V5_weighted_strong": {"weighted": True, "strong": True}}
+VARIANTS = {"V3_unweighted_strong": {"weight": None, "strong": True},
+            "V4_weighted_all_links": {"weight": "weight", "strong": False},
+            "V5_weighted_strong": {"weight": "weight", "strong": True},
+            "V6_pair_weighted_strong": {"weight": "pair_score", "strong": True},
+            "V7_gold_pair_weighted_strong": {"weight": "gold_pair_score", "strong": True}}
 ALPHAS = [0.5, 0.7, 0.85, 0.95]
 
 
-def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85, weighted: bool = True,
+def usable_variants(edges: pd.DataFrame) -> dict:
+    """
+    The variants whose edge weight column is present, so V6 and V7 are skipped until pair scores exist.
+
+    :param edges: DataFrame, co-activity edges
+    :returns: dict, variant name to options
+    """
+    return {k: v for k, v in VARIANTS.items() if v["weight"] is None or v["weight"] in edges}
+
+
+def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85, weight: str | None = "weight",
                      strong: bool = True) -> pd.Series:
     """
     Propagate account scores over the co-activity graph.
@@ -101,13 +114,13 @@ def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85
     :param scores: Series, prior score per account indexed by did
     :param edges: DataFrame, co-activity edges with a, b, weight, coactions
     :param alpha: float, weight of the neighbours
-    :param weighted: bool, use edge weights, otherwise every edge counts 1
+    :param weight: str or None, edge column used as weight, None makes every edge count 1
     :param strong: bool, keep only strong links
     :returns: Series, propagated score per account
     """
     e = strong_links(edges) if strong else edges
     e = e[e["a"].isin(scores.index) & e["b"].isin(scores.index)]
     idx = pd.Series(np.arange(len(scores)), index=scores.index)
-    w = e["weight"].to_numpy() if weighted else np.ones(len(e))
+    w = e[weight].to_numpy() if weight else np.ones(len(e))
     P = averaging_matrix(len(scores), e["a"].map(idx).to_numpy(), e["b"].map(idx).to_numpy(), w)
     return pd.Series(propagate(P, scores.to_numpy(), alpha), index=scores.index)

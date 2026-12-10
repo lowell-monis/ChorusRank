@@ -54,9 +54,9 @@ the previous step's output from `data/processed/<step>/<snapshot>/` and writes i
 | 4. timing test | `uv run python scripts/run_significance.py` | p- and q-values per cluster, the 20 minute rule baseline |
 | 5. account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
 | 6. models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
-| 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph |
+| 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph, with links weighted by the co-activity weight or by a pair model that judges whether two linked accounts belong together |
 | 7b. findings | `uv run python scripts/run_insights.py` | removal rate by coordination evidence, results by records per account, plain against grouped splits |
-| 8. gold set | `uv run python scripts/run_gold.py sample`, then label, then `score`, then `evaluate` | evidence packs for two annotators, then kappa and weighted results, then the pipeline measured against the gold labels, see `config/labeling_rubric.md` |
+| 8. gold set | `uv run python scripts/run_gold.py sample`, then label, then `score`, then `pairs`, rerun propagation, then `evaluate` | evidence packs for two annotators, then kappa and weighted results, then a pair model trained on the settled clusters, then the pipeline measured against the gold labels, see `config/labeling_rubric.md` |
 
 Step 1 also uses repost times recovered by `scripts/backfill_repost_times.py`, which queries public Bluesky
 servers. Its output is included in the snapshot archive. When rebuilding the snapshot from the database, run

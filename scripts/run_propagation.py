@@ -9,8 +9,11 @@ change anything. The last two include the training accounts used to choose alpha
 Results go to data/processed/models/<snapshot>/<label>/propagation.json.
 
 V0 is the classifier alone. V3 propagates over strong links with every edge counting 1. V4 uses edge weights
-over all links. V5 uses edge weights over strong links. The pair classifier of the full design is not built
-yet, so co-activity weights stand in for it.
+over all links. V5 uses edge weights over strong links. V6, the full design, uses the pair model's probability
+that both accounts share a label as the weight over strong links. The pair model is trained only on links
+between training accounts, with out-of-fold scores for those links, and is written to pair_scores.parquet.
+V7 uses the pair model trained on hand-labelled clusters (run_gold.py pairs) when gold_pair_scores.parquet
+exists. Its labels are coordination judgments, not removals, so it never sees the labels measured here.
 """
 
 import argparse
@@ -18,7 +21,7 @@ import json
 
 import pandas as pd
 
-from chorusrank.graph import ALPHAS, VARIANTS, propagate_scores
+from chorusrank.graph import ALPHAS, attach_pair_scores, pair_scores, propagate_scores, usable_variants
 from chorusrank.models import summary
 from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir
 
@@ -53,10 +56,17 @@ def main():
     def measures(r):
         return {view: summary(y.to_numpy()[rows], r.to_numpy()[rows]) for view, rows in views.items()}
 
-    report = {"graph_accounts": int(in_graph.sum()), "graph_positives": int(y[in_graph].sum()),
+    features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+    pairs, pair_report = pair_scores(edges, features, y, train, scores["group"])
+    pairs.to_parquet(run / "pair_scores.parquet", index=False)
+    edges = attach_pair_scores(edges, run)
+    print("pair model", {k: v for k, v in pair_report.items() if "links" in k and not isinstance(v, dict)})
+
+    report = {"pair_model": pair_report, "graph_accounts": int(in_graph.sum()),
+              "graph_positives": int(y[in_graph].sum()),
               "test_positives_in_graph": int(y[test & in_graph].sum()), "V0_classifier": measures(scores["score"])}
     out = pd.DataFrame({"did": scores.index, "V0_classifier": scores["score"].to_numpy()})
-    for name, options in VARIANTS.items():
+    for name, options in usable_variants(edges).items():
         by_alpha = {a: propagate_scores(scores["score"], edges, a, **options) for a in ALPHAS}
         fit = {a: summary(y[train].to_numpy(), r[train].to_numpy())["average_precision"] for a, r in by_alpha.items()}
         alpha = max(fit, key=fit.get)
@@ -64,7 +74,7 @@ def main():
         report[name] = {"alpha": alpha, "train_average_precision_by_alpha": fit} | measures(r)
         out[name] = r.to_numpy()
     for name in report:
-        if name.startswith("V"):
+        if name.startswith("V") and isinstance(report[name], dict):
             print(name, {v: round(report[name][v]["average_precision"], 4) for v in views})
     out.to_parquet(run / "propagation_scores.parquet", index=False)
     (run / "propagation.json").write_text(json.dumps(report, indent=2, default=float), encoding="utf-8")
