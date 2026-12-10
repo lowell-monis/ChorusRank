@@ -65,3 +65,6 @@ CLAUDE.local.md
 
 # Jupyter
 .ipynb_checkpoints/
+
+# follow-up exports for the prospective test
+data/followup/
