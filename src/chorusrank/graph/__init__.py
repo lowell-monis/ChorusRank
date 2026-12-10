@@ -3,8 +3,8 @@ Account graphs and community detection. louvain.py is from scratch and uses only
 """
 
 from .coactivity import (
-    ITEM_KINDS, build_edges, disparity_filter, graph_summary, idf_weights, item_tables, min_coaction_filter,
-    sync_pairs,
+    ITEM_KINDS, build_edges, disparity_filter, graph_summary, idf_weights, item_tables, louvain_on_edges,
+    min_coaction_filter, sync_pairs,
 )
 from .louvain import WeightedGraph, aggregate, best_louvain, local_moving, louvain, modularity
 from .significance import (
@@ -12,7 +12,8 @@ from .significance import (
     select_testable, synchrony_baseline,
 )
 from .propagation import (
-    ALPHAS, VARIANTS, averaging_for, averaging_matrix, closed_form, propagate, propagate_scores, strong_links, usable_variants, walk,
+    ALPHAS, VARIANTS, averaging_for, averaging_matrix, closed_form, propagate, propagate_scores, strong_links,
+    usable_variants, walk,
 )
 from .pairs import (
     EDGE_COLUMNS, attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features, pair_labels, pair_scores, with_edge_evidence,

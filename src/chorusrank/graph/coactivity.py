@@ -15,6 +15,8 @@ import math
 import numpy as np
 import pandas as pd
 
+from .louvain import WeightedGraph, best_louvain
+
 def sync_pairs(items: pd.DataFrame, window: float, max_group: int = 1000) -> tuple[pd.DataFrame, list]:
     """
     Pairs of accounts that posted the same item within the window. Each item group is sorted by time
@@ -178,3 +180,21 @@ def graph_summary(edges: pd.DataFrame) -> dict:
         "components_size_2": int((comp == 2).sum()), "components_size_10_plus": int((comp >= 10).sum()),
         "degree_median": float(np.median(degree)), "degree_p90": float(np.quantile(degree, 0.9)), "degree_max": int(degree.max()),
     }
+
+
+def louvain_on_edges(edges, weight: str = "weight", seeds=range(10)):
+    """
+    Louvain communities of an edge table, keeping the partition with the highest modularity over the seeds.
+
+    :param edges: DataFrame, edges with a, b and a weight column
+    :param weight: str, column used as edge weight
+    :param seeds: iterable of int, seeds to try
+    :returns: (DataFrame, float), did, community, community_size per account, and the modularity
+    """
+    nodes = pd.Index(pd.unique(pd.concat([edges["a"], edges["b"]])))
+    g = WeightedGraph.from_edges(len(nodes), nodes.get_indexer(edges["a"]), nodes.get_indexer(edges["b"]),
+                                 edges[weight].to_numpy(float))
+    labels, q = best_louvain(g, seeds=seeds)
+    comm = pd.DataFrame({"did": nodes, "community": labels})
+    comm["community_size"] = comm.groupby("community")["did"].transform("size")
+    return comm, q

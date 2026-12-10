@@ -13,8 +13,7 @@ import pandas as pd
 from sklearn.metrics import normalized_mutual_info_score
 
 from chorusrank.graph import (
-    ITEM_KINDS, WeightedGraph, best_louvain, build_edges, disparity_filter, graph_summary, item_tables,
-    min_coaction_filter,
+    ITEM_KINDS, build_edges, disparity_filter, graph_summary, item_tables, louvain_on_edges, min_coaction_filter,
 )
 from chorusrank.paths import SIMILARITY_RUN, snapshot_name, stage_dir
 
@@ -47,10 +46,10 @@ def run_louvain(edges: pd.DataFrame, seeds: int) -> tuple[pd.DataFrame, dict]:
     :param seeds: int, number of seeds tried
     :returns: (DataFrame, dict), did and community per node, and comparison stats
     """
-    nodes = pd.Index(pd.unique(pd.concat([edges["a"], edges["b"]])))
+    comm, q = louvain_on_edges(edges, "weight", range(seeds))
+    nodes = pd.Index(comm["did"])
     ia, ib = nodes.get_indexer(edges["a"]), nodes.get_indexer(edges["b"])
-    g = WeightedGraph.from_edges(len(nodes), ia, ib, edges["weight"].to_numpy())
-    labels, q = best_louvain(g, seeds=range(seeds))
+    labels = comm["community"].to_numpy()
 
     G = nx.Graph()
     G.add_weighted_edges_from(zip(ia, ib, edges["weight"]))
@@ -58,8 +57,6 @@ def run_louvain(edges: pd.DataFrame, seeds: int) -> tuple[pd.DataFrame, dict]:
               key=lambda p: community_louvain.modularity(p, G))
     ref_labels = np.array([ref[i] for i in range(len(nodes))])
 
-    comm = pd.DataFrame({"did": nodes, "community": labels})
-    comm["community_size"] = comm.groupby("community")["did"].transform("size")
     sizes = comm.drop_duplicates("community")["community_size"]
     stats = {
         "modularity": q, "modularity_python_louvain": community_louvain.modularity(ref, G),

@@ -199,3 +199,4 @@ def best_louvain(g: WeightedGraph, resolution: float = 1.0, seeds=range(10)) -> 
         if q > best_q:
             best, best_q = labels, q
     return best, best_q
+
