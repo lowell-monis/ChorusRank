@@ -18,8 +18,8 @@ import pandas as pd
 
 from chorusrank.features import group_columns
 from chorusrank.models import (
-    CLASSIFIERS, Detector, holdout, importance, leave_one_out, make_classifier, out_of_fold, positive_score,
-    select_and_test, target, test_scores,
+    CLASSIFIERS, Detector, at_threshold, best_f1_threshold, holdout, importance, leave_one_out, make_classifier,
+    out_of_fold, positive_score, select_and_test, target, test_scores,
 )
 from chorusrank.paths import snapshot_name, stage_dir
 
@@ -89,9 +89,16 @@ def main():
     report["detectors"] = {}
     base = group_columns(features, "pct")
     for kind in Detector.KINDS:
-        score = Detector(kind).fit(X.iloc[train][base]).score(X.iloc[test][base])
-        report["detectors"][kind] = test_scores(y[test], score, groups[test])
-    report["rules"] = {name: test_scores(y[test], X.iloc[test][col].to_numpy(), groups[test]) for name, col in RULES.items()}
+        detector = Detector(kind).fit(X.iloc[train][base])
+        score = detector.score(X.iloc[test][base])
+        cut = best_f1_threshold(y[train], detector.score(X.iloc[train][base]))
+        report["detectors"][kind] = test_scores(y[test], score, groups[test]) | {
+            "threshold": cut, "at_validation_threshold": at_threshold(y[test], score, cut)}
+    report["rules"] = {}
+    for name, col in RULES.items():
+        flag = (X.iloc[test][col].fillna(0).to_numpy() > 0).astype(float)
+        report["rules"][name] = test_scores(y[test], X.iloc[test][col].to_numpy(), groups[test]) | {
+            "at_validation_threshold": at_threshold(y[test], flag, 1.0)}
 
     print("slices")
     report["slices"] = {}

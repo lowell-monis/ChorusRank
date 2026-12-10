@@ -74,6 +74,42 @@ def closed_form(P: sp.csr_matrix, prior: np.ndarray, alpha: float = 0.85) -> np.
     return (1 - alpha) * sp.linalg.spsolve((sp.identity(n, format="csc") - alpha * P).tocsc(), prior)
 
 
+def walk(P: sp.csr_matrix, start: np.ndarray, steps: int) -> np.ndarray:
+    """
+    SybilHunter's propagation without restart. Each step replaces every account's risk with the weighted
+    average of its neighbours' risk, for a fixed number of steps, starting from the prior. Isolated accounts
+    keep their starting value.
+
+    :param P: scipy csr matrix, averaging matrix
+    :param start: numpy array, starting risk
+    :param steps: int, number of steps, SybilHunter uses about log n
+    :returns: numpy array, risk after the steps
+    """
+    isolated = np.asarray(P.sum(axis=1)).ravel() == 0
+    r = start.astype(float).copy()
+    for _ in range(steps):
+        r = np.where(isolated, start, P @ r)
+    return r
+
+
+def averaging_for(scores: pd.Series, edges: pd.DataFrame, weight: str | None = "weight",
+                  strong: bool = True) -> sp.csr_matrix:
+    """
+    Averaging matrix over the accounts of a score series.
+
+    :param scores: Series, one value per account indexed by did
+    :param edges: DataFrame, co-activity edges
+    :param weight: str or None, edge column used as weight, None makes every edge count 1
+    :param strong: bool, keep only strong links
+    :returns: scipy csr matrix, averaging matrix in the order of scores
+    """
+    e = strong_links(edges) if strong else edges
+    e = e[e["a"].isin(scores.index) & e["b"].isin(scores.index)]
+    idx = pd.Series(np.arange(len(scores)), index=scores.index)
+    w = e[weight].to_numpy() if weight else np.ones(len(e))
+    return averaging_matrix(len(scores), e["a"].map(idx).to_numpy(), e["b"].map(idx).to_numpy(), w)
+
+
 def strong_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
     """
     Edges whose accounts share a neighbour or acted together at least min_coactions times.
@@ -118,9 +154,5 @@ def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85
     :param strong: bool, keep only strong links
     :returns: Series, propagated score per account
     """
-    e = strong_links(edges) if strong else edges
-    e = e[e["a"].isin(scores.index) & e["b"].isin(scores.index)]
-    idx = pd.Series(np.arange(len(scores)), index=scores.index)
-    w = e[weight].to_numpy() if weight else np.ones(len(e))
-    P = averaging_matrix(len(scores), e["a"].map(idx).to_numpy(), e["b"].map(idx).to_numpy(), w)
+    P = averaging_for(scores, edges, weight, strong)
     return pd.Series(propagate(P, scores.to_numpy(), alpha), index=scores.index)

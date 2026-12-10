@@ -12,7 +12,7 @@ from .significance import (
     select_testable, synchrony_baseline,
 )
 from .propagation import (
-    ALPHAS, VARIANTS, averaging_matrix, closed_form, propagate, propagate_scores, strong_links, usable_variants,
+    ALPHAS, VARIANTS, averaging_for, averaging_matrix, closed_form, propagate, propagate_scores, strong_links, usable_variants, walk,
 )
 from .pairs import (
     EDGE_COLUMNS, attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features, pair_labels, pair_scores, with_edge_evidence,

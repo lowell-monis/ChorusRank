@@ -14,6 +14,12 @@ that both accounts share a label as the weight over strong links. The pair model
 between training accounts, with out-of-fold scores for those links, and is written to pair_scores.parquet.
 V7 uses the pair model trained on hand-labelled clusters (run_gold.py pairs) when gold_pair_scores.parquet
 exists. Its labels are coordination judgments, not removals, so it never sees the labels measured here.
+
+Two baselines from the plan. V1 uses the graph alone: training accounts Bluesky removed start at 1, every
+other account at 0, and risk spreads with restart, so a test account scores only through its links. It is
+measured on test accounts only, since training accounts would see their own label. V2 is SybilHunter as
+published: start from the classifier score and replace each risk with its neighbours' average for log n
+steps, with no restart.
 """
 
 import argparse
@@ -21,7 +27,10 @@ import json
 
 import pandas as pd
 
-from chorusrank.graph import ALPHAS, attach_pair_scores, pair_scores, propagate_scores, usable_variants
+import numpy as np
+
+from chorusrank.graph import (ALPHAS, attach_pair_scores, averaging_for, pair_scores, propagate, propagate_scores,
+                              usable_variants, walk)
 from chorusrank.models import summary
 from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir
 
@@ -73,9 +82,17 @@ def main():
         r = by_alpha[alpha]
         report[name] = {"alpha": alpha, "train_average_precision_by_alpha": fit} | measures(r)
         out[name] = r.to_numpy()
+    P = averaging_for(scores["score"], edges, "weight", True)
+    seeds = (y.eq(1) & train).astype(float)
+    v1 = pd.Series(propagate(P, seeds.to_numpy(), 0.85), index=scores.index)
+    report["V1_graph_only_seeds"] = {"alpha": 0.85, "test": summary(y[test].to_numpy(), v1[test].to_numpy())}
+    steps = int(np.ceil(np.log(int(in_graph.sum()))))
+    v2 = pd.Series(walk(P, scores["score"].to_numpy(), steps), index=scores.index)
+    report["V2_sybilhunter_no_restart"] = {"steps": steps} | measures(v2)
+    out["V2_sybilhunter_no_restart"] = v2.to_numpy()
     for name in report:
         if name.startswith("V") and isinstance(report[name], dict):
-            print(name, {v: round(report[name][v]["average_precision"], 4) for v in views})
+            print(name, {v: round(report[name][v]["average_precision"], 4) for v in views if v in report[name]})
     out.to_parquet(run / "propagation_scores.parquet", index=False)
     (run / "propagation.json").write_text(json.dumps(report, indent=2, default=float), encoding="utf-8")
     print(f"written to {run}")

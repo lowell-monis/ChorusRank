@@ -6,6 +6,9 @@ Findings for the presentation, from the outputs of the earlier steps.
 3. Leakage. The same model scored with plain 5-fold splits and with splits that keep campaign groups
    together. The gap is how much a plain split overstates the result.
 4. Takedowns. How many strictly removed accounts are active again.
+5. Label noise. The selected model's test result with reversed takedowns counted as removed, as in the main
+   run, and with them left out of the test set. A takedown Bluesky reversed may have been a mistake, so a
+   large change shows how much noisy labels hold the score down.
 
 Results go to data/processed/models/<snapshot>/<label>/insights.json.
 """
@@ -92,6 +95,24 @@ def by_records(predictions: pd.DataFrame, records: pd.Series, column: str) -> di
     return out
 
 
+def label_noise(predictions: pd.DataFrame, reinstated: pd.Series, column: str) -> dict:
+    """
+    Test average precision with and without the removed accounts that Bluesky later let back in.
+
+    :param predictions: DataFrame, test predictions with did, y, and a score column
+    :param reinstated: Series, True for removed accounts active again, indexed by did
+    :param column: str, score column of the model
+    :returns: dict, removed accounts and average precision for both versions of the test set
+    """
+    back = predictions["did"].map(reinstated).fillna(False).astype(bool) & predictions["y"].eq(1)
+    kept = predictions[~back]
+    return {"with_reinstated": {"removed": int(predictions["y"].sum()),
+                                "average_precision": float(average_precision_score(predictions["y"], predictions[column]))},
+            "without_reinstated": {"removed": int(kept["y"].sum()),
+                                   "average_precision": float(average_precision_score(kept["y"], kept[column]))},
+            "reinstated_in_test": int(back.sum())}
+
+
 def leakage(X: pd.DataFrame, y: np.ndarray, groups: np.ndarray, name: str, params: dict) -> dict:
     """
     Average precision of one model under plain and grouped 5-fold splits.
@@ -134,6 +155,7 @@ def main():
            "by_records": by_records(predictions, accounts["n_events"], f"{best}_pctsg"),
            "leakage": leakage(table[features], table["y"].to_numpy(), table["group"].to_numpy(), best,
                               report["classifiers"][f"{best}_pctsg"]["params"]),
+           "label_noise": label_noise(predictions, removed & accounts["last_status"].eq("active"), f"{best}_pctsg"),
            "takedowns": {"strict_positives": int(removed.sum()),
                          "active_again": int((removed & accounts["last_status"].eq("active")).sum())}}
     (run / "insights.json").write_text(json.dumps(out, indent=2), encoding="utf-8")

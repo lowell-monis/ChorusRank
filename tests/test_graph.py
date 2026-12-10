@@ -12,7 +12,8 @@ import pytest
 from sklearn.metrics import normalized_mutual_info_score
 
 from chorusrank.graph import (
-    WeightedGraph, aggregate, best_louvain, build_edges, disparity_filter, item_tables, modularity, sync_pairs,
+    WeightedGraph, aggregate, averaging_matrix, best_louvain, build_edges, disparity_filter, item_tables, modularity,
+    propagate, sync_pairs, walk,
 )
 
 
@@ -139,3 +140,29 @@ def test_strong_links():
     edges = pd.DataFrame({"a": ["x", "x", "y", "p"], "b": ["y", "z", "z", "q"], "coactions": [1, 1, 1, 1]})
     kept = strong_links(edges)
     assert set(map(tuple, kept[["a", "b"]].values)) == {("x", "y"), ("x", "z"), ("y", "z")}
+
+
+def test_walk_without_restart_averages_neighbours_and_keeps_isolated():
+    P = averaging_matrix(3, np.array([0]), np.array([1]), np.array([1.0]))
+    start = np.array([1.0, 0.0, 0.7])
+    one = walk(P, start, 1)
+    assert one[0] == 0.0 and one[1] == 1.0 and one[2] == 0.7
+    assert np.allclose(walk(P, start, 0), start)
+
+
+def test_planted_partition_seeded_clique_scores_higher():
+    from sklearn.metrics import roc_auc_score
+    a, b = [], []
+    for base in (0, 10):
+        for i in range(base, base + 10):
+            for j in range(i + 1, base + 10):
+                a.append(i)
+                b.append(j)
+    a.append(0)
+    b.append(10)
+    P = averaging_matrix(20, np.array(a), np.array(b), np.ones(len(a)))
+    prior = np.zeros(20)
+    prior[:3] = 1.0
+    r = propagate(P, prior, 0.85)
+    bad = np.r_[np.ones(10), np.zeros(10)]
+    assert roc_auc_score(bad[3:], r[3:]) == 1.0

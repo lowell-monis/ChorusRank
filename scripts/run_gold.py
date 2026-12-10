@@ -271,6 +271,7 @@ def pairs(snap: str, label: str) -> None:
     scored = pair_features(edges, features)
     edges[["a", "b"]].assign(gold_pair_score=positive_score(model, scored)).to_parquet(
         run / "gold_pair_scores.parquet", index=False)
+    P[["a", "b", "cluster", "coordinated", "held_out_score"]].to_parquet(out / "pair_held_out.parquet", index=False)
     (out / "pairs.json").write_text(json.dumps(report, indent=2, default=float))
     print(json.dumps(report, indent=2, default=float))
 
