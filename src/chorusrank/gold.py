@@ -265,6 +265,29 @@ def weighted_share(flag: pd.Series, probability: pd.Series) -> float:
     return float((flag * w).sum() / w.sum())
 
 
+def weighted_share_interval(flag: pd.Series, probability: pd.Series, strata: pd.Series, n_boot: int = 2000,
+                            seed: int = 881) -> list:
+    """
+    95 percent interval of a weighted share. Items are redrawn with replacement inside each stratum, the way
+    they were sampled, and the share is recomputed each time.
+
+    :param flag: Series, True when the item has the property
+    :param probability: Series, inclusion probability of each item
+    :param strata: Series, stratum of each item
+    :param n_boot: int, redraws
+    :param seed: int, random seed
+    :returns: list, lower and upper bound
+    """
+    rng = np.random.default_rng(seed)
+    groups = [np.flatnonzero(strata.to_numpy() == s) for s in strata.unique()]
+    f, p = flag.to_numpy(float), probability.to_numpy(float)
+    draws = []
+    for _ in range(n_boot):
+        idx = np.concatenate([rng.choice(g, len(g)) for g in groups])
+        draws.append(weighted_share(pd.Series(f[idx]), pd.Series(p[idx])))
+    return [float(np.quantile(draws, 0.025)), float(np.quantile(draws, 0.975))]
+
+
 def weighted_ranking(gold: pd.Series, score: pd.Series, probability: pd.Series) -> dict:
     """
     How well a score ranks hand-labelled coordinated accounts above benign ones, each account weighted by

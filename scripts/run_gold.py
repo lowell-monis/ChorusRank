@@ -35,7 +35,7 @@ from chorusrank.features.matrix import group_columns
 from chorusrank.gold import (ACCOUNT_LABELS, ACCOUNT_SIZES, CLUSTER_LABELS, account_evidence, account_pools,
                              cluster_evidence, cluster_strata, item_names, kappa_interval, read_labels,
                              share_by, stratified_sample, weighted_flag, weighted_ranking, weighted_share,
-                             write_workbook)
+                             weighted_share_interval, write_workbook)
 from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features,
                               propagate_scores, usable_variants, with_edge_evidence)
 from chorusrank.models import make_classifier, positive_score, summary
@@ -154,10 +154,15 @@ def score(snap: str) -> None:
             sure = final[final["final"] != "UNCERTAIN"]
             report[f"{sheet}_weighted_share_{positive}"] = weighted_share(
                 sure["final"] == positive, sure["inclusion_probability"])
+            report[f"{sheet}_weighted_share_{positive}_interval"] = weighted_share_interval(
+                sure["final"] == positive, sure["inclusion_probability"], sure["stratum"])
+            report[f"{sheet}_population"] = int(sure.groupby("stratum")["stratum_size"].first().sum())
             if sheet == "accounts":
                 kept = sure[sure["y_strict"] != 1]
                 report["accounts_not_removed_weighted_share_coordinated"] = weighted_share(
                     kept["final"] == positive, kept["inclusion_probability"])
+                report["accounts_not_removed_weighted_share_coordinated_interval"] = weighted_share_interval(
+                    kept["final"] == positive, kept["inclusion_probability"], kept["stratum"])
                 coord = sure[sure["final"] == positive]
                 report["coordinated_accounts_removed_by_bluesky"] = {
                     "coordinated": len(coord), "removed": int(coord["y_strict"].eq(1).sum())}
