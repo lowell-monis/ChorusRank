@@ -46,7 +46,7 @@ One command reruns everything in order:
 uv run python -m chorusrank.reproduce
 ```
 
-The tool runs thirteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
+The tool runs fourteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
 
 ```
 uv run python -m chorusrank.reproduce --list
@@ -65,6 +65,7 @@ The whole run takes a little over an hour on a recent laptop. Most of that time 
 | features | Builds 73 features per account in five groups |
 | models | Trains, tunes and tests the classifiers, detectors and rules on the main label |
 | propagation | Spreads classifier scores over the co-activity graph |
+| comparisons | Runs three published detectors (CooRnet, the Rodríguez Farrés rule, SybilHunter) on the same data |
 | findings | Removal rates by evidence, results by records, plain against grouped splits |
 | other_labels | Repeats the models for the three other label definitions |
 | gold | Annotator agreement, pair model and evaluation against the hand labels |
@@ -82,7 +83,7 @@ The notebooks read the outputs of step 2 and draw the figures. Open them with
 uv run jupyter lab
 ```
 
-and run them in order. Notebook `00_reproduce.ipynb` is an alternative to step 2: it runs the same thirteen steps, one per cell, by calling the same step list. Notebooks `01` to `08` each cover one part of the analysis and save their figures to `figures/`. Each one opens with its purpose and explains under every figure what it shows and what to conclude from it.
+and run them in order. Notebook `00_reproduce.ipynb` is an alternative to step 2: it runs the same fourteen steps, one per cell, by calling the same step list. Notebooks `01` to `08` each cover one part of the analysis and save their figures to `figures/`. Each one opens with its purpose and explains under every figure what it shows and what to conclude from it.
 
 | Notebook | Topic |
 |---|---|

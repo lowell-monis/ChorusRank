@@ -38,6 +38,8 @@ STEPS = [
      [["scripts/run_models.py"]]),
     ("propagation", "Spread classifier scores over the co-activity graph.",
      [["scripts/run_propagation.py"]]),
+    ("comparisons", "Run CooRnet, the Rodriguez Farres rule and SybilHunter for comparison.",
+     [["scripts/run_comparisons.py"]]),
     ("findings", "Removal rate by coordination evidence, results by records, plain against grouped splits.",
      [["scripts/run_insights.py"]]),
     ("other_labels", "Train and test the models for the other three label definitions.",

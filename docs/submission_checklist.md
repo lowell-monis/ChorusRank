@@ -441,7 +441,7 @@ the labels, the splits and the gold-set weighting.
 
 ### A17. Reproducibility
 
-**State.** One command reruns everything: `uv run python -m chorusrank.reproduce` runs thirteen steps in order,
+**State.** One command reruns everything: `uv run python -m chorusrank.reproduce` runs fourteen steps in order,
 from preprocessing to the tests, and prints the minutes each takes. `--list` shows the exact commands behind each
 step, `--only <step>` runs one step, and `--from <step>` resumes. Notebook 00 calls the same step list one cell
 per step, so the notebook and the command line cannot drift apart. `docs/reproduce.md` explains the whole path for
