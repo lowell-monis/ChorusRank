@@ -3,7 +3,8 @@ Train and test the account models and write every result to data/processed/model
 With --unknown drop, accounts whose label is unknown are left out and results go to <label>_known_only.
 
 1. One grouped test split is set aside. Settings are chosen inside the training accounts only.
-2. The three classifiers are compared on all features and on profile features alone, the usual baseline.
+2. The four classifiers are compared on all features and on profile features alone, the usual baseline.
+   RIPPER's learned rules are written out in plain words, since they double as explanations.
 3. Feature groups are added one at a time to the best classifier, and each group is also tried alone.
 4. Anomaly detectors and the two rules are scored on the same test accounts.
 5. The best classifier is trained on two time slices or topic families and tested on the third. Campaign
@@ -18,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from chorusrank.features import group_columns
+from chorusrank.models.rules import rules_in_words
 from chorusrank.models import (
     CLASSIFIERS, Detector, at_threshold, best_f1_threshold, holdout, importance, leave_one_out, make_classifier,
     out_of_fold, positive_score, select_and_test, target, test_scores,
@@ -75,6 +77,9 @@ def main():
             fitted[(name, fs)] = f
             report["classifiers"][f"{name}_{fs}"] = compact(f)
             print(f"  {name} {fs} validation {f.validation_ap:.3f} test {f.test['average_precision']:.3f}")
+    report["ripper_rules"] = {fs: {"rules": rules_in_words(fitted[("ripper", fs)].model),
+                                   "raw": [[list(c) for c in r] for r in fitted[("ripper", fs)].model.rules]}
+                              for fs in ("p", "pctsg")}
     best = max(CLASSIFIERS, key=lambda n: fitted[(n, "pctsg")].validation_ap)
     report["best_classifier"] = best
 

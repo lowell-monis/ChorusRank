@@ -4,6 +4,7 @@ Supervised classifiers and unsupervised anomaly detectors, all with the same fit
 Classifiers learn from labelled accounts. Logistic regression is a weighted sum of features, a random
 forest averages many decision trees grown on random subsets, and gradient boosting adds small trees one at
 a time, each fixing the errors of the previous ones. Positives are weighted up so the rare class counts.
+RIPPER learns readable if-then rules, and negatives are undersampled for it instead, see rules.py.
 
 Anomaly detectors, from the anomaly detection lecture, never see labels and flag accounts that look unlike
 the rest. The isolation forest counts how few random splits isolate an account. The local outlier factor
@@ -24,6 +25,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import LocalOutlierFactor, NearestNeighbors
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+
+from .rules import RipperClassifier
 
 
 def prepared(model):
@@ -48,6 +51,7 @@ CLASSIFIERS = {
                      learning_rate=learning_rate, max_leaf_nodes=max_leaf_nodes, class_weight="balanced",
                      max_iter=300, early_stopping=False, random_state=881),
                  {"learning_rate": [0.03, 0.1], "max_leaf_nodes": [7, 15]}),
+    "ripper": (lambda neg_ratio=10: RipperClassifier(neg_ratio=neg_ratio), {"neg_ratio": [5, 20]}),
 }
 
 

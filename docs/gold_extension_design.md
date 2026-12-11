@@ -16,7 +16,7 @@ The project keeps every earlier analysis and adds new ones beside it. Each track
 
 **Every model feeds the extension.** The user asked that all earlier models are used. The following score every account:
 
-- the logistic regression, random forest and gradient boosting classifiers, each on profile features only and on all five feature groups
+- the logistic regression, random forest, gradient boosting and RIPPER classifiers, each on profile features only and on all five feature groups. RIPPER (Cohen 1995, from the course's rule-based classifier lecture) learns if-then rules. Its rules are kept in plain words and reused by the prototype as explanations of why an account was flagged
 - the four anomaly detectors: isolation forest, nearest-neighbour distance, local outlier factor and reconstruction error
 - the 20-minute rule and the shared near-duplicate flag
 - every ChorusRank variant from V1 to V7
@@ -52,7 +52,7 @@ Both are reported side by side.
 
 **Removal becomes a feature.** The strict removal flag, and whether it was later reversed, become two input features. They are not the target. Removal can only be used for accounts whose removal happened before the end of the feature window, which is already enforced by `label_first_ts`.
 
-**Class imbalance.** The current classifiers already use class weighting (`class_weight="balanced"` in scikit-learn). This gives each positive account as much total weight as all negatives together. The final track compares four standard approaches, each applied only inside training folds, so the validation and test accounts are never resampled:
+**Class imbalance.** The current classifiers already use class weighting (`class_weight="balanced"` in scikit-learn). This gives each positive account as much total weight as all negatives together. RIPPER cannot weight classes, so it undersamples negatives inside each training set instead, keeping 5 or 20 negatives per positive, a setting chosen on validation folds. The final track compares four standard approaches, each applied only inside training folds, so the validation and test accounts are never resampled:
 
 - random undersampling of negatives
 - SMOTE oversampling (Chawla et al. 2002), which creates synthetic positives between real neighbours
