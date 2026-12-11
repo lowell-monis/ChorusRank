@@ -29,7 +29,7 @@ Both notebooks read only the outputs the pipeline writes, and both save their fi
 
 ## 2. Figure names
 
-The slides and any report draft refer to names such as `figures/05_feature_groups.png`. There are two options.
+The slides and any report draft refer to names such as `figures/feature_groups.png`. There are two options.
 
 - **Keep the current names (recommended).** Nothing that already points to a figure breaks. The leading number then means "topic", not "notebook", and the notebooks say which figure belongs to which topic.
 - **Rename by topic without numbers**, for example `figures/models_feature_groups.png`. A table mapping every old name to its new one would go in `docs/figure_names.md`, and the slides would need updating by hand.
