@@ -56,3 +56,35 @@ def test_sample_keeps_whole_groups_with_removals():
     chosen = choose_accounts(features, largest=0, others=1)
     assert {"u0", "u1"} <= set(chosen)
     assert len(chosen) == 3
+
+
+def fake_sample(monkeypatch, found):
+    from chorusrank import sample
+
+    def make(out, snap):
+        (out / "processed" / "pp" / snap).mkdir(parents=True)
+        (out / "processed" / "pp" / snap / "accounts.parquet").write_text("new")
+        (out / "snapshot" / snap).mkdir(parents=True)
+        (out / "snapshot" / snap / "manifest.json").write_text("{}")
+        return {"accounts": 5}
+
+    monkeypatch.setattr(sample, "make_sample", make)
+    monkeypatch.setattr(sample, "leaks", lambda out, snap: found)
+    return sample
+
+
+def test_build_replaces_the_sample_only_when_nothing_leaks(tmp_path, monkeypatch):
+    import pytest
+
+    out = tmp_path / "sample_data"
+    old = out / "processed" / "pp" / "2026-12-06"
+    old.mkdir(parents=True)
+    (old / "accounts.parquet").write_text("old")
+    sample = fake_sample(monkeypatch, {"account_ids": 1, "handles": 0})
+    with pytest.raises(SystemExit):
+        sample.build(out, "2026-12-06")
+    assert (old / "accounts.parquet").read_text() == "old"
+    sample = fake_sample(monkeypatch, {"account_ids": 0, "handles": 0})
+    assert sample.build(out, "2026-12-06")["rows"]["accounts"] == 5
+    assert (old / "accounts.parquet").read_text() == "new"
+    assert [p.name for p in tmp_path.iterdir()] == ["sample_data"]

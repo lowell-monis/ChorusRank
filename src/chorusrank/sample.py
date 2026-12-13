@@ -10,20 +10,28 @@ made-up word within one sample, so copied posts stay copies, but no sentence can
 Links keep only domains that many accounts used, which are public sites, and the rest of each link is hashed.
 Bios, display names, websites and the gold-set files are never copied. The salt is drawn at random and not
 stored, so the hashes cannot be reversed.
+
+    uv run python -m chorusrank.sample build      rebuild sample_data from the current snapshot and check it
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
 import secrets
+import shutil
+import tempfile
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from chorusrank.paths import stage_dir
+from chorusrank import snapshot
+from chorusrank.paths import snapshot_name, stage_dir
+
+SAMPLE = snapshot.ROOT / "sample_data"
 
 DID = re.compile(r"did:(?:plc|web):[A-Za-z0-9._:%-]+")
 URL = re.compile(r"https?://[^\s\]\)\"'<>]+")
@@ -365,3 +373,44 @@ def save_results(dest: Path, snap: str) -> list:
         (dest / f"{name}.json").write_text(text, encoding="utf-8")
         written.append(f"{name}.json")
     return written
+
+
+def build(out: Path, snap: str) -> dict:
+    """
+    Write a new sample into a temporary folder, search it for leaks, and move it into out only when every leak
+    count is zero, so a sample with a leak is never left in the repository.
+
+    :param out: Path, sample root folder
+    :param snap: str, snapshot date
+    :returns: dict, rows written per table and leak counts
+    """
+    if snapshot.DATA.resolve() == out.resolve():
+        raise SystemExit("CHORUSRANK_DATA points at the sample, unset it so the sample is drawn from the full data")
+    tmp = Path(tempfile.mkdtemp(prefix="sample_", dir=out.parent))
+    try:
+        rows = make_sample(tmp, snap)
+        found = leaks(tmp, snap)
+        if any(found.values()):
+            raise SystemExit(f"the new sample leaks {found}, so it was not written")
+        for part in (Path("processed") / "pp" / snap, Path("snapshot") / snap):
+            shutil.rmtree(out / part, ignore_errors=True)
+            (out / part).parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(tmp / part), str(out / part))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    accounts = rows["accounts"]
+    print(f"{accounts:,} accounts written to {out}, leaks {found}")
+    return {"rows": rows, "leaks": found}
+
+
+def main():
+    """Run the chosen command."""
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["build"])
+    ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
+    args = ap.parse_args()
+    build(SAMPLE, snapshot_name(args.snapshot))
+
+
+if __name__ == "__main__":
+    main()
