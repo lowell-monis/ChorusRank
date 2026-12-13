@@ -24,8 +24,9 @@ import time
 from .paths import ROOT, snapshot_name, stage_dir
 
 FOLLOWUP = "2026-12-10"
-# gold batches the results use, later batches are still being labelled and are never read
-GOLD_BATCHES = "1,2"
+# gold batches the results use, set CHORUSRANK_GOLD_BATCHES to 1,2,3,4,5 once every batch is settled, and any
+# batch asked for that is not settled stops the run
+GOLD_BATCHES = os.environ.get("CHORUSRANK_GOLD_BATCHES", "1,2")
 
 STEPS = [
     ("preprocess", "Clean the raw collections into posts, links, interactions, labels and accounts.",

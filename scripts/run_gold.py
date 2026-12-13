@@ -220,6 +220,10 @@ def settled_batches(out) -> list:
             done.append(b)
         elif path.exists():
             print(f"batch {b} adjudication still has blank labels and is left out")
+    unsettled = sorted(set(ONLY_BATCHES or []) - set(done))
+    if unsettled:
+        raise SystemExit(f"batches {unsettled} were asked for but are not settled, so the run stops rather than "
+                         "leave them out quietly")
     return done
 
 

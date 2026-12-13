@@ -76,7 +76,7 @@ The whole run takes a little over an hour on a recent laptop. Most of that time 
 | dynamic | Cuts the co-activity graph into daily slices, follows its communities from day to day, and tests the dynamic features |
 | nongold | Scores coordination without hand labels, by correcting the removal classifier for unlabelled positives and by a label model over every rule |
 | other_labels | Repeats the models for the three other label definitions, and for strict removal with unknown accounts left out |
-| gold | Annotator agreement, pair models and evaluation against the hand labels of batches 1 and 2 |
+| gold | Annotator agreement, pair models and evaluation against the hand labels of the settled batches, 1 and 2 by default; set `CHORUSRANK_GOLD_BATCHES=1,2,3,4,5` once later batches are settled, and a batch asked for but not settled stops the run |
 | extension | Extends the gold labels to every account and trains and tests the final models on them |
 | errors | Error cases and calibration of the selected classifier |
 | prospective | Checks frozen scores against removals after 6 December |
