@@ -1,0 +1,146 @@
+%% ChorusRank final report, CSE 881 Data Mining, Fall 2026.
+%% ACM double-column format (acmart, sigconf). Build with
+%%   latexmk -pdf chorusrank.tex
+%% The text for every section is drafted in the team's report guide.
+%% Results marked provisional there change after the final rerun.
+
+\documentclass[sigconf,nonacm]{acmart}
+
+%% No ACM copyright block or reference format, since this is a course report.
+\settopmatter{printacmref=false, printccs=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\usepackage{booktabs}
+
+%% Marks text still to be written.
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+%% Cover page required by the course: title, difficulty level, project type and contributions.
+\onecolumn
+\thispagestyle{empty}
+\begin{center}
+  {\LARGE\bfseries ChorusRank: Detecting Coordinated Inauthentic Accounts on Bluesky\par}
+  \vspace{1.5em}
+  {\large CSE 881 Data Mining, Fall 2026, Final Project Report\par}
+  \vspace{1em}
+  {\large Lowell Monis, Joseph Hughes, Tasmia Rahman\par}
+  {Michigan State University\par}
+\end{center}
+\vspace{2em}
+\noindent\textbf{Project type.} Empirical Study.
+
+\medskip
+\noindent\textbf{Difficulty level.} \todo{level as defined by the course, with a one- or two-sentence justification}
+
+\medskip
+\noindent\textbf{Contributions of each team member.}
+\begin{itemize}
+  \item \textbf{Lowell Monis.} \todo{concrete pieces of work}
+  \item \textbf{Joseph Hughes.} \todo{concrete pieces of work}
+  \item \textbf{Tasmia Rahman.} \todo{concrete pieces of work}
+\end{itemize}
+
+\medskip
+\noindent\textbf{Code and sample data.} \url{https://github.com/lowell-monis/ChorusRank}
+\clearpage
+\twocolumn
+\setcounter{page}{1}
+
+\title{ChorusRank: Detecting Coordinated Inauthentic Accounts on Bluesky}
+
+\author{Lowell Monis}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}}
+
+\author{Joseph Hughes}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}}
+
+\author{Tasmia Rahman}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}}
+
+\renewcommand{\shortauthors}{Monis, Hughes and Rahman}
+
+\begin{abstract}
+%% The goal of the project. Why it is useful, important and challenging.
+%% What was done to reach the goal. A summary of the results.
+\todo{Abstract}
+\end{abstract}
+
+\keywords{coordinated inauthentic behaviour, Bluesky, cryptocurrency scams,
+near-duplicate detection, MinHash, co-activity graph, community detection,
+label propagation, gold standard annotation}
+
+\maketitle
+
+\section{Introduction}
+%% Background on the problem and the domain, and how data mining helps.
+%% Motivation and goals. The challenges of mining this data.
+\todo{Background, motivation, goals and challenges}
+
+%% The method in brief, and the findings in brief.
+\todo{Method and findings in brief}
+
+%% The technical contributions, one bullet each, each backed by a result.
+The main contributions of this project are as follows.
+\begin{itemize}
+  \item \todo{Contribution}
+\end{itemize}
+
+%% A road map of the remaining sections.
+\todo{Road map}
+
+\section{Related Work}
+%% A taxonomy of previous work, shown as a figure, with the pros and cons of each family.
+%% Pioneer algorithms for each task used, and the state of the art.
+\todo{Taxonomy figure and survey}
+
+\section{Problem Statement}
+%% The domain, the data collected and the kind of analysis.
+%% A formal definition of each data mining task, with notation.
+%% A short overview of the techniques this project extends.
+\todo{Problem statement and formal definitions}
+
+\section{Methodology}
+%% Every technique investigated in the study, since this is an empirical study.
+\todo{Methodology}
+
+\section{Experimental Evaluation}
+
+\subsection{Experimental Setup}
+%% The data before and after preprocessing, with instances and attributes.
+%% The evaluation measures. The computing platform. The software.
+\todo{Data characteristics, measures, platform and software}
+
+\subsection{Experimental Results}
+%% The experiments conducted and the results obtained.
+\todo{Results}
+
+\subsection{Discussion}
+%% The significance of the results and any unexpected insights.
+\todo{Discussion}
+
+\section{Conclusions}
+%% The overall contributions and suggestions for future work.
+\todo{Conclusions and future work}
+
+%% At least five references, in the ACM reference format.
+\nocite{*}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
