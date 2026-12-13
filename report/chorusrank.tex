@@ -30,7 +30,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title{\texttt{ChorusRank}: Coordinated Inauthentic Network Detection with Similarity Search and Graph Mining in Decentralized Social Platforms}
+\title[\texttt{ChorusRank}: Coordinated Inauthentic Network Detection]{\texttt{ChorusRank}: Coordinated Inauthentic Network Detection with Similarity Search and Graph Mining in Decentralized Social Platforms}
 
 %%
 %% The "author" command and its associated commands are used to define
@@ -229,6 +229,128 @@ work.
 \bibliography{references}
 
 %% Columns on the last page should be made as close as possible to equal length.
+
+%% Appendix. Instructions for the instructor to run the code.
+\appendix
+
+\section{Running the Code}
+\label{app:running}
+
+The code is at \url{https://github.com/lowell-monis/ChorusRank}. It can be
+run in two ways: on the small sample of the data stored in the repository,
+or on the full data, which is sent separately as a zip file because it
+holds real account names and post text. Both already contain the
+hand-labelled gold set, so no labelling settings are needed. Every command
+below is the same on Mac and Windows unless two versions are given.
+
+\subsection{Setup}
+Install uv, the Python package manager the project uses.
+\begin{itemize}
+\item Mac:
+\begin{verbatim}
+curl -LsSf https://astral.sh/uv/install.sh | sh
+\end{verbatim}
+\item Windows (PowerShell):
+\begin{verbatim}
+powershell -ExecutionPolicy ByPass -c
+  "irm https://astral.sh/uv/install.ps1 | iex"
+\end{verbatim}
+\end{itemize}
+Then download the code and install its packages:
+\begin{verbatim}
+git clone https://github.com/lowell-monis/ChorusRank
+cd ChorusRank
+uv sync
+\end{verbatim}
+
+\subsection{The Sample Data}
+The folder \texttt{sample\_data} holds 3,361 of the 32,187 accounts. They
+were chosen so that copied posts, co-activity links and removals survive:
+every group of linked accounts that contains a removed account, the 15
+largest groups, and 2,000 other accounts drawn at random with seed 881.
+The sample is made from the full data by
+\texttt{src/chorusrank/sample.py}, which changes it as follows.
+\begin{itemize}
+\item Every account identifier and handle is replaced by a salted hash.
+  The salt is random and not stored, so the hashes cannot be reversed.
+\item Every word of every post is replaced by a made-up word of the same
+  length and capitalisation. The same word always becomes the same
+  made-up word, so copied posts remain copies, but no post can be read or
+  searched for.
+\item Domains and hashtags used by at least 20 accounts are kept. The rest
+  of every link and every other hashtag is hashed.
+\item Bios, display names and websites are not copied.
+\item Counts, times, status checks and the gold labels are kept, so every
+  step can run.
+\end{itemize}
+After writing the sample, the code searches it for any original account
+identifier, handle, or post word of seven letters or more.
+
+To run every step on the sample, open the guided notebook and run all of
+its cells:
+\begin{verbatim}
+uv run jupyter lab notebooks/reproduce.ipynb
+\end{verbatim}
+The notebook reads and writes only inside \texttt{sample\_data}. It shows a
+short check after each step. Results on the sample differ from those in
+this report, because the sample is small and its text is scrambled.
+
+To run the whole pipeline on the sample in one command instead:
+\begin{itemize}
+\item Mac:
+\begin{verbatim}
+CHORUSRANK_DATA=sample_data uv run python -m chorusrank.reproduce
+\end{verbatim}
+\item Windows (PowerShell):
+\begin{verbatim}
+$env:CHORUSRANK_DATA="sample_data"
+uv run python -m chorusrank.reproduce
+\end{verbatim}
+\end{itemize}
+
+\subsection{The Full Data}
+The zip file holds the Bluesky snapshot of 6 December 2026, the recovered
+repost times, the gold set, and the later export of account status checks.
+From the \texttt{ChorusRank} folder, unpack it into \texttt{data}:
+\begin{verbatim}
+uv run python -m chorusrank.archive unpack
+  --file path/to/the/zip
+\end{verbatim}
+The command checks the file's checksum before writing anything. Then rerun
+every step. This takes about two hours.
+\begin{itemize}
+\item Mac:
+\begin{verbatim}
+uv run python -m chorusrank.reproduce
+\end{verbatim}
+\item Windows (PowerShell). The first line clears the sample setting if
+  it was set in the same window:
+\begin{verbatim}
+Remove-Item Env:CHORUSRANK_DATA -ErrorAction Ignore
+uv run python -m chorusrank.reproduce
+\end{verbatim}
+\end{itemize}
+To run one step, add \texttt{--only} and the step's name;
+\texttt{--list} prints the steps.
+
+\subsection{The Data Files}
+Inside \texttt{data} (and with the same layout inside
+\texttt{sample\_data}):
+\begin{itemize}
+\item \texttt{snapshot}: the frozen posts, profiles and daily status
+  checks.
+\item \texttt{followup}: a later status export, used only to test the
+  scores on accounts removed after the snapshot.
+\item \texttt{export}: CSV copies of the main tables with a data
+  dictionary.
+\item \texttt{processed}: the output of each step in its own folder:
+  cleaning, repost times, near-duplicates, the co-activity graph, the
+  timing test, the daily graph, features, models, published detectors,
+  unsupervised groups, feature clustering, scores without hand labels, the
+  gold set, and the extended labels with the final models.
+\end{itemize}
+The code was tested on Windows 11 with Python 3.10 (Intel Core i7-12800HX,
+16 GB of memory).
 
 \end{document}
 \endinput
