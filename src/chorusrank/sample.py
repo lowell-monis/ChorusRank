@@ -308,6 +308,7 @@ RESULT_FILES = {
     "graph": ("graph", "w300_all_nd-link-target", "report.json"),
     "significance": ("significance", "w300_all_nd-link-target", "report.json"),
     "features": ("features", None, "report.json"),
+    "after_label": ("features", None, "after_label.json"),
     "models": ("models", "y_strict", "report.json"),
     "models_y_sustained": ("models", "y_sustained", "report.json"),
     "models_y_coord": ("models", "y_coord", "report.json"),

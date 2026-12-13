@@ -58,6 +58,7 @@ the previous step's output from `data/processed/<step>/<snapshot>/` and writes i
 | co-activity graph and communities | `uv run python scripts/run_graph.py` | edges at 60 s, 5 min, 1 h, 24 h, and Louvain communities |
 | timing test | `uv run python scripts/run_significance.py` | p- and q-values per cluster, the 20 minute rule baseline |
 | account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
+| after-label count | `uv run python scripts/run_after_label.py` | how many posts, links, tags and interactions made after an account's first label still reach the similarity and graph features |
 | models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
 | propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph, with links weighted by the co-activity weight or by a pair model that judges whether two linked accounts belong together |
 | findings | `uv run python scripts/run_insights.py` | removal rate by coordination evidence, results by records per account, plain against grouped splits |

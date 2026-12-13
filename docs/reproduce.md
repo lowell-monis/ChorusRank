@@ -50,7 +50,7 @@ One command reruns everything in order:
 uv run python -m chorusrank.reproduce
 ```
 
-The tool runs nineteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
+The tool runs twenty steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
 
 ```
 uv run python -m chorusrank.reproduce --list
@@ -67,6 +67,7 @@ The whole run takes a little over an hour on a recent laptop. Most of that time 
 | graph | Builds the co-activity graph at four time windows and finds Louvain communities |
 | significance | Tests whether each near-duplicate cluster posted closer in time than chance |
 | features | Builds 73 features per account in five groups |
+| after_label | Counts the records made after an account's first label that still reach the similarity and graph features, which the content and timing features already drop |
 | models | Trains, tunes and tests the classifiers, detectors and rules on the main label |
 | propagation | Spreads classifier scores over the co-activity graph |
 | comparisons | Runs three published detectors (CooRnet, the Rodríguez Farrés rule, SybilHunter) on the same data |

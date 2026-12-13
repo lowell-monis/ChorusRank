@@ -39,6 +39,8 @@ STEPS = [
      [["scripts/run_significance.py"]]),
     ("features", "Build the account features in five groups.",
      [["scripts/run_features.py"]]),
+    ("after_label", "Count the records made after an account's first label that still reach the similarity and graph features.",
+     [["scripts/run_after_label.py"]]),
     ("models", "Train and test the classifiers, detectors and rules on the main label.",
      [["scripts/run_models.py"]]),
     ("propagation", "Spread classifier scores over the co-activity graph.",
