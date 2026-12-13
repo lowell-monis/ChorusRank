@@ -73,3 +73,6 @@ data/export/
 sample_data/processed/*
 !sample_data/processed/pp/
 !sample_data/processed/pp/**/*.parquet
+
+# planning and reproduction notes, kept locally until needed
+archive/docs/
