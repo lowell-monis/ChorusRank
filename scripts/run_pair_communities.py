@@ -3,7 +3,7 @@ Communities rebuilt with the pair model, the plan's supervised similarity step.
 
 The co-activity graph links accounts that posted the same thing within 5 minutes, which also links people
 who share the same news story at the same moment. The pair model trained on hand-labelled clusters
-(run_gold.py pairs) gives each link a probability that the two accounts really act together. Louvain is run
+(run_gold.py pairs) gives each link a probability that the two accounts act together. Louvain is run
 three ways: on the original co-activity weights, on those weights multiplied by the pair probability, and on
 only the links with a pair probability of at least 0.5.
 

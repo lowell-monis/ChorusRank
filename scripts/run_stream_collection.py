@@ -17,7 +17,7 @@ async def async_main() -> None:
     parser = argparse.ArgumentParser(description="Stream live events from Bluesky Jetstream with real-time keyword filtering")
     parser.add_argument("--filter-keywords", action="store_true", help="Filter live stream for campaign keywords (default: enabled)")
     parser.add_argument("--keywords", type=str, nargs="+", default=None, help="Custom list of keywords to filter on")
-    parser.add_argument("--modulo", type=int, default=1, help="DID hash sample modulo (1 = 100% of matches, 10 = 10% sampling for prototypes)")
+    parser.add_argument("--modulo", type=int, default=1, help="DID hash sample modulo (1 = 100% of matches, 10 = 10% sampling)")
     parser.add_argument("--limit", type=int, default=None, help="Stop after N matching events (None to run continuously)")
     parser.add_argument("--config", type=str, default="config/config.yaml", help="Path to config file")
     args = parser.parse_args()

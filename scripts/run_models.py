@@ -2,14 +2,13 @@
 Train and test the account models and write every result to data/processed/models/<snapshot>/<label>.
 With --unknown drop, accounts whose label is unknown are left out and results go to <label>_known_only.
 
-1. One grouped test split is set aside. Settings are chosen inside the training accounts only.
-2. The four classifiers are compared on all features and on profile features alone, the usual baseline.
-   RIPPER's learned rules are written out in plain words, since they double as explanations.
-3. Feature groups are added one at a time to the best classifier, and each group is also tried alone.
-4. Anomaly detectors and the two rules are scored on the same test accounts.
-5. The best classifier is trained on two time slices or topic families and tested on the third. Campaign
-   groups with members in the tested slice are left out of training.
-6. Every account gets an out-of-fold score, used for error analysis and the prototype.
+One grouped test split is set aside, and settings are chosen inside the training accounts only. The four
+classifiers are compared on all features and on profile features alone, and RIPPER's learned rules are written
+out in plain words. Feature groups are added one at a time to the best classifier, and each group is also tried
+alone. Anomaly detectors and the two rules are scored on the same test accounts. The best classifier is trained
+on two time slices or topic families and tested on the third, with campaign groups that have members in the
+tested slice left out of training. Every account gets an out-of-fold score, used for error analysis and the gold
+set.
 """
 
 import argparse
@@ -130,7 +129,7 @@ def main():
     pd.DataFrame({"did": table.index, "y": y, "score": oof, "group": groups,
                   "in_test": np.isin(np.arange(len(y)), test)}).to_parquet(out / "scores.parquet", index=False)
     imp.to_parquet(out / "importance.parquet", index=False)
-    # a score for every account, for the gold set and the prototype: out-of-fold for labelled accounts, and
+    # a score for every account, for the gold set, out of fold for labelled accounts, and
     # for accounts left out with --unknown drop, the selected model refitted on all labelled accounts, which
     # never saw them
     rest = full.index.difference(table.index)

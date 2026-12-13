@@ -2,7 +2,7 @@
 Count the records made after each account's first label evidence that reach the similarity and graph features.
 
 The content and timing features already drop them. This step measures how many the near-duplicate search and the
-co-activity graph still use, so the report can state the size of that limitation from the run itself. Output is
+co-activity graph still use. Output is
 data/processed/features/<snapshot>/after_label.json.
 """
 

@@ -1,5 +1,6 @@
 """
-The co-activity graph cut into time slices, with its communities followed through time.
+The co-activity graph cut into time slices, with its communities followed through time by the method of
+Greene, Doyle and Cunningham (2010).
 
 Steps:
     build      slice graphs, Louvain communities and tracked dynamic communities for the main setting (one slice per

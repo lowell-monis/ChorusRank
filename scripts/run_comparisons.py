@@ -1,12 +1,11 @@
 """
 Run three published coordination detectors on the snapshot and compare them with ChorusRank.
 
-1. CooRnet (Giglietto et al. 2020) on shared links, as the package does, and on shared links and near-duplicate
-   texts together, as its general version CooRTweet allows.
-2. The Rodriguez Farres et al. (2025) rule and mixture model, on reposts exactly as in the paper, and on links and
-   near-duplicate texts, since the search-based collection holds few reposts.
-3. SybilHunter (Mao et al. 2022) in full, trained on the training accounts of the same locked split as the
-   classifiers and scored on the test accounts.
+CooRnet (Giglietto et al. 2020) runs on shared links, as the package does, and on shared links and
+near-duplicate texts together, as its general version CooRTweet allows. The Rodriguez Farres et al. (2025) rule
+and mixture model run on reposts as in the paper, and on links and near-duplicate texts, since the search-based
+collection holds few reposts. SybilHunter (Mao et al. 2022) is trained on the training accounts of the same
+locked split as the classifiers and scored on the test accounts.
 
 Each detector's flagged accounts are compared with Bluesky's removals and with the co-activity communities. The
 results go to data/processed/comparisons/<snapshot>/report.json and accounts.parquet.

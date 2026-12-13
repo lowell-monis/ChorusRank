@@ -3,7 +3,7 @@ Error analysis and calibration of the selected classifier on the locked test set
 
 The 10 highest scored test accounts Bluesky did not remove are the false positives to read, and the 10
 lowest scored removed test accounts are the false negatives. Each case is written with its handle, score,
-a few telling features, and its first posts, so reasons can be coded by hand. The file holds real handles, so
+a few features, and its first posts, so reasons can be coded by hand. The file holds real handles, so
 it stays in data/processed, out of git.
 
 Calibration asks whether a score of 0.3 means about 30 percent of such accounts are removed. Test accounts

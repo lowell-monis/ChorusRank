@@ -9,7 +9,7 @@ change anything. The last two include the training accounts used to choose alpha
 Results go to data/processed/models/<snapshot>/<label>/propagation.json.
 
 V0 is the classifier alone. V3 propagates over strong links with every edge counting 1. V4 uses edge weights
-over all links. V5 uses edge weights over strong links. V6, the full design, uses the pair model's probability
+over all links. V5 uses edge weights over strong links. V6 uses the pair model's probability
 that both accounts share a label as the weight over strong links. The pair model is trained only on links
 between training accounts, with out-of-fold scores for those links, and is written to pair_scores.parquet.
 V7 uses the pair model trained on hand-labelled clusters (run_gold.py pairs) when gold_pair_scores.parquet
@@ -17,7 +17,7 @@ exists. Its labels are coordination judgments, not removals, so it never sees th
 
 Two baselines from the plan. V1 uses the graph alone: training accounts Bluesky removed start at 1, every
 other account at 0, and risk spreads with restart, so a test account scores only through its links. It is
-measured on test accounts only, since training accounts would see their own label. V2 is SybilHunter as
+measured on test accounts only, since training accounts would see their own label. V2 is SybilHunter (Mao et al. 2022) as
 published: start from the classifier score and replace each risk with its neighbours' average for log n
 steps, with no restart.
 """

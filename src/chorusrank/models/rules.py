@@ -4,7 +4,7 @@ RIPPER, a rule learner from the rule-based classifier lecture (Cohen 1995).
 RIPPER learns an ordered list of if-then rules for the positive class. Each rule is grown one condition at
 a time to gain the most information in the FOIL sense, then pruned on a held-out part of the training data,
 and rules are added until the description length of the rule set stops improving. An account is flagged
-when any rule fires. The rules can be read directly, which is why the prototype uses them as explanations.
+when any rule fires. The rules can be read directly, so they explain why an account was flagged.
 
 The wittgenstein package does the learning. Numeric features are cut into bins before learning, so every
 condition is a range of one feature. It has no class weights, so negatives are undersampled inside each

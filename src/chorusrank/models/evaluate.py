@@ -126,8 +126,8 @@ def test_scores(y: np.ndarray, score: np.ndarray, groups: np.ndarray) -> dict:
 
 def out_of_fold(name: str, params: dict, X: pd.DataFrame, y: np.ndarray, groups: np.ndarray, k: int = 5) -> np.ndarray:
     """
-    A score for every account from a model that never saw it or its group. Used for error analysis and as
-    the prototype's account score.
+    A score for every account from a model that never saw it or its group. Used for error analysis and the
+    gold set.
 
     :param name: str, classifier name
     :param params: dict, settings

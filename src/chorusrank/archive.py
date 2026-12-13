@@ -262,73 +262,29 @@ def export_csv(snap: str) -> Path:
     return out
 
 
-SHARE_README = """# ChorusRank data archive for the instructor
+SHARE_README = """# ChorusRank data archive
 
-## What this is
+`{archive}` holds the data behind the ChorusRank results: the Bluesky snapshot of 6 December 2026, the recovered
+repost times, the gold set files of batches {batches}, and the account status export of {followup}. It holds real
+handles and post text, so it is shared privately and not in the repository.
 
-`{archive}` holds the frozen data behind the results of the ChorusRank project (CSE 881, Fall 2026):
+SHA-256 checksum: `{sha256}` ({megabytes:.1f} MB). The same value is in `config/data_checksums.json`.
 
-- the snapshot of 6 December 2026: every collected post, profile and daily account status, as Parquet files with a
-  manifest of row counts
-- the recovered repost times
-- the gold set files of the batches the results use ({batches}): the annotators' label sheets, the answer keys and
-  the adjudication files
-- the account status export of {followup} used by the test against later removals
+Repository: {repo}
 
-It is shared privately, not in the public repository, because the posts and profiles carry real Bluesky handles and
-post text, and the gold set files carry the annotators' judgements of real accounts.
-
-## Size and checksum
-
-- {count} files, {megabytes:.1f} MB as a zip
-- SHA-256 checksum `{sha256}`
-
-The same checksum, and the checksum of every file inside, is recorded in `config/data_checksums.json` in the
-repository. The unpack command below checks both before using anything.
-
-## Repository
-
-{repo}
-
-## Running the guided notebook without this archive
-
-`notebooks/reproduce.ipynb` runs every step of the pipeline on a pseudonymised sample that is committed in the
-repository (`sample_data/`), so it needs neither this archive nor a database:
-
-```
-uv sync
-uv run jupyter lab notebooks/reproduce.ipynb
-```
-
-Run all cells from the top. It takes about twenty minutes. The detailed results of the full run are in
-`notebooks/report_analysis.ipynb`, already executed, and its results tables read the summaries in `results/`.
-
-## Unpacking the archive and rerunning everything
-
-From the repository folder, with the zip saved anywhere:
+From the repository folder:
 
 ```
 uv sync
 uv run python -m chorusrank.archive unpack --file path/to/{archive}
-uv run python -m chorusrank.archive verify
 CHORUSRANK_GOLD_BATCHES={batches} uv run python -m chorusrank.reproduce
 ```
 
-The first command checks the checksum and writes the files into `data/`. The last one reruns every step on the full
-data, which takes {duration} on a laptop. `uv run python -m chorusrank.reproduce --list` shows the steps, and
-`--only <step>` runs one of them.
+The unpack command checks the checksum before writing the files into `data/`. The last command reruns every step,
+which takes {duration}.
 
-## Which results need the gold files
-
-The gold set steps need the gold files in this archive: annotator agreement, the weighted share of coordinated
-accounts and clusters, every measurement of a score against the human labels, the pair model on co-activity links,
-the extension of the gold labels and the final models, the scores without hand labels as judged against gold, and
-the gold comparisons of the field-standard groups, the dynamic graph and the feature clusters. Every other step needs
-only the snapshot.
-
-## Contact
-
-The team members named on the cover page of the report.
+Open `notebooks/report_analysis.ipynb` for the results. `notebooks/reproduce.ipynb` runs every step on the
+pseudonymised sample in the repository and does not need this archive.
 """
 
 
@@ -354,7 +310,7 @@ def share(snap: str, dest: Path, repo: str, duration: str) -> Path:
     readme = dest / "README_for_instructor.md"
     readme.write_text(SHARE_README.format(
         archive=archive.name, batches=",".join(str(b) for b in sorted(used_batches())), followup=FOLLOWUP,
-        count=len(record["files"]), megabytes=record["bytes"] / 1e6, sha256=record["sha256"], repo=repo,
+        megabytes=record["bytes"] / 1e6, sha256=record["sha256"], repo=repo,
         duration=duration), encoding="utf-8")
     print(f"{archive.name} and {readme.name} written to {dest}")
     return readme

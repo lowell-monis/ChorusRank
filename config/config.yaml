@@ -47,7 +47,7 @@ collection:
     require_english: true
     require_text_heavy: true
 
-  # AT Protocol / Bluesky Jetstream WebSocket settings (for prototype phase)
+  # AT Protocol / Bluesky Jetstream WebSocket settings
   jetstream:
     uri: "wss://jetstream2.us-east.bsky.network/subscribe"
     wanted_collections:

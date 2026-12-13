@@ -7,7 +7,7 @@ how many groups, how big, how many accounts, and how many of those accounts Blue
 
     coornet_links            CooRnet on shared links
     coornet_texts_and_links  CooRnet on shared links and near-duplicate texts
-    farres_triads            the Rodriguez Farres rule, triads of three accounts sharing four items within 20 minutes,
+    farres_triads            the Rodriguez Farres et al. (2025) rule, triads of three accounts sharing four items within 20 minutes,
                              which overlap, so their accounts are counted once
     timing_clusters          near-duplicate clusters that passed the timing test
     timing_communities       co-activity communities that passed the timing test

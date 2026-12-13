@@ -1,14 +1,13 @@
 """
-Findings for the presentation, from the outputs of the earlier steps.
+Findings from the outputs of the earlier steps.
 
-1. Overlap. How often Bluesky removed accounts that show each kind of coordination, against the base rate.
-2. Records. How well the selected model ranks test accounts with 1, 2, 3 to 5, and 6 or more records.
-3. Leakage. The same model scored with plain 5-fold splits and with splits that keep campaign groups
-   together. The gap is how much a plain split overstates the result.
-4. Takedowns. How many strictly removed accounts are active again.
-5. Label noise. The selected model's test result with reversed takedowns counted as removed, as in the main
-   run, and with them left out of the test set. A takedown Bluesky reversed may have been a mistake, so a
-   large change shows how much noisy labels hold the score down.
+Overlap is how often Bluesky removed accounts that show each kind of coordination, against the base rate.
+Records is how well the selected model ranks test accounts with 1, 2, 3 to 5, and 6 or more records. Leakage is
+the same model scored with plain 5-fold splits and with splits that keep campaign groups together, and the gap
+is how much a plain split overstates the result. Takedowns is how many strictly removed accounts are active
+again. Label noise is the selected model's test result with reversed takedowns counted as removed, as in the
+main run, and with them left out of the test set. A takedown Bluesky reversed may have been a mistake, so a
+large change shows how much noisy labels hold the score down.
 
 Results go to data/processed/models/<snapshot>/<label>/insights.json.
 """
