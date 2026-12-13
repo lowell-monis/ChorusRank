@@ -18,6 +18,7 @@ from chorusrank.graph.significance import (
     StratumShuffler, community_rows, nd_rows, permutation_test, post_strata, synchrony_baseline, select_testable,
 )
 from chorusrank.topics import family
+from chorusrank.features import excluded_accounts
 from chorusrank.paths import snapshot_name, stage_dir
 
 
@@ -76,6 +77,8 @@ def label_overlap(dids: pd.Index, labels: pd.Series) -> dict:
     :param labels: Series, y_strict indexed by did
     :returns: dict, accounts, labelled positives, positive share
     """
+    # accounts outside the modelling universe, which labels does not hold, are not counted
+    dids = dids[dids.isin(labels.index)]
     pos = int(labels.reindex(dids).eq(1).sum())
     return {"accounts": len(dids), "y_strict_positive": pos, "positive_share": pos / len(dids) if len(dids) else None}
 
@@ -95,6 +98,7 @@ def main():
     communities = pd.read_parquet(graph_dir / "communities.parquet")
     items = item_tables(sim_posts, posts, pd.read_parquet(pp / "post_entities.parquet"), pd.read_parquet(pp / "interactions.parquet"))
     labels = pd.read_parquet(pp / "labels.parquet", columns=["did", "y_strict"]).set_index("did")["y_strict"]
+    labels = labels.drop(excluded_accounts(snap), errors="ignore")
 
     report = {"snapshot": snap, "similarity": args.similarity, "graph": args.graph, "perms": args.perms,
               "max_pairs": args.max_pairs, "alpha": args.alpha, "strata": int(shuffler.strata.max()) + 1}

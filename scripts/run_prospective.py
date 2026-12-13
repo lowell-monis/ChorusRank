@@ -19,6 +19,7 @@ import pandas as pd
 
 from chorusrank.features.matrix import group_columns
 from chorusrank.models import Detector, summary
+from chorusrank.features import excluded_accounts
 from chorusrank.paths import snapshot_name, stage_dir
 from chorusrank.preprocess.labels import status_summary, status_timeline
 from chorusrank.snapshot import ROOT, SNAPSHOT_DIR, export, load
@@ -65,7 +66,8 @@ def main():
     run = stage_dir("models", snap, args.label)
     labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")["y_strict"]
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
-    pool = labels.index[labels.ne(1)]
+    # accounts labelled before any of their posts are left out here as in every track
+    pool = labels.index[labels.ne(1) & ~labels.index.isin(excluded_accounts(snap))]
     y = new.reindex(pool).fillna(False).astype(int)
 
     path = run / "all_scores.parquet" if (run / "all_scores.parquet").exists() else run / "scores.parquet"

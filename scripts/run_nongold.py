@@ -120,7 +120,7 @@ def evaluate(snap: str) -> None:
     key = run_gold.load_key(out, settled)
     acc = key[key["kind"] == "account"].join(run_gold.settled_labels(out, settled, "accounts").rename("final"),
                                               how="inner")
-    acc = acc[acc["final"] != "UNCERTAIN"]
+    acc = run_gold.drop_excluded(acc[acc["final"] != "UNCERTAIN"], snap)
     gold = acc["final"] == "INAUTHENTIC_COORDINATED"
     p = acc["inclusion_probability"]
     did = acc["id"]

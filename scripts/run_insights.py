@@ -20,7 +20,7 @@ import pandas as pd
 from sklearn.metrics import average_precision_score
 from sklearn.model_selection import StratifiedKFold
 
-from chorusrank.features import group_columns
+from chorusrank.features import excluded_accounts, group_columns
 from chorusrank.models import grouped_folds, make_classifier, positive_score, target
 from chorusrank.paths import snapshot_name, stage_dir
 
@@ -144,6 +144,8 @@ def main():
     report = json.loads((run / "report.json").read_text())
     best = report["best_classifier"]
     accounts = pd.read_parquet(stage_dir("clean", snap) / "accounts.parquet").set_index("did")
+    # accounts labelled before any of their posts are left out here as in every track
+    accounts = accounts.drop(excluded_accounts(snap), errors="ignore")
     removed = accounts[args.label].eq(1)
 
     table = target(pd.read_parquet(stage_dir("features", snap) / "features.parquet"), args.label)

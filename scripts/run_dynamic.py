@@ -180,6 +180,8 @@ def compare(snap: str, version: str = "main") -> None:
     :param version: str, main or one of the text-only checks
     """
     full = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+    # accounts labelled before any of their posts are left out here as in every track
+    full = full[~full["no_activity_before_label"].fillna(False).astype(bool)]
     dyn = pd.read_parquet(version_dir(snap, version) / "features.parquet")
     full = full.join(dyn).fillna({c: 0 for c in dyn.columns})
     table = target(full, "y_strict")
@@ -234,7 +236,7 @@ def gold(snap: str, version: str = "main") -> None:
     key = run_gold.load_key(out, settled)
     acc = key[key["kind"] == "account"].join(run_gold.settled_labels(out, settled, "accounts").rename("final"),
                                               how="inner")
-    acc = acc[acc["final"] != "UNCERTAIN"]
+    acc = run_gold.drop_excluded(acc[acc["final"] != "UNCERTAIN"], snap)
     is_gold = acc["final"] == "INAUTHENTIC_COORDINATED"
     life = lifetime_of_accounts(snap, version).reindex(acc["id"]).fillna(0).set_axis(acc.index)
     p = acc["inclusion_probability"]

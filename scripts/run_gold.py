@@ -61,6 +61,7 @@ from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_clust
                               propagate_scores, usable_variants, with_edge_evidence)
 from chorusrank.models import make_classifier, positive_score, summary
 from chorusrank.models import Detector
+from chorusrank.features import excluded_accounts
 from chorusrank.paths import snapshot_name, stage_dir
 
 ANNOTATORS = ("annotator_1", "annotator_2")
@@ -227,6 +228,19 @@ def settled_batches(out) -> list:
     return done
 
 
+def drop_excluded(acc: pd.DataFrame, snap: str) -> pd.DataFrame:
+    """
+    Gold accounts without those labelled before any of their posts, which every track leaves out. The others keep
+    their inclusion probabilities, so the weighted results describe the population without those accounts.
+
+    :param acc: DataFrame, gold account rows, indexed by item or by account id
+    :param snap: str, snapshot date
+    :returns: DataFrame, the rows kept
+    """
+    ids = acc.index if acc.index.name == "id" else acc["id"]
+    return acc[~pd.Index(ids).isin(excluded_accounts(snap))]
+
+
 def load_key(out, batches: list) -> pd.DataFrame:
     """
     Keys of the given batches in one table. Each item's inclusion probability is recomputed over these batches
@@ -296,6 +310,7 @@ def score(snap: str) -> None:
     report["settled_batches"] = settled
     if settled:
         key = load_key(out, settled)
+        key = key[~(key["kind"].eq("account") & key["id"].isin(excluded_accounts(snap)))]
         key["y_strict"] = key["id"].map(labels).where(key["kind"] == "account")
         for sheet, positive in (("clusters", "COORDINATED"), ("accounts", "INAUTHENTIC_COORDINATED")):
             final = key.join(settled_labels(out, settled, sheet).rename("final"), how="inner")
@@ -346,7 +361,7 @@ def evaluate(snap: str, label: str) -> None:
             coordinated, cl["stratum"].str.extract(r"^(\S+) accounts")[0], cl["inclusion_probability"])
 
     acc = key[key["kind"] == "account"].join(settled_labels(out, settled, "accounts").rename("final"), how="inner")
-    acc = acc[acc["final"] != "UNCERTAIN"]
+    acc = drop_excluded(acc[acc["final"] != "UNCERTAIN"], snap)
     if len(acc):
         gold = acc["final"] == "INAUTHENTIC_COORDINATED"
         p = acc["inclusion_probability"]
@@ -446,7 +461,7 @@ def links(snap: str, label: str) -> None:
         raise SystemExit("run score first and settle the blank labels in the adjudication file")
     key = load_key(out, settled)
     acc = key[key["kind"] == "account"].join(settled_labels(out, settled, "accounts").rename("final"), how="inner")
-    acc = acc[acc["final"] != "UNCERTAIN"]
+    acc = drop_excluded(acc[acc["final"] != "UNCERTAIN"], snap)
     accounts = pd.Series((acc["final"] == "INAUTHENTIC_COORDINATED").astype(int).to_numpy(), index=acc["id"])
     final = settled_labels(out, settled, "clusters")
     final = final[final != "UNCERTAIN"]

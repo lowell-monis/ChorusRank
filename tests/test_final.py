@@ -65,3 +65,19 @@ def test_accounts_left_out_are_scored_by_a_model_that_never_saw_them():
     keep[:10] = False
     s = scores_for_all("logistic", {"C": 1.0}, X, y, np.arange(300) // 3, keep)
     assert len(s) == 300 and np.isfinite(s).all()
+
+
+def test_gold_accounts_labelled_before_any_post_are_dropped_with_their_weights_kept(monkeypatch):
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import run_gold
+
+    monkeypatch.setattr(run_gold, "excluded_accounts", lambda snap: pd.Index(["b"]))
+    acc = pd.DataFrame({"id": ["a", "b", "c"], "inclusion_probability": [0.5, 0.2, 0.1]},
+                       index=pd.Index(["A1", "A2", "A3"], name="item"))
+    kept = run_gold.drop_excluded(acc, "2026-12-06")
+    assert list(kept["id"]) == ["a", "c"] and list(kept["inclusion_probability"]) == [0.5, 0.1]
+    by_id = run_gold.drop_excluded(acc.set_index("id"), "2026-12-06")
+    assert list(by_id.index) == ["a", "c"]

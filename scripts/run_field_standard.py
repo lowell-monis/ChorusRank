@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import run_gold  # noqa: E402
 
 from chorusrank.gold import share_by, weighted_flag  # noqa: E402
+from chorusrank.features import excluded_accounts  # noqa: E402
 from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
 
@@ -105,9 +106,11 @@ def main():
     if args.batches:
         run_gold.ONLY_BATCHES = {int(b) for b in args.batches.split(",")}
     labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")
-    removed = labels["y_strict"].eq(1).astype(int)
+    # accounts labelled before any of their posts are left out here as in every track
+    excluded = excluded_accounts(snap)
+    removed = labels["y_strict"].eq(1).astype(int).drop(excluded, errors="ignore")
     base_rate = float(removed.mean())
-    found = groups(snap, args.alpha)
+    found = {name: g[~g["did"].isin(excluded)] for name, g in groups(snap, args.alpha).items()}
     report = {"snapshot": snap, "alpha": args.alpha, "base_rate": base_rate,
               "routes": {name: describe(g, removed, base_rate) for name, g in found.items()}}
 
@@ -120,7 +123,7 @@ def main():
         key = run_gold.load_key(out_gold, settled)
         acc = key[key["kind"] == "account"].join(run_gold.settled_labels(out_gold, settled, "accounts").rename("final"),
                                                   how="inner")
-        acc = acc[acc["final"] != "UNCERTAIN"]
+        acc = run_gold.drop_excluded(acc[acc["final"] != "UNCERTAIN"], snap)
         gold = acc["final"] == "INAUTHENTIC_COORDINATED"
         report["gold_batches"] = settled
         report["gold_accounts"] = {name: weighted_flag(gold, acc["id"].isin(set(g["did"])), acc["inclusion_probability"])

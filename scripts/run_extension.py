@@ -109,7 +109,7 @@ def gold_accounts(snap: str) -> tuple[pd.Series, pd.Series]:
     key = run_gold.load_key(out, settled)
     acc = key[key["kind"] == "account"].join(run_gold.settled_labels(out, settled, "accounts").rename("final"),
                                               how="inner")
-    acc = acc[acc["final"] != "UNCERTAIN"].set_index("id")
+    acc = run_gold.drop_excluded(acc[acc["final"] != "UNCERTAIN"].set_index("id"), snap)
     gold = (acc["final"] == "INAUTHENTIC_COORDINATED").astype(int)
     print(f"settled batches {settled}, {len(gold)} gold accounts, {int(gold.sum())} coordinated")
     return gold, acc["inclusion_probability"]

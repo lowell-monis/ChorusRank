@@ -23,7 +23,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 import run_gold  # noqa: E402
 
-from chorusrank.features import group_columns  # noqa: E402
+from chorusrank.features import excluded_accounts, group_columns  # noqa: E402
 from chorusrank.models.clustering import (against_gold, against_label, choose_agglomerative, choose_dbscan,  # noqa: E402
                                           choose_kmeans, prepare)
 from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
@@ -65,11 +65,13 @@ def build(snap: str) -> None:
     out = stage_dir("clustering", snap)
     out.mkdir(parents=True, exist_ok=True)
     clusters.rename_axis("did").to_parquet(out / "clusters.parquet")
+    # accounts labelled before any of their posts count as unknown here as in every track
+    known = features[LABELS].mask(features.index.isin(excluded_accounts(snap)))
     report = {"accounts": int(len(features)), "features": int(Z.shape[1]),
               "kmeans_choice": kmeans_table.to_dict(orient="index"),
               "dbscan_choice": dbscan_settings | {"noise_accounts": int((dbscan == -1).sum())},
               "agglomerative_choice": agglomerative_table.to_dict(orient="index"),
-              "against_removal": {m: {y: against_label(clusters[m].to_numpy(), features[y]) for y in LABELS}
+              "against_removal": {m: {y: against_label(clusters[m].to_numpy(), known[y]) for y in LABELS}
                                   for m in METHODS}}
     (out / "report.json").write_text(json.dumps(report, indent=2, default=float))
     for m in METHODS:
@@ -90,7 +92,7 @@ def gold(snap: str) -> None:
     key = run_gold.load_key(out, settled)
     acc = key[key["kind"] == "account"].join(run_gold.settled_labels(out, settled, "accounts").rename("final"),
                                               how="inner")
-    acc = acc[acc["final"] != "UNCERTAIN"].set_index("id")
+    acc = run_gold.drop_excluded(acc[acc["final"] != "UNCERTAIN"].set_index("id"), snap)
     clusters = pd.read_parquet(stage_dir("clustering", snap) / "clusters.parquet").reindex(acc.index)
     known = clusters.notna().all(axis=1)
     acc, clusters = acc[known], clusters[known]

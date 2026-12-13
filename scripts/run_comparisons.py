@@ -53,6 +53,8 @@ def removal(dids, labels: pd.Series) -> dict:
     :returns: dict, accounts, removed, removed share and times the overall rate
     """
     dids = pd.Index(pd.unique(pd.Series(list(dids), dtype=object)))
+    # accounts outside the modelling universe, which labels does not hold, are not counted
+    dids = dids[dids.isin(labels.index)]
     y = labels.reindex(dids).fillna(0)
     share = float(y.mean()) if len(y) else 0.0
     return {"accounts": int(len(dids)), "removed": int(y.sum()), "removed_share": share,

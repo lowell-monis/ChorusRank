@@ -74,3 +74,17 @@ def build(snap: str | None = None, similarity_run: str | None = None, graph_run:
     meta["no_activity_before_label"] = meta["label_first_ts"].notna() & ~meta.index.isin(early["did"])
     groups = campaign_groups(dids, edges, sim_posts)
     return X.join(meta).join(groups).join(account_context(posts, dids))
+
+
+def excluded_accounts(snap: str | None = None) -> pd.Index:
+    """
+    Accounts labelled before any of their posts. Their content and timing features are empty, which reveals the
+    label, so every track leaves them out of training, testing and every measurement against a label.
+
+    :param snap: str or None, snapshot date
+    :returns: Index, account ids
+    """
+    clean = stage_dir("clean", snap)
+    first = pd.read_parquet(clean / "labels.parquet", columns=["did", "label_first_ts"]).set_index("did")["label_first_ts"]
+    early = before_label(pd.read_parquet(clean / "posts.parquet", columns=["did", "ts"]), first)
+    return first.index[first.notna() & ~first.index.isin(early["did"])]
