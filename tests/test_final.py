@@ -44,3 +44,24 @@ def test_resampling_never_asks_for_more_than_exists():
     y = np.array([1] * 5 + [0] * 1000)
     assert fewer_negatives(y, 0.1) == {0: 50}
     assert more_positives(y, 0.1) == {1: 100}
+
+
+def test_accounts_labelled_before_any_post_are_never_modelled():
+    import pandas as pd
+    from chorusrank.models.evaluate import target
+    table = pd.DataFrame({"y_strict": [1, 0, 1, None], "no_activity_before_label": [False, False, True, False]})
+    assert list(target(table, "y_strict").index) == [0, 1, 3]
+    assert list(target(table, "y_strict", "drop").index) == [0, 1]
+
+
+def test_accounts_left_out_are_scored_by_a_model_that_never_saw_them():
+    import numpy as np
+    import pandas as pd
+    from chorusrank.models.evaluate import scores_for_all
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(300, 3)), columns=list("abc"))
+    y = (X["a"] > 0.8).astype(int).to_numpy()
+    keep = np.ones(300, bool)
+    keep[:10] = False
+    s = scores_for_all("logistic", {"C": 1.0}, X, y, np.arange(300) // 3, keep)
+    assert len(s) == 300 and np.isfinite(s).all()

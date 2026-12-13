@@ -70,5 +70,7 @@ def build(snap: str | None = None, similarity_run: str = SIMILARITY_RUN, graph_r
              similarity_features(sim_posts, accounts, significance), graph_features(edges, communities, interactions, dids)]
     X = log_counts(pd.concat([part.reindex(dids) for part in parts], axis=1), LOG_COLUMNS)
     meta = accounts.set_index("did")[LABELS + ["label_first_ts"]]
+    # an account labelled before any of its posts keeps no activity, and empty features would mark it as labelled
+    meta["no_activity_before_label"] = meta["label_first_ts"].notna() & ~meta.index.isin(early["did"])
     groups = campaign_groups(dids, edges, sim_posts)
     return X.join(meta).join(groups).join(account_context(posts, dids))

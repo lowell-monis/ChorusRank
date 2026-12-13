@@ -20,13 +20,17 @@ from .splits import grouped_folds
 def target(table: pd.DataFrame, label: str, unknown: str = "negative") -> pd.DataFrame:
     """
     Accounts and 0 or 1 targets for one label. Accounts with an unknown label are treated as negative, the
-    usual choice when only positives are confirmed, or dropped once confirmed negatives exist.
+    usual choice when only positives are confirmed, or dropped once confirmed negatives exist. Accounts labelled
+    before any of their posts are always left out, because the features use only activity before the label and
+    would be empty for them alone, which would tell the model they are labelled.
 
     :param table: DataFrame, feature table with the label column
     :param label: str, y_strict, y_sustained, y_coord, or y_broad
     :param unknown: str, negative or drop
     :returns: DataFrame, table rows kept with a y column
     """
+    if "no_activity_before_label" in table:
+        table = table[~table["no_activity_before_label"].fillna(False).astype(bool)]
     if unknown == "drop":
         table = table[table[label].notna()]
     return table.assign(y=table[label].eq(1).astype(int))
@@ -134,6 +138,29 @@ def out_of_fold(name: str, params: dict, X: pd.DataFrame, y: np.ndarray, groups:
     :returns: numpy array, score per account
     """
     return validation_scores(name, params, X, y, grouped_folds(y, groups, k))
+
+
+def scores_for_all(name: str, params: dict, X: pd.DataFrame, y: np.ndarray, groups: np.ndarray,
+                   keep: np.ndarray, k: int = 5) -> np.ndarray:
+    """
+    A score for every account, out of fold for the accounts used in modelling, and from a model refitted on all of
+    them for the accounts left out, so no account is scored by a model trained on its own label.
+
+    :param name: str, classifier name
+    :param params: dict, settings
+    :param X: DataFrame, features of all accounts
+    :param y: numpy array, targets
+    :param groups: numpy array, group ids
+    :param keep: numpy array of bool, accounts used in modelling
+    :param k: int, folds
+    :returns: numpy array, score per account
+    """
+    out = np.zeros(len(y))
+    out[keep] = out_of_fold(name, params, X[keep], y[keep], groups[keep], k)
+    if (~keep).any():
+        model = make_classifier(name, params).fit(X[keep], y[keep])
+        out[~keep] = positive_score(model, X[~keep])
+    return out
 
 
 def importance(fitted: Fitted, X: pd.DataFrame, y: np.ndarray, repeats: int = 5) -> pd.DataFrame:

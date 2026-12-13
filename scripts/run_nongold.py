@@ -47,7 +47,7 @@ def parse_args():
     return ap.parse_args()
 
 
-def end_model(X: pd.DataFrame, p: pd.Series, groups: np.ndarray) -> pd.Series:
+def end_model(X: pd.DataFrame, p: pd.Series, groups: np.ndarray, usable: np.ndarray) -> pd.Series:
     """
     A random forest trained on the label model's labels, each account weighted by how sure the label model is,
     scored out of fold so no account is scored by a model trained on its own label.
@@ -55,6 +55,7 @@ def end_model(X: pd.DataFrame, p: pd.Series, groups: np.ndarray) -> pd.Series:
     :param X: DataFrame, features
     :param p: Series, label model probability per account
     :param groups: numpy array, campaign groups
+    :param usable: numpy array of bool, accounts with activity before their label, the only ones trained on
     :returns: Series, end model score per account
     """
     y = (p.to_numpy() > 0.5).astype(int)
@@ -62,6 +63,7 @@ def end_model(X: pd.DataFrame, p: pd.Series, groups: np.ndarray) -> pd.Series:
     out = np.zeros(len(y))
     for fit_idx, held_idx in grouped_folds(y, groups):
         model = make_classifier("forest", {"min_samples_leaf": 10})
+        fit_idx = fit_idx[usable[fit_idx]]
         fit_weighted(model, X.iloc[fit_idx], y[fit_idx], w[fit_idx])
         out[held_idx] = positive_score(model, X.iloc[held_idx])
     return pd.Series(out, index=X.index)
@@ -76,7 +78,9 @@ def build(snap: str) -> None:
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
     labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")
     X = features[group_columns(features.columns, "pctsg")]
-    s = features["y_strict"].eq(1).astype(int).to_numpy()
+    # an account labelled before any of its posts is unlabelled here, since its features are empty
+    usable = ~features["no_activity_before_label"].fillna(False).astype(bool).to_numpy()
+    s = (features["y_strict"].eq(1).to_numpy() & usable).astype(int)
     groups = features["group"].astype(str).to_numpy()
     pu = elkan_noto(X, s, groups)
     print(f"positive-unlabelled correction done, c = {pu['c']:.3f}")
@@ -86,7 +90,7 @@ def build(snap: str) -> None:
     L = labelling_functions(labels, features, comparisons, timing, ripper)
     model = LabelModel().fit(L)
     p = model.predict_proba(L)
-    end = end_model(X, p, groups)
+    end = end_model(X, p, groups, usable)
     out = stage_dir("nongold", snap)
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"pu_g": pu["g"], "pu_corrected": pu["corrected"], "pu_weighted": pu["weighted"],

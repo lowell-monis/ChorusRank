@@ -31,7 +31,7 @@ import run_gold  # noqa: E402
 from chorusrank.features import group_columns  # noqa: E402
 from chorusrank.gold import weighted_flag, weighted_ranking  # noqa: E402
 from chorusrank.models.detectors import Detector, make_classifier, positive_score  # noqa: E402
-from chorusrank.models.evaluate import out_of_fold, select_and_test  # noqa: E402
+from chorusrank.models.evaluate import scores_for_all, select_and_test  # noqa: E402
 from chorusrank.models.extension import Extension, label_free_folds, stacked_feature  # noqa: E402
 from chorusrank.models.final import BALANCE, SELECTORS, final_pipeline, kept_features, removal_features  # noqa: E402
 from chorusrank.models.metrics import best_f1_threshold, summary  # noqa: E402
@@ -74,12 +74,13 @@ def base_scores(snap: str, label: str) -> pd.DataFrame:
     report = json.loads((run / "report.json").read_text())
     y = features[label].eq(1).astype(int).to_numpy()
     groups = features["group"].astype(str).to_numpy()
+    keep = ~features["no_activity_before_label"].fillna(False).astype(bool).to_numpy()
     out = {}
     for fs in ("p", "pctsg"):
         X = features[group_columns(features.columns, fs)]
         for name in CLASSIFIER_NAMES:
             params = report["classifiers"][f"{name}_{fs}"]["params"]
-            out[f"{name}_{fs}"] = out_of_fold(name, params, X, y, groups)
+            out[f"{name}_{fs}"] = scores_for_all(name, params, X, y, groups, keep)
             print(f"{name}_{fs} scored")
     X = features[group_columns(features.columns, "pct")]
     for kind in Detector.KINDS:
@@ -208,6 +209,8 @@ def final(snap: str, label: str, method: str) -> None:
         with_dynamic = full.join(dynamic)
     params = json.loads((stage_dir("models", snap, label) / "report.json").read_text())["classifiers"]
     folds = label_free_folds(groups)
+    # accounts labelled before any of their posts have empty features, so they are never training rows
+    usable = ~features["no_activity_before_label"].fillna(False).astype(bool).to_numpy()
     configs = configurations()
     held = {name: pd.Series(np.nan, index=gold.index) for name in
             CLASSIFIER_NAMES + list(configs) + ["extension_probability", "gold_target_stacked"]
@@ -227,12 +230,13 @@ def final(snap: str, label: str, method: str) -> None:
         test_stacked = pd.concat([ext.probability.loc[test_gold].rename("x_combined_probability"),
                                   removal["r_removed"].loc[test_gold]], axis=1)
         held["gold_target_stacked"].loc[test_gold] = positive_score(model, test_stacked)
-        Xtr, ytr, gtr = full[~test], y[~test], groups[~test].to_numpy()
+        rows = ~test & usable
+        Xtr, ytr, gtr = full[rows], y[rows], groups[rows].to_numpy()
         for name in CLASSIFIER_NAMES:
             model = make_classifier(name, params[f"{name}_pctsg"]["params"]).fit(Xtr, ytr)
             held[name].loc[test_gold] = positive_score(model, full.loc[test_gold])
         if with_dynamic is not None:
-            model = make_classifier("forest", params["forest_pctsg"]["params"]).fit(with_dynamic[~test], ytr)
+            model = make_classifier("forest", params["forest_pctsg"]["params"]).fit(with_dynamic[rows], ytr)
             held["forest_with_dynamic"].loc[test_gold] = positive_score(model, with_dynamic.loc[test_gold])
         for name, (selector, balance) in configs.items():
             pipe, threshold = fit_config(selector, balance, Xtr, ytr, gtr)
@@ -248,8 +252,9 @@ def final(snap: str, label: str, method: str) -> None:
                 "features_kept_in_every_fold": {n: sorted(set.intersection(*map(set, v))) for n, v in kept.items()}}
 
     ext = Extension(method=method).fit(scores, gold, 1 / probability, groups)
-    y = ext.extended_labels(gold).to_numpy()
-    g = groups.to_numpy()
+    y = ext.extended_labels(gold).to_numpy()[usable]
+    g = groups.to_numpy()[usable]
+    reduced = reduced[usable]
     train, test = holdout(y, g)
     option_b = {"features": "profile, content and timing only", "train": int(len(train)), "test": int(len(test)),
                 "train_positive": int(y[train].sum()), "test_positive": int(y[test].sum()), "results": {}}
