@@ -9,6 +9,7 @@ command, and writes plain CSV copies of every analysis table with a data diction
     uv run python -m chorusrank.archive download --url URL    fetch, check, and unpack the archive
     uv run python -m chorusrank.archive verify                check the unpacked files against the checksums
     uv run python -m chorusrank.archive export-csv            CSV copies and data_dictionary.md
+    uv run python -m chorusrank.archive share --dest DIR      copy the archive and a README for the instructor
 
 The archive holds the snapshot (data/snapshot/<date>/), the recovered repost times (data/processed/reposts/), the
 hand-label files of the gold set for the batches the results use (data/processed/gold/<date>/ keys, packs and
@@ -261,13 +262,114 @@ def export_csv(snap: str) -> Path:
     return out
 
 
+SHARE_README = """# ChorusRank data archive for the instructor
+
+## What this is
+
+`{archive}` holds the frozen data behind the results of the ChorusRank project (CSE 881, Fall 2026):
+
+- the snapshot of 6 December 2026: every collected post, profile and daily account status, as Parquet files with a
+  manifest of row counts
+- the recovered repost times
+- the gold set files of the batches the results use ({batches}): the annotators' label sheets, the answer keys and
+  the adjudication files
+- the account status export of {followup} used by the test against later removals
+
+It is shared privately, not in the public repository, because the posts and profiles carry real Bluesky handles and
+post text, and the gold set files carry the annotators' judgements of real accounts.
+
+## Size and checksum
+
+- {count} files, {megabytes:.1f} MB as a zip
+- SHA-256 checksum `{sha256}`
+
+The same checksum, and the checksum of every file inside, is recorded in `config/data_checksums.json` in the
+repository. The unpack command below checks both before using anything.
+
+## Repository
+
+{repo}
+
+## Running the guided notebook without this archive
+
+`notebooks/reproduce.ipynb` runs every step of the pipeline on a pseudonymised sample that is committed in the
+repository (`sample_data/`), so it needs neither this archive nor a database:
+
+```
+uv sync
+uv run jupyter lab notebooks/reproduce.ipynb
+```
+
+Run all cells from the top. It takes about twenty minutes. The detailed results of the full run are in
+`notebooks/report_analysis.ipynb`, already executed, and its results tables read the summaries in `results/`.
+
+## Unpacking the archive and rerunning everything
+
+From the repository folder, with the zip saved anywhere:
+
+```
+uv sync
+uv run python -m chorusrank.archive unpack --file path/to/{archive}
+uv run python -m chorusrank.archive verify
+CHORUSRANK_GOLD_BATCHES={batches} uv run python -m chorusrank.reproduce
+```
+
+The first command checks the checksum and writes the files into `data/`. The last one reruns every step on the full
+data, which takes {duration} on a laptop. `uv run python -m chorusrank.reproduce --list` shows the steps, and
+`--only <step>` runs one of them.
+
+## Which results need the gold files
+
+The gold set steps need the gold files in this archive: annotator agreement, the weighted share of coordinated
+accounts and clusters, every measurement of a score against the human labels, the pair model on co-activity links,
+the extension of the gold labels and the final models, the scores without hand labels as judged against gold, and
+the gold comparisons of the field-standard groups, the dynamic graph and the feature clusters. Every other step needs
+only the snapshot.
+
+## Contact
+
+The team members named on the cover page of the report.
+"""
+
+
+def share(snap: str, dest: Path, repo: str, duration: str) -> Path:
+    """
+    Copy the packed archive to a folder and write a README for the instructor beside it, with the size and checksum
+    taken from the recorded checksums so the two always match.
+
+    :param snap: str, snapshot date
+    :param dest: Path, folder to share
+    :param repo: str, repository address
+    :param duration: str, time the full rerun takes
+    :returns: Path, the README
+    """
+    record = read_checksums().get(snap)
+    if record is None:
+        raise SystemExit(f"no archive recorded for {snap}, run pack first")
+    archive = DIST / record["archive"]
+    if sha256(archive) != record["sha256"]:
+        raise SystemExit(f"{archive} does not match its recorded checksum, run pack again")
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(archive, dest / archive.name)
+    readme = dest / "README_for_instructor.md"
+    readme.write_text(SHARE_README.format(
+        archive=archive.name, batches=",".join(str(b) for b in sorted(used_batches())), followup=FOLLOWUP,
+        count=len(record["files"]), megabytes=record["bytes"] / 1e6, sha256=record["sha256"], repo=repo,
+        duration=duration), encoding="utf-8")
+    print(f"{archive.name} and {readme.name} written to {dest}")
+    return readme
+
+
 def main():
     """Run the chosen command."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["pack", "download", "unpack", "verify", "export-csv"])
+    ap.add_argument("command", choices=["pack", "download", "unpack", "verify", "export-csv", "share"])
     ap.add_argument("--snapshot", default="2026-12-06")
     ap.add_argument("--url", default=None, help="address of the archive for download")
     ap.add_argument("--file", default=None, help="a zip already downloaded by hand, for unpack")
+    ap.add_argument("--dest", default=None, help="folder to share the archive from, for share")
+    ap.add_argument("--repo", default="https://github.com/lowell-monis/ChorusRank", help="repository address, for share")
+    ap.add_argument("--duration", default="about two hours", help="time the full rerun takes, for share")
     args = ap.parse_args()
     if args.command == "pack":
         pack(args.snapshot)
@@ -277,6 +379,10 @@ def main():
         unpack(args.snapshot, Path(args.file))
     elif args.command == "verify":
         verify(args.snapshot)
+    elif args.command == "share":
+        if not args.dest:
+            raise SystemExit("share needs --dest")
+        share(args.snapshot, Path(args.dest), args.repo, args.duration)
     else:
         export_csv(snapshot_name(args.snapshot))
 
