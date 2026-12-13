@@ -11,27 +11,16 @@
   \providecommand\BibTeX{{%
     Bib\TeX}}}
 
-%% Rights management information.  This information is sent to you
-%% when you complete the rights form.  These commands have SAMPLE
-%% values in them; it is your responsibility as an author to replace
-%% the commands and values with those provided to you when you
-%% complete the rights form.
-\setcopyright{acmlicensed}
-\copyrightyear{2018}
-\acmYear{2018}
-\acmDOI{XXXXXXX.XXXXXXX}
+%% No ACM rights block, reference format or subject terms, since this is a
+%% course report. The first-page footer holds the course statement instead,
+%% set after the title.
+\setcopyright{none}
+\settopmatter{printacmref=false, printccs=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
 
-%% These commands are for a PROCEEDINGS abstract or paper.
-\acmConference[Conference acronym 'XX]{Make sure to enter the correct
-  conference title from your rights confirmation email}{June 03--05,
-  2018}{Woodstock, NY}
-%%
-%%  Uncomment \acmBooktitle if the title of the proceedings is different
-%%  from ``Proceedings of ...''!
-%%
-%%\acmBooktitle{Woodstock '18: ACM Symposium on Neural Gaze Detection,
-%%  June 03--05, 2018, Woodstock, NY}
-\acmISBN{978-1-4503-XXXX-X/2018/06}
+%% The venue shown in the page headers.
+\acmConference[CSE 881, Fall 2026]{CSE 881 Data Mining}{Fall 2026}{East
+  Lansing, Michigan, USA}
 
 \usepackage{tikz}
 
@@ -47,6 +36,15 @@
 %%
 %% The "author" command and its associated commands are used to define
 %% the authors and their affiliations.
+\author{Joseph Hughes}
+\email{hughe420@msu.edu}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}
+}
+
 \author{Lowell Monis}
 \email{monislow@msu.edu}
 \affiliation{%
@@ -65,22 +63,13 @@
   \country{USA}
 }
 
-\author{Joseph Hughes}
-\email{hughe420@msu.edu}
-\affiliation{%
-  \institution{Michigan State University}
-  \city{East Lansing}
-  \state{Michigan}
-  \country{USA}
-}
-
 %%
 %% By default, the full list of authors will be used in the page
 %% headers. Often, this list is too long, and will overlap
 %% other information printed in the page headers. This command allows
 %% the author to define a more concise list
 %% of authors' names for this purpose.
-\renewcommand{\shortauthors}{Monis, Rahman and Hughes}
+\renewcommand{\shortauthors}{Hughes, Monis and Rahman}
 
 %%
 %% The abstract is a short summary of the work to be presented in the
@@ -96,15 +85,6 @@
 \end{abstract}
 
 %%
-%% CCS concepts are subject terms from the ACM Computing Classification
-%% System, chosen at https://dl.acm.org/ccs.
-%%
-\ccsdesc[500]{Information systems~Data mining}
-\ccsdesc[300]{Information systems~Social networks}
-\ccsdesc[300]{Security and privacy~Social network security and privacy}
-\ccsdesc[100]{Computing methodologies~Machine learning}
-
-%%
 %% Keywords. The author(s) should pick words that accurately describe
 %% the work being presented. Separate the keywords with commas.
 \keywords{coordinated inauthentic behaviour, Bluesky, cryptocurrency scams,
@@ -115,6 +95,11 @@
 %% This command processes the author and affiliation and title
 %% information and builds the first part of the formatted document.
 \maketitle
+
+%% The first-page footer.
+{\renewcommand{\thefootnote}{}\footnotetext{Submitted in partial fulfilment of
+  the requirements of Computer Science and Engineering 881 at Michigan State
+  University, a graduate-level course in data mining.}}
 
 \section{Introduction}
 Use this document as a template for writing your final project report.
