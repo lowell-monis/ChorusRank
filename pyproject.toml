@@ -36,6 +36,7 @@ dependencies = [
     "ipykernel>=7.3.0",
     "openpyxl>=3.1.5",
     "wittgenstein>=0.3.5",
+    "imbalanced-learn>=0.14.2",
 ]
 
 [project.optional-dependencies]
