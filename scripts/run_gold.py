@@ -10,7 +10,7 @@ numbered after the first set's, and its inclusion probabilities are for both bat
 Accounts come from five pools, co-activity graph, removed by Bluesky, unusual by isolation forest, active
 with 3 or more records, and light with 1 or 2.
 
-score reads every batch whose packs both annotators have filled. For each such batch it reports Cohen's kappa
+score reads every batch whose packs both annotators have filled, or only the batches named with --batches. For each such batch it reports Cohen's kappa
 for clusters and accounts, and writes an adjudication file listing both labels (adjudication.xlsx for the first
 batch, adjudication_batch<n>.xlsx for later ones) if it does not exist yet. It also reports kappa for all labelled
 batches together. Once adjudication files are settled, score reports label counts per stratum and weighted
@@ -83,6 +83,8 @@ def parse_args():
     ap.add_argument("--clusters-per-stratum", type=int, default=5)
     ap.add_argument("--force", action="store_true", help="overwrite packs that already exist")
     ap.add_argument("--batch", type=int, default=1, help="1 for the first set, 2 or more for a later set")
+    ap.add_argument("--batches", default=None,
+                    help="comma-separated batches that score, pairs and evaluate may read, every batch when omitted")
     return ap.parse_args()
 
 
@@ -173,26 +175,41 @@ def sample(snap: str, per_stratum: int, force: bool, batch: int = 1) -> None:
     print(key.groupby(["kind", "stratum"]).agg(drawn=("id", "size"), stratum_size=("stratum_size", "first")))
 
 
+ONLY_BATCHES = None
+
+
 def batch_numbers(out) -> list:
     """
-    Batches drawn so far, 1 for key.csv and n for each key_batch<n>.csv.
+    Batches drawn so far, 1 for key.csv and n for each key_batch<n>.csv. When --batches is given, only those
+    batches are returned, so packs still being labelled are never opened.
 
     :param out: Path, gold folder
     :returns: list of int, batch numbers in order
     """
     found = [1] if (out / "key.csv").exists() else []
     found += sorted(int(p.stem.removeprefix("key_batch")) for p in out.glob("key_batch*.csv"))
+    if ONLY_BATCHES is not None:
+        found = [b for b in found if b in ONLY_BATCHES]
     return found
 
 
 def settled_batches(out) -> list:
     """
-    Batches whose adjudication file exists, so their final labels can be used.
+    Batches whose adjudication file exists and has a final label on every row, so their labels can be used.
 
     :param out: Path, gold folder
     :returns: list of int, batch numbers in order
     """
-    return [b for b in batch_numbers(out) if (out / f"{batch_name('adjudication', b)}.xlsx").exists()]
+    done = []
+    for b in batch_numbers(out):
+        path = out / f"{batch_name('adjudication', b)}.xlsx"
+        if path.exists() and all(
+                pd.read_excel(path, sheet_name=s)["label"].fillna("").astype(str).str.strip().ne("").all()
+                for s in ("clusters", "accounts")):
+            done.append(b)
+        elif path.exists():
+            print(f"batch {b} adjudication still has blank labels and is left out")
+    return done
 
 
 def load_key(out, batches: list) -> pd.DataFrame:
@@ -403,8 +420,11 @@ def pairs(snap: str, label: str) -> None:
 
 def main():
     """Run the chosen step on the chosen snapshot."""
+    global ONLY_BATCHES
     args = parse_args()
     snap = snapshot_name(args.snapshot)
+    if args.batches:
+        ONLY_BATCHES = {int(b) for b in args.batches.split(",")}
     if args.step == "sample":
         sample(snap, args.clusters_per_stratum, args.force, args.batch)
     elif args.step == "score":
