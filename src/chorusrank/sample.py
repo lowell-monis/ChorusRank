@@ -326,6 +326,11 @@ RESULT_FILES = {
     "gold_links": ("gold", None, "links.json"),
     "extension": ("extension", None, "extension_platt.json"),
     "final": ("extension", None, "final_platt.json"),
+    "dynamic": ("dynamic", None, "report.json"),
+    "dynamic_compare": ("dynamic", None, "compare.json"),
+    "dynamic_gold": ("dynamic", None, "gold.json"),
+    "nongold": ("nongold", None, "report.json"),
+    "nongold_evaluation": ("nongold", None, "evaluation.json"),
 }
 
 

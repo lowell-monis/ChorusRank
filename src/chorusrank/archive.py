@@ -11,7 +11,8 @@ command, and writes plain CSV copies of every analysis table with a data diction
     uv run python -m chorusrank.archive export-csv            CSV copies and data_dictionary.md
 
 The archive holds the snapshot (data/snapshot/<date>/), the recovered repost times (data/processed/reposts/), the
-hand-label files of the gold set (data/processed/gold/<date>/ keys, packs and adjudication files) and the status
+hand-label files of the gold set for the batches the results use (data/processed/gold/<date>/ keys, packs and
+adjudication files) and the status
 part of the follow-up export used by the prospective test (data/followup/<date>/). Its SHA-256 checksum, a
 fingerprint that changes if a single byte changes, is written to config/data_checksums.json together with the
 checksum of every file inside, so a download can be checked before it is used. That file holds no handles and is
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import urllib.request
 import zipfile
@@ -33,7 +35,7 @@ import pandas as pd
 import yaml
 
 from .paths import GRAPH_RUN, ROOT, SIMILARITY_RUN, snapshot_name, stage_dir
-from .reproduce import FOLLOWUP
+from .reproduce import FOLLOWUP, GOLD_BATCHES
 
 CHECKSUMS = ROOT / "config" / "data_checksums.json"
 DICTIONARY = ROOT / "config" / "data_dictionary.yaml"
@@ -55,6 +57,26 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def used_batches() -> set[int]:
+    """
+    Gold batches the results use. Batches still being labelled stay out of the archive.
+
+    :returns: set of int, batch numbers
+    """
+    return {int(b) for b in GOLD_BATCHES.split(",")}
+
+
+def gold_batch(path: Path) -> int:
+    """
+    Batch number of a gold file, from the _batchN ending of its name, 1 when there is none.
+
+    :param path: Path, gold file
+    :returns: int, batch number
+    """
+    found = re.search(r"_batch(\d+)$", path.stem)
+    return int(found.group(1)) if found else 1
+
+
 def archive_files(snap: str) -> list[Path]:
     """
     Files that go into the archive, as paths relative to the repository root.
@@ -65,7 +87,7 @@ def archive_files(snap: str) -> list[Path]:
     folders = [ROOT / "data" / "snapshot" / snap, stage_dir("reposts", snap)]
     files = [p for folder in folders if folder.exists() for p in sorted(folder.rglob("*")) if p.is_file()]
     gold = stage_dir("gold", snap)
-    files += sorted({p for pattern in GOLD_INPUTS for p in gold.glob(pattern)})
+    files += sorted({p for pattern in GOLD_INPUTS for p in gold.glob(pattern) if gold_batch(p) in used_batches()})
     followup = ROOT / "data" / "followup" / FOLLOWUP
     files += [followup / name for name in ("manifest.json", "status_history.parquet") if (followup / name).exists()]
     return [p.relative_to(ROOT) for p in files]
