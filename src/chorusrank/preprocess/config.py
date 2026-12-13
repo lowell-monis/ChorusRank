@@ -56,7 +56,7 @@ class Config:
 
     min_valid_checks_for_negative: int = 3
     min_check_span_days_for_negative: float = 2.0
-    strict_label_values: frozenset[str] = frozenset({"!takedown", "!suspend"})
+    strict_label_values: frozenset[str] = frozenset({"!takedown", "!suspend", "!unspecced-takedown"})
     coordination_label_values: frozenset[str] = frozenset({
         "spam", "inauthentic", "inauthentic-account", "impersonation",
         "engagement-farming", "scam", "bot-network",

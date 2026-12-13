@@ -377,11 +377,10 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     for c in ("label_flag_takedown", "label_flag_suspend", "label_flag_spam"):
         y[f"profile_{c}"] = prof[c].reindex(y.index).fillna(False).astype(bool) if c in prof else False
 
-    strict = (flag(y, "ever_takendown") | flag(y, "ever_suspended") | flag(y, "has_strict_mod_label")
-              | flag(y, "profile_label_flag_takedown")
-              | flag(y, "profile_label_flag_suspend"))
-    # the collector's strict flag and its SUSPENDED_LABEL status match label names loosely and from any labeler,
-    # so they are kept as columns but are not evidence. A verified label counts through has_strict_mod_label.
+    strict = flag(y, "ever_takendown") | flag(y, "ever_suspended") | flag(y, "has_strict_mod_label")
+    # the collector's strict flag, its SUSPENDED_LABEL status and the profile takedown and suspend flags match label
+    # names loosely and from any labeler, so they are kept as columns but are not evidence. A takedown or suspension
+    # label from Bluesky's moderation service counts through has_strict_mod_label.
     # y_coord: a moderation label in coordination_label_values. The profile spam flag and the SPAM_LABEL
     # status match label names loosely and from any labeler, so they are kept as columns but are not evidence.
     coord = strict | flag(y, "has_coord_mod_label")
@@ -424,7 +423,6 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     evidence_cols = {
         "status_takedown": flag(y, "ever_takendown"), "status_suspended": flag(y, "ever_suspended"),
         "mod_strict_label": flag(y, "has_strict_mod_label"), "mod_coord_label": flag(y, "has_coord_mod_label"),
-        "collector_strict": flag(y, "collector_label_strict_takedown"),
         "ended_deactivated_or_deleted": ended_gone,
     }
     ev = pd.DataFrame(evidence_cols)

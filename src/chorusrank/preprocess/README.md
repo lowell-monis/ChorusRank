@@ -72,8 +72,8 @@ with text are used for similarity. Edited posts also keep a hash of their earlie
 
 **Labels.** Each target is 1, 0, or unknown.
 
-- `y_strict` is 1 when the account was taken down or suspended, seen in the daily checks, Bluesky
-  moderation labels, or profile flags.
+- `y_strict` is 1 when the account was taken down or suspended, seen either in the daily checks or as a
+  takedown or suspension label (`!takedown`, `!suspend`, `!unspecced-takedown`) from Bluesky's moderation service.
 - `y_sustained` is 1 for a `y_strict` account that was not active again at its last successful check.
   A takedown Bluesky later reversed is unknown here, because it may have been a mistake corrected on appeal.
 - `y_coord` is 1 for `y_strict` or a moderation label such as spam, impersonation, or inauthentic.
@@ -117,5 +117,8 @@ The per-account status history, the profile spam flag in `y_coord`, and the coll
 
 The collector's `SUSPENDED_LABEL` status and `label_strict_takedown` flag come from a loose match on label
 names from any labeler, while the profile still loads. Since 13 December 2026 neither counts toward `y_strict`.
-They are kept as columns, a `SUSPENDED_LABEL` check counts as neither active nor removed, and a takedown or
-suspension label from Bluesky's own moderation service still counts through `has_strict_mod_label`.
+The profile's `label_flag_takedown` and `label_flag_suspend` come from the same loose match and no longer count
+either. They are kept as columns, a `SUSPENDED_LABEL` check counts as neither active nor removed, and a takedown
+or suspension label from Bluesky's own moderation service still counts through `has_strict_mod_label`. Two
+accounts carried Bluesky's `!unspecced-takedown` label, which only the loose flags used to catch, so it was added
+to the verified takedown labels and both stay positive.

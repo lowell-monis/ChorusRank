@@ -187,3 +187,15 @@ def test_bluesky_takedown_label_still_counts():
                  "label_flag_takedown": False, "label_flag_suspend": False}]
     y = run([account("t")], profiles).loc["t"]
     assert y["y_strict"] == 1
+
+
+def test_unspecced_takedown_from_bluesky_counts_and_the_loose_profile_flag_does_not():
+    mod = {"src": BSKY_MOD_DID, "val": "!unspecced-takedown", "cts": "2026-11-02T00:00:00Z"}
+    third = {"src": "did:plc:somecommunitylabeler", "val": "takedown-please", "cts": "2026-11-02T00:00:00Z"}
+    profiles = [{"did": "v", "raw_labels": [mod], "label_flag_spam": False,
+                 "label_flag_takedown": True, "label_flag_suspend": False},
+                {"did": "w", "raw_labels": [third], "label_flag_spam": False,
+                 "label_flag_takedown": True, "label_flag_suspend": False}]
+    y = run([account("v"), account("w")], profiles)
+    assert y.loc["v", "y_strict"] == 1
+    assert y.loc["w", "y_strict"] != 1
