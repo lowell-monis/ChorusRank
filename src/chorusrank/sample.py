@@ -329,6 +329,8 @@ RESULT_FILES = {
     "dynamic": ("dynamic", None, "report.json"),
     "dynamic_compare": ("dynamic", None, "compare.json"),
     "dynamic_gold": ("dynamic", None, "gold.json"),
+    "clustering": ("clustering", None, "report.json"),
+    "clustering_gold": ("clustering", None, "gold.json"),
     "nongold": ("nongold", None, "report.json"),
     "nongold_evaluation": ("nongold", None, "evaluation.json"),
 }

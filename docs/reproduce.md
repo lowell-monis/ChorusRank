@@ -50,7 +50,7 @@ One command reruns everything in order:
 uv run python -m chorusrank.reproduce
 ```
 
-The tool runs eighteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
+The tool runs nineteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
 
 ```
 uv run python -m chorusrank.reproduce --list
@@ -71,6 +71,7 @@ The whole run takes a little over an hour on a recent laptop. Most of that time 
 | propagation | Spreads classifier scores over the co-activity graph |
 | comparisons | Runs three published detectors (CooRnet, the Rodríguez Farrés rule, SybilHunter) on the same data |
 | field_standard | Describes the groups each unsupervised route found and how many of their accounts were removed |
+| clustering | Clusters accounts by their features alone with k-means, DBSCAN and agglomerative clustering, choosing every setting without labels, and compares the clusters with the labels |
 | findings | Removal rates by evidence, results by records, plain against grouped splits |
 | dynamic | Cuts the co-activity graph into daily slices, follows its communities from day to day, and tests the dynamic features |
 | nongold | Scores coordination without hand labels, by correcting the removal classifier for unlabelled positives and by a label model over every rule |
