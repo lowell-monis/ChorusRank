@@ -23,12 +23,10 @@ The analysis never reads the live database. It reads a frozen snapshot in `data/
 Parquet files (`events`, `profiles`, `status_history`) and a `manifest.json` with row counts, export time, and
 the code version. The results in the report use the snapshot `2026-12-06`.
 
-There are two ways to get it.
-
-1. Download the snapshot archive (link in the report appendix) and unpack it so that
-   `data/snapshot/2026-12-06/manifest.json` exists.
-2. With read access to the project's MongoDB database, put `MONGO_URI=...` in a `.env` file and rebuild the
-   snapshot from the live database, cut at the moment the original was exported.
+There are two ways to get it. The simpler is to download the snapshot archive (link in the report appendix) and
+unpack it so that `data/snapshot/2026-12-06/manifest.json` exists. The other, for anyone with read access to the
+project's MongoDB database, is to put `MONGO_URI=...` in a `.env` file and rebuild the snapshot from the live
+database, cut at the moment the original was exported.
 
 ```bash
 uv run python -m chorusrank.snapshot export --date 2026-12-06 --before 2026-12-06T17:49:07.505791+00:00
@@ -84,7 +82,8 @@ Every figure in the report is made in one of two notebooks in `notebooks/` and s
 | `reproduce` | runs the pipeline on the committed sample, then the full results from `results/`: label counts, every method on the locked test set, decisions against baselines, later removals, published detectors and the gold set |
 | `report_analysis` | supporting analyses: timestamps, near-duplicate search, the co-activity graph, the timing test, feature groups, importance, RIPPER rules, hold-out slices, findings, network drawings, label noise, calibration, propagation variants and the pair model |
 
-The earlier one-topic notebooks are kept in `archive/notebooks/`.
+The earlier one-topic notebooks, the one-off collection checks and the collector's container files are kept in
+`archive/`, which nothing in the analysis reads.
 
 ```bash
 uv run jupyter lab notebooks
