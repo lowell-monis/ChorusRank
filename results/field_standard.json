@@ -1,0 +1,62 @@
+{
+  "snapshot": "2026-12-06",
+  "alpha": 0.05,
+  "base_rate": 0.007487494951377885,
+  "routes": {
+    "coornet_links": {
+      "groups": 4,
+      "accounts": 12,
+      "smallest_group": 2,
+      "median_group": 3.0,
+      "largest_group": 4,
+      "removed": 5,
+      "removed_share": 0.4166666666666667,
+      "times_base_rate": 55.64834024896266,
+      "groups_with_a_removed_account": 2
+    },
+    "coornet_texts_and_links": {
+      "groups": 9,
+      "accounts": 25,
+      "smallest_group": 2,
+      "median_group": 2.0,
+      "largest_group": 5,
+      "removed": 6,
+      "removed_share": 0.24,
+      "times_base_rate": 32.05344398340249,
+      "groups_with_a_removed_account": 2
+    },
+    "farres_triads": {
+      "groups": 4,
+      "accounts": 11,
+      "smallest_group": 3,
+      "median_group": 3.0,
+      "largest_group": 3,
+      "removed": 3,
+      "removed_share": 0.2727272727272727,
+      "times_base_rate": 36.42436816295737,
+      "groups_with_a_removed_account": 1
+    },
+    "timing_clusters": {
+      "groups": 584,
+      "accounts": 713,
+      "smallest_group": 2,
+      "median_group": 2.0,
+      "largest_group": 43,
+      "removed": 13,
+      "removed_share": 0.0182328190743338,
+      "times_base_rate": 2.435102686911129,
+      "groups_with_a_removed_account": 45
+    },
+    "timing_communities": {
+      "groups": 120,
+      "accounts": 841,
+      "smallest_group": 3,
+      "median_group": 4.0,
+      "largest_group": 50,
+      "removed": 16,
+      "removed_share": 0.019024970273483946,
+      "times_base_rate": 2.5408992456125636,
+      "groups_with_a_removed_account": 8
+    }
+  }
+}

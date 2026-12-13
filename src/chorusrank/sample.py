@@ -309,6 +309,11 @@ RESULT_FILES = {
     "significance": ("significance", "w300_all_nd-link-target", "report.json"),
     "features": ("features", None, "report.json"),
     "models": ("models", "y_strict", "report.json"),
+    "models_y_sustained": ("models", "y_sustained", "report.json"),
+    "models_y_coord": ("models", "y_coord", "report.json"),
+    "models_y_broad": ("models", "y_broad", "report.json"),
+    "models_y_strict_known_only": ("models", "y_strict_known_only", "report.json"),
+    "field_standard": ("field_standard", None, "report.json"),
     "propagation": ("models", "y_strict", "propagation.json"),
     "prospective": ("models", "y_strict", "prospective.json"),
     "errors": ("models", "y_strict", "errors.json"),
@@ -318,6 +323,9 @@ RESULT_FILES = {
     "gold_evaluation": ("gold", None, "evaluation.json"),
     "gold_pairs": ("gold", None, "pairs.json"),
     "gold_pair_communities": ("gold", None, "pair_communities.json"),
+    "gold_links": ("gold", None, "links.json"),
+    "extension": ("extension", None, "extension_platt.json"),
+    "final": ("extension", None, "final_platt.json"),
 }
 
 

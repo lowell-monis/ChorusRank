@@ -50,7 +50,7 @@ One command reruns everything in order:
 uv run python -m chorusrank.reproduce
 ```
 
-The tool runs fourteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
+The tool runs sixteen steps. Each step reads the outputs of the earlier steps from `data/processed/` and writes its own there, then prints how many minutes it took. To see the steps and the exact commands behind each one:
 
 ```
 uv run python -m chorusrank.reproduce --list
@@ -70,9 +70,11 @@ The whole run takes a little over an hour on a recent laptop. Most of that time 
 | models | Trains, tunes and tests the classifiers, detectors and rules on the main label |
 | propagation | Spreads classifier scores over the co-activity graph |
 | comparisons | Runs three published detectors (CooRnet, the Rodríguez Farrés rule, SybilHunter) on the same data |
+| field_standard | Describes the groups each unsupervised route found and how many of their accounts were removed |
 | findings | Removal rates by evidence, results by records, plain against grouped splits |
-| other_labels | Repeats the models for the three other label definitions |
-| gold | Annotator agreement, pair model and evaluation against the hand labels |
+| other_labels | Repeats the models for the three other label definitions, and for strict removal with unknown accounts left out |
+| gold | Annotator agreement, pair models and evaluation against the hand labels of batches 1 and 2 |
+| extension | Extends the gold labels to every account and trains and tests the final models on them |
 | errors | Error cases and calibration of the selected classifier |
 | prospective | Checks frozen scores against removals after 6 December |
 | tests | Runs the unit tests |
@@ -87,7 +89,7 @@ The notebooks read the outputs of step 2 and draw the figures. Open them with
 uv run jupyter lab
 ```
 
-and open `reproduce.ipynb` first. It is an alternative to step 2: it runs the same fourteen steps, one per cell, by calling the same step list, and then shows the key results. To only read the saved outputs without rerunning, start Jupyter with the environment variable `CHORUSRANK_RUN_PIPELINE=no`. Both notebooks save their figures to `figures/` under names that say what they show, and explain under every figure what it shows and what to conclude from it.
+and open `reproduce.ipynb` first. It runs the pipeline on the committed sample described at the top of this guide, and then shows the results of the full run from `results/`, in four tracks: removal labels as ground truth, the gold set on its own, the field-standard track, and the gold-extended labels. Both notebooks save their figures to `figures/` under names that say what they show, and explain under every figure what it shows and what to conclude from it.
 
 | Notebook | Topic |
 |---|---|

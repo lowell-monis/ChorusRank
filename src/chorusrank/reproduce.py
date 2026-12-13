@@ -24,6 +24,8 @@ import time
 from .paths import ROOT, snapshot_name, stage_dir
 
 FOLLOWUP = "2026-12-10"
+# gold batches the results use, later batches are still being labelled and are never read
+GOLD_BATCHES = "1,2"
 
 STEPS = [
     ("preprocess", "Clean the raw collections into posts, links, interactions, labels and accounts.",
@@ -42,13 +44,22 @@ STEPS = [
      [["scripts/run_propagation.py"]]),
     ("comparisons", "Run CooRnet, the Rodriguez Farres rule and SybilHunter for comparison.",
      [["scripts/run_comparisons.py"]]),
+    ("field_standard", "Describe the groups each unsupervised route found and their removal rate.",
+     [["scripts/run_field_standard.py"]]),
     ("findings", "Removal rate by coordination evidence, results by records, plain against grouped splits.",
      [["scripts/run_insights.py"]]),
     ("other_labels", "Train and test the models for the other three label definitions.",
-     [["scripts/run_models.py", "--label", y] for y in ("y_sustained", "y_coord", "y_broad")]),
+     [["scripts/run_models.py", "--label", y] for y in ("y_sustained", "y_coord", "y_broad")]
+     + [["scripts/run_models.py", "--label", "y_strict", "--unknown", "drop"]]),
     ("gold", "Gold set agreement, pair model, propagation with its weights, evaluation, pair communities.",
-     [["scripts/run_gold.py", "score"], ["scripts/run_gold.py", "pairs"], ["scripts/run_propagation.py"],
-      ["scripts/run_gold.py", "evaluate"], ["scripts/run_pair_communities.py"]]),
+     [["scripts/run_gold.py", "score", "--batches", GOLD_BATCHES],
+      ["scripts/run_gold.py", "pairs", "--batches", GOLD_BATCHES], ["scripts/run_propagation.py"],
+      ["scripts/run_gold.py", "evaluate", "--batches", GOLD_BATCHES], ["scripts/run_pair_communities.py"],
+      ["scripts/run_gold.py", "links", "--batches", GOLD_BATCHES],
+      ["scripts/run_field_standard.py", "--batches", GOLD_BATCHES]]),
+    ("extension", "Extend the gold labels to every account, then the final models, Option A and Option B.",
+     [["scripts/run_extension.py", "scores"], ["scripts/run_extension.py", "extend", "--batches", GOLD_BATCHES],
+      ["scripts/run_extension.py", "final", "--batches", GOLD_BATCHES]]),
     ("errors", "Error cases and calibration of the selected classifier.",
      [["scripts/run_errors.py"]]),
     ("prospective", "Check the frozen scores against accounts removed after the snapshot.",
@@ -76,7 +87,7 @@ def missing_inputs(name: str, snap: str) -> str | None:
     :returns: str or None, reason the step is skipped
     """
     gold = stage_dir("gold", snap)
-    if name == "gold" and not (gold / "adjudication.xlsx").exists():
+    if name in ("gold", "extension") and not (gold / "adjudication.xlsx").exists():
         return f"no settled gold labels in {gold}"
     if name == "prospective" and not (ROOT / "data" / "followup" / FOLLOWUP / "manifest.json").exists():
         return f"no follow-up export in data/followup/{FOLLOWUP}"
