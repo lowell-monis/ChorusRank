@@ -58,10 +58,6 @@ Thumbs.db
 
 # Frozen analysis snapshots
 data/snapshot/
-# Claude Code
-.claude/
-CLAUDE.md
-CLAUDE.local.md
 
 # Jupyter
 .ipynb_checkpoints/
