@@ -191,7 +191,9 @@ def fit_config(selector: str, balance: str, X: pd.DataFrame, y: np.ndarray, grou
 
 def final(snap: str, label: str, method: str) -> None:
     """
-    Option A and Option B for the four classifiers and for each feature selection and imbalance setting.
+    Option A and Option B for the four classifiers and for each feature selection and imbalance setting, each run
+    twice. The headline leaves out Bluesky's removal, so a model can flag an account before Bluesky acts, and the
+    comparison adds the removal features to every model, the stacked gold-target model included.
 
     :param snap: str, snapshot date
     :param label: str, removal label
@@ -200,81 +202,93 @@ def final(snap: str, label: str, method: str) -> None:
     features, scores, gold, probability, groups = load(snap, label)
     labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did").reindex(features.index)
     removal = removal_features(labels)
-    full = features[group_columns(features.columns, "pctsg")].join(removal)
+    static = features[group_columns(features.columns, "pctsg")]
     reduced = features[group_columns(features.columns, "pct")]
+    variants = {"without_removal": (static, reduced), "with_removal": (static.join(removal), reduced.join(removal))}
     dynamic_file = stage_dir("dynamic", snap) / "features.parquet"
-    with_dynamic = None
-    if dynamic_file.exists():
-        dynamic = pd.read_parquet(dynamic_file).reindex(full.index).fillna(0)
-        with_dynamic = full.join(dynamic)
+    dynamic = pd.read_parquet(dynamic_file).reindex(static.index).fillna(0) if dynamic_file.exists() else None
     params = json.loads((stage_dir("models", snap, label) / "report.json").read_text())["classifiers"]
     folds = label_free_folds(groups)
     # accounts labelled before any of their posts have empty features, so they are never training rows
     usable = ~features["no_activity_before_label"].fillna(False).astype(bool).to_numpy()
     configs = configurations()
-    held = {name: pd.Series(np.nan, index=gold.index) for name in
-            CLASSIFIER_NAMES + list(configs) + ["extension_probability", "gold_target_stacked"]
-            + (["forest_with_dynamic"] if with_dynamic is not None else [])}
-    flags = {name: pd.Series(np.nan, index=gold.index) for name in list(configs)}
-    kept = {name: [] for name in configs}
+    names = CLASSIFIER_NAMES + list(configs) + ["gold_target_stacked"] + (["forest_with_dynamic"] if dynamic is not None else [])
+    held = {v: {n: pd.Series(np.nan, index=gold.index) for n in names} for v in variants}
+    flags = {v: {n: pd.Series(np.nan, index=gold.index) for n in configs} for v in variants}
+    kept = {v: {n: [] for n in configs} for v in variants}
+    extension_probability = pd.Series(np.nan, index=gold.index)
     for f in sorted(folds.unique()):
         test = folds.eq(f).to_numpy()
         train_gold = gold[folds.reindex(gold.index).ne(f)]
         test_gold = gold.index[folds.reindex(gold.index).eq(f)]
         ext = Extension(method=method).fit(scores, train_gold, 1 / probability.reindex(train_gold.index), groups)
         y = ext.extended_labels(train_gold).to_numpy()
-        held["extension_probability"].loc[test_gold] = ext.probability.loc[test_gold]
-        stacked = pd.concat([stacked_feature(ext.oof, "gold"), removal["r_removed"]], axis=1, join="inner")
-        model = make_classifier("logistic", {"C": 1.0}).fit(stacked.loc[train_gold.index], train_gold,
-                                                           logisticregression__sample_weight=1 / probability.reindex(train_gold.index))
-        test_stacked = pd.concat([ext.probability.loc[test_gold].rename("x_combined_probability"),
-                                  removal["r_removed"].loc[test_gold]], axis=1)
-        held["gold_target_stacked"].loc[test_gold] = positive_score(model, test_stacked)
+        extension_probability.loc[test_gold] = ext.probability.loc[test_gold]
         rows = ~test & usable
-        Xtr, ytr, gtr = full[rows], y[rows], groups[rows].to_numpy()
-        for name in CLASSIFIER_NAMES:
-            model = make_classifier(name, params[f"{name}_pctsg"]["params"]).fit(Xtr, ytr)
-            held[name].loc[test_gold] = positive_score(model, full.loc[test_gold])
-        if with_dynamic is not None:
-            model = make_classifier("forest", params["forest_pctsg"]["params"]).fit(with_dynamic[rows], ytr)
-            held["forest_with_dynamic"].loc[test_gold] = positive_score(model, with_dynamic.loc[test_gold])
-        for name, (selector, balance) in configs.items():
-            pipe, threshold = fit_config(selector, balance, Xtr, ytr, gtr)
-            p = pipe.predict_proba(full.loc[test_gold])[:, 1]
-            held[name].loc[test_gold], flags[name].loc[test_gold] = p, p >= threshold
-            kept[name].append(kept_features(pipe, list(full.columns)))
+        ytr, gtr = y[rows], groups[rows].to_numpy()
+        for v, (full, _) in variants.items():
+            stacked = stacked_feature(ext.oof, "gold").to_frame()
+            test_stacked = ext.probability.loc[test_gold].rename("x_combined_probability").to_frame()
+            if v == "with_removal":
+                stacked = stacked.join(removal["r_removed"], how="inner")
+                test_stacked = test_stacked.join(removal["r_removed"])
+            model = make_classifier("logistic", {"C": 1.0}).fit(
+                stacked.loc[train_gold.index], train_gold,
+                logisticregression__sample_weight=1 / probability.reindex(train_gold.index))
+            held[v]["gold_target_stacked"].loc[test_gold] = positive_score(model, test_stacked)
+            Xtr = full[rows]
+            for name in CLASSIFIER_NAMES:
+                model = make_classifier(name, params[f"{name}_pctsg"]["params"]).fit(Xtr, ytr)
+                held[v][name].loc[test_gold] = positive_score(model, full.loc[test_gold])
+            if dynamic is not None:
+                both = full.join(dynamic)
+                model = make_classifier("forest", params["forest_pctsg"]["params"]).fit(both[rows], ytr)
+                held[v]["forest_with_dynamic"].loc[test_gold] = positive_score(model, both.loc[test_gold])
+            for name, (selector, balance) in configs.items():
+                pipe, threshold = fit_config(selector, balance, Xtr, ytr, gtr)
+                p = pipe.predict_proba(full.loc[test_gold])[:, 1]
+                held[v][name].loc[test_gold], flags[v][name].loc[test_gold] = p, p >= threshold
+                kept[v][name].append(kept_features(pipe, list(full.columns)))
         print(f"outer fold {f} done, {len(test_gold)} held-out gold accounts, {int(gold.loc[test_gold].sum())} coordinated")
-    option_a = {"held_out_gold_accounts": int(len(gold)), "held_out_gold_coordinated": int(gold.sum()),
-                "ranking": {n: weighted_ranking(gold, s, probability) for n, s in held.items()},
-                "flags": {n: weighted_flag(gold, s.astype(bool), probability) for n, s in flags.items()},
-                "removal_flag": weighted_flag(gold, removal["r_removed"].reindex(gold.index).astype(bool), probability),
-                "features_kept_per_fold": {n: [len(k) for k in v] for n, v in kept.items()},
-                "features_kept_in_every_fold": {n: sorted(set.intersection(*map(set, v))) for n, v in kept.items()}}
 
     ext = Extension(method=method).fit(scores, gold, 1 / probability, groups)
     y = ext.extended_labels(gold).to_numpy()[usable]
     g = groups.to_numpy()[usable]
-    reduced = reduced[usable]
     train, test = holdout(y, g)
-    option_b = {"features": "profile, content and timing only", "train": int(len(train)), "test": int(len(test)),
-                "train_positive": int(y[train].sum()), "test_positive": int(y[test].sum()), "results": {}}
-    for name in CLASSIFIER_NAMES:
-        fitted = select_and_test(name, reduced, y, g, train, test)
-        option_b["results"][name] = fitted.test
-    for name, (selector, balance) in configs.items():
-        pipe, threshold = fit_config(selector, balance, reduced.iloc[train], y[train], g[train])
-        p = pipe.predict_proba(reduced.iloc[test])[:, 1]
-        flag = p >= threshold
-        tp = int((flag & (y[test] == 1)).sum())
-        option_b["results"][name] = summary(y[test], p) | {
-            "precision": tp / flag.sum() if flag.any() else None, "recall": tp / y[test].sum() if y[test].any() else None,
-            "features_kept": kept_features(pipe, list(reduced.columns))}
-        print(f"option B {name} done")
     report = {"calibration_method": method, "settled_batches": run_gold.settled_batches(stage_dir("gold", snap)),
-              "option_a": option_a, "option_b": option_b}
+              "headline": "without_removal"}
+    for v, (_, red) in variants.items():
+        option_a = {"held_out_gold_accounts": int(len(gold)), "held_out_gold_coordinated": int(gold.sum()),
+                    "ranking": {n: weighted_ranking(gold, s, probability) for n, s in held[v].items()}
+                    | {"extension_probability": weighted_ranking(gold, extension_probability, probability)},
+                    "flags": {n: weighted_flag(gold, s.astype(bool), probability) for n, s in flags[v].items()},
+                    "removal_flag": weighted_flag(gold, removal["r_removed"].reindex(gold.index).astype(bool),
+                                                  probability),
+                    "features_kept_per_fold": {n: [len(k) for k in x] for n, x in kept[v].items()},
+                    "features_kept_in_every_fold": {n: sorted(set.intersection(*map(set, x)))
+                                                    for n, x in kept[v].items()}}
+        red = red[usable]
+        option_b = {"features": "profile, content and timing only" + (" with removal" if v == "with_removal" else ""),
+                    "train": int(len(train)), "test": int(len(test)), "train_positive": int(y[train].sum()),
+                    "test_positive": int(y[test].sum()), "results": {}}
+        for name in CLASSIFIER_NAMES:
+            option_b["results"][name] = select_and_test(name, red, y, g, train, test).test
+        for name, (selector, balance) in configs.items():
+            pipe, threshold = fit_config(selector, balance, red.iloc[train], y[train], g[train])
+            p = pipe.predict_proba(red.iloc[test])[:, 1]
+            flag = p >= threshold
+            tp = int((flag & (y[test] == 1)).sum())
+            option_b["results"][name] = summary(y[test], p) | {
+                "precision": tp / flag.sum() if flag.any() else None,
+                "recall": tp / y[test].sum() if y[test].any() else None,
+                "features_kept": kept_features(pipe, list(red.columns))}
+        print(f"option B {v} done")
+        report[v] = {"option_a": option_a, "option_b": option_b}
+    # the headline sits at the top level as well, where the earlier report kept it
+    report |= report["without_removal"]
     out = stage_dir("extension", snap)
     (out / f"final_{method}.json").write_text(json.dumps(report, indent=2, default=float))
-    print(json.dumps(option_a["ranking"], indent=2, default=float))
+    print(json.dumps(report["option_a"]["ranking"], indent=2, default=float))
 
 
 def main():
