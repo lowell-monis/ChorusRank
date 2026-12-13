@@ -121,8 +121,8 @@ def evaluate(snap: str) -> None:
     p = acc["inclusion_probability"]
     did = acc["id"]
     ng = stage_dir("nongold", snap)
-    scores = pd.read_parquet(ng / "scores.parquet").set_index("did")
-    votes = pd.read_parquet(ng / "votes.parquet").set_index("did")
+    scores = pd.read_parquet(ng / "scores.parquet")
+    votes = pd.read_parquet(ng / "votes.parquet")
     removal_model = pd.read_parquet(stage_dir("models", snap, "y_strict") / "all_scores.parquet").set_index("did")["score"]
     scores = scores.join(removal_model.rename("removal_classifier"))
     aligned = scores.reindex(did).set_axis(acc.index)
