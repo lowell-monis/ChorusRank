@@ -115,5 +115,7 @@ All thresholds are in `config.py` and most can be changed from the command line.
 The per-account status history, the profile spam flag in `y_coord`, and the collector's broad flag in
 `y_broad` are fixed as described above. Tests are in `tests/test_labels.py`.
 
-Still open: the collector's `SUSPENDED_LABEL` status and `label_strict_takedown` flag also come from a
-loose match on label names, and both still count toward `y_strict`.
+The collector's `SUSPENDED_LABEL` status and `label_strict_takedown` flag come from a loose match on label
+names from any labeler, while the profile still loads. Since 13 December 2026 neither counts toward `y_strict`.
+They are kept as columns, a `SUSPENDED_LABEL` check counts as neither active nor removed, and a takedown or
+suspension label from Bluesky's own moderation service still counts through `has_strict_mod_label`.

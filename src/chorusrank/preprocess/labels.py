@@ -26,6 +26,8 @@ STATUS_ORDER = ["active", "deactivated", "not_found", "suspended", "takendown", 
 
 # collector status set from a loosely matched label name of any labeler, not a verified moderation label
 SPAM_LABEL_STATUS = "SPAM_LABEL"
+# collector status set when any labeler's label name contains suspend or takedown, while the profile still loads
+SUSPENDED_LABEL_STATUS = "SUSPENDED_LABEL"
 COLLECTOR_FLAG_COLS = ("label_strict_takedown", "label_broad_inauthentic", "label_churn",
                        "is_self_declared_bot", "is_bot_labeled")
 
@@ -43,6 +45,8 @@ def status_category(status, code, err_name, err_msg) -> str:
     s = str(status or "").upper()
     e = str(err_name or "")
     m = str(err_msg or "").lower()
+    if s in (SPAM_LABEL_STATUS, SUSPENDED_LABEL_STATUS):
+        return "other"
     if "TAKEN" in s or "TAKEDOWN" in s or e == "AccountTakedown":
         return "takendown"
     if "SUSPEND" in s or "suspend" in e.lower():
@@ -374,8 +378,10 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
         y[f"profile_{c}"] = prof[c].reindex(y.index).fillna(False).astype(bool) if c in prof else False
 
     strict = (flag(y, "ever_takendown") | flag(y, "ever_suspended") | flag(y, "has_strict_mod_label")
-              | flag(y, "collector_label_strict_takedown") | flag(y, "profile_label_flag_takedown")
+              | flag(y, "profile_label_flag_takedown")
               | flag(y, "profile_label_flag_suspend"))
+    # the collector's strict flag and its SUSPENDED_LABEL status match label names loosely and from any labeler,
+    # so they are kept as columns but are not evidence. A verified label counts through has_strict_mod_label.
     # y_coord: a moderation label in coordination_label_values. The profile spam flag and the SPAM_LABEL
     # status match label names loosely and from any labeler, so they are kept as columns but are not evidence.
     coord = strict | flag(y, "has_coord_mod_label")

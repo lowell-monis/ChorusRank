@@ -166,3 +166,24 @@ def test_older_one_document_per_check_format_still_works():
 def test_rate_limited_without_code_is_a_failed_check():
     assert status_category("RATE_LIMITED", None, None, None) == "error"
     assert status_category("NETWORK_ERROR", None, "RequestException", None) == "error"
+
+
+def test_loose_suspended_label_status_is_not_strict():
+    # the collector sets SUSPENDED_LABEL and its strict flag when any labeler's label name contains suspend
+    third = {"src": "did:plc:somecommunitylabeler", "val": "suspend-me", "cts": "2026-11-02T00:00:00Z"}
+    doc = account("u", status="SUSPENDED_LABEL", check_count=10, label_strict_takedown=True,
+                  transitions=[change("ACTIVE", "SUSPENDED_LABEL", "2026-11-04T00:00:00Z", labels=["suspend-me"])])
+    profiles = [{"did": "u", "raw_labels": [third], "label_flag_spam": False,
+                 "label_flag_takedown": False, "label_flag_suspend": False}]
+    y = run([doc], profiles).loc["u"]
+    assert is_nan(y["y_strict"]) or y["y_strict"] == 0
+    assert y["ever_suspended"] == False  # noqa: E712
+    assert status_category("SUSPENDED_LABEL", 200, None, None) == "other"
+
+
+def test_bluesky_takedown_label_still_counts():
+    mod = {"src": BSKY_MOD_DID, "val": "!takedown", "cts": "2026-11-02T00:00:00Z"}
+    profiles = [{"did": "t", "raw_labels": [mod], "label_flag_spam": False,
+                 "label_flag_takedown": False, "label_flag_suspend": False}]
+    y = run([account("t")], profiles).loc["t"]
+    assert y["y_strict"] == 1
