@@ -39,8 +39,8 @@ from chorusrank.models.splits import grouped_folds, holdout  # noqa: E402
 from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir  # noqa: E402
 
 CLASSIFIER_NAMES = ["logistic", "forest", "boosting", "ripper"]
-PROPAGATION = ["V2_sybilhunter_no_restart", "V3_unweighted_strong", "V4_weighted_all_links", "V5_weighted_strong",
-               "V6_pair_weighted_strong"]
+PROPAGATION = ["sybilhunter_walk", "confirmed_links_unweighted", "all_links_weighted", "confirmed_links_weighted",
+               "confirmed_links_pair_model_removals"]
 COMPARISONS = ["coornet_links", "coornet_texts_and_links", "farres_pi", "sybil_score"]
 
 

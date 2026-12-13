@@ -22,14 +22,14 @@ read, never changed, except that a missing adjudication file is created.
 
 evaluate needs at least one settled adjudication file and uses every settled batch. It measures, against the
 settled labels and weighted back to the population, whether clusters that passed the timing test are more often coordinated, and how well each
-account score ranks coordinated accounts: the classifier (V0), ChorusRank propagation (V3 to V5, with the
+account score ranks coordinated accounts: the classifier alone, the ChorusRank propagation variants (with the
 alpha run_propagation.py chose), the isolation forest, and the yes or no flags Bluesky removal, the
 20-minute rule, shared near-duplicate cluster, and co-activity graph membership. Output is evaluation.json.
 
 pairs also uses every settled batch. It trains the pair model on every pair of accounts inside the
 settled clusters, 1 when the cluster is coordinated, and tests it with one whole cluster left out at a time.
 It reports how well held-out pairs and clusters are ranked, compares the removal-trained pair model on the
-same links, and refits on all clusters to score every co-activity link for propagation variant V7. Run
+same links, and refits on all clusters to score every co-activity link for the variant confirmed_links_pair_model_gold. Run
 run_propagation.py and then evaluate afterwards.
 
 links is the fixed pair model. The pairs step trains on pairs inside labelled clusters, most of which never acted
@@ -356,7 +356,7 @@ def evaluate(snap: str, label: str) -> None:
         prior = pd.read_parquet(path).set_index("did")["score"]
         edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"), run)
         chosen = json.loads((run / "propagation.json").read_text()) if (run / "propagation.json").exists() else {}
-        scores = {"V0_classifier": prior}
+        scores = {"classifier_alone": prior}
         for name, options in usable_variants(edges).items():
             if name in chosen:
                 scores[name] = propagate_scores(prior, edges, chosen[name]["alpha"], **options)

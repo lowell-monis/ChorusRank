@@ -93,26 +93,27 @@ def walk(P: sp.csr_matrix, start: np.ndarray, steps: int) -> np.ndarray:
 
 
 def averaging_for(scores: pd.Series, edges: pd.DataFrame, weight: str | None = "weight",
-                  strong: bool = True) -> sp.csr_matrix:
+                  confirmed: bool = True) -> sp.csr_matrix:
     """
     Averaging matrix over the accounts of a score series.
 
     :param scores: Series, one value per account indexed by did
     :param edges: DataFrame, co-activity edges
     :param weight: str or None, edge column used as weight, None makes every edge count 1
-    :param strong: bool, keep only strong links
+    :param confirmed: bool, keep only confirmed links
     :returns: scipy csr matrix, averaging matrix in the order of scores
     """
-    e = strong_links(edges) if strong else edges
+    e = confirmed_links(edges) if confirmed else edges
     e = e[e["a"].isin(scores.index) & e["b"].isin(scores.index)]
     idx = pd.Series(np.arange(len(scores)), index=scores.index)
     w = e[weight].to_numpy() if weight else np.ones(len(e))
     return averaging_matrix(len(scores), e["a"].map(idx).to_numpy(), e["b"].map(idx).to_numpy(), w)
 
 
-def strong_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
+def confirmed_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
     """
-    Edges whose accounts share a neighbour or acted together at least min_coactions times.
+    Confirmed links, the links whose two accounts acted together at least min_coactions times or are both linked
+    to a third account, so one-off coincidences are dropped.
 
     :param edges: DataFrame, edges with a, b, coactions
     :param min_coactions: int, co-actions that keep an edge without a shared neighbour
@@ -124,17 +125,24 @@ def strong_links(edges: pd.DataFrame, min_coactions: int = 2) -> pd.DataFrame:
     return edges[np.array(shared) | (edges["coactions"] >= min_coactions)].reset_index(drop=True)
 
 
-VARIANTS = {"V3_unweighted_strong": {"weight": None, "strong": True},
-            "V4_weighted_all_links": {"weight": "weight", "strong": False},
-            "V5_weighted_strong": {"weight": "weight", "strong": True},
-            "V6_pair_weighted_strong": {"weight": "pair_score", "strong": True},
-            "V7_gold_pair_weighted_strong": {"weight": "gold_pair_score", "strong": True}}
+VARIANTS = {"confirmed_links_unweighted": {"weight": None, "confirmed": True},
+            "all_links_weighted": {"weight": "weight", "confirmed": False},
+            "confirmed_links_weighted": {"weight": "weight", "confirmed": True},
+            "confirmed_links_pair_model_removals": {"weight": "pair_score", "confirmed": True},
+            "confirmed_links_pair_model_gold": {"weight": "gold_pair_score", "confirmed": True}}
 ALPHAS = [0.5, 0.7, 0.85, 0.95]
+BASELINES = ["classifier_alone", "graph_alone", "sybilhunter_walk"]
+LABELS = {"classifier_alone": "classifier alone", "graph_alone": "graph alone", "sybilhunter_walk": "SybilHunter walk",
+          "confirmed_links_unweighted": "confirmed links, unweighted", "all_links_weighted": "all links, weighted",
+          "confirmed_links_weighted": "confirmed links, weighted",
+          "confirmed_links_pair_model_removals": "confirmed links, pair model (removals)",
+          "confirmed_links_pair_model_gold": "confirmed links, pair model (gold)"}
 
 
 def usable_variants(edges: pd.DataFrame) -> dict:
     """
-    The variants whose edge weight column is present, so V6 and V7 are skipped until pair scores exist.
+    The variants whose edge weight column is present, so the two pair model variants are skipped until pair scores
+    exist.
 
     :param edges: DataFrame, co-activity edges
     :returns: dict, variant name to options
@@ -143,7 +151,7 @@ def usable_variants(edges: pd.DataFrame) -> dict:
 
 
 def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85, weight: str | None = "weight",
-                     strong: bool = True) -> pd.Series:
+                     confirmed: bool = True) -> pd.Series:
     """
     Propagate account scores over the co-activity graph.
 
@@ -151,8 +159,8 @@ def propagate_scores(scores: pd.Series, edges: pd.DataFrame, alpha: float = 0.85
     :param edges: DataFrame, co-activity edges with a, b, weight, coactions
     :param alpha: float, weight of the neighbours
     :param weight: str or None, edge column used as weight, None makes every edge count 1
-    :param strong: bool, keep only strong links
+    :param confirmed: bool, keep only confirmed links
     :returns: Series, propagated score per account
     """
-    P = averaging_for(scores, edges, weight, strong)
+    P = averaging_for(scores, edges, weight, confirmed)
     return pd.Series(propagate(P, scores.to_numpy(), alpha), index=scores.index)

@@ -134,11 +134,11 @@ def test_propagation_keeps_isolated_and_separates_cliques():
     assert r[3:10].min() > r[11:20].max()
 
 
-def test_strong_links():
-    from chorusrank.graph.propagation import strong_links
+def test_confirmed_links():
+    from chorusrank.graph.propagation import confirmed_links
 
     edges = pd.DataFrame({"a": ["x", "x", "y", "p"], "b": ["y", "z", "z", "q"], "coactions": [1, 1, 1, 1]})
-    kept = strong_links(edges)
+    kept = confirmed_links(edges)
     assert set(map(tuple, kept[["a", "b"]].values)) == {("x", "y"), ("x", "z"), ("y", "z")}
 
 

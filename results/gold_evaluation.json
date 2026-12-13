@@ -30,42 +30,42 @@
     }
   },
   "account_scores": {
-    "V0_classifier": {
+    "classifier_alone": {
       "items": 117,
       "coordinated": 9,
       "average_precision": 0.3193454273830407,
       "random_average_precision": 0.0028399917717532885,
       "roc_auc": 0.7617747941702829
     },
-    "V3_unweighted_strong": {
+    "confirmed_links_unweighted": {
       "items": 117,
       "coordinated": 9,
       "average_precision": 0.3259586176927575,
       "random_average_precision": 0.0028399917717532885,
       "roc_auc": 0.7611149115848778
     },
-    "V4_weighted_all_links": {
+    "all_links_weighted": {
       "items": 117,
       "coordinated": 9,
       "average_precision": 0.32594326153295206,
       "random_average_precision": 0.0028399917717532885,
       "roc_auc": 0.760292449232054
     },
-    "V5_weighted_strong": {
+    "confirmed_links_weighted": {
       "items": 117,
       "coordinated": 9,
       "average_precision": 0.32596060337571325,
       "random_average_precision": 0.0028399917717532885,
       "roc_auc": 0.7612392372893745
     },
-    "V6_pair_weighted_strong": {
+    "confirmed_links_pair_model_removals": {
       "items": 117,
       "coordinated": 9,
       "average_precision": 0.3259586176927575,
       "random_average_precision": 0.0028399917717532885,
       "roc_auc": 0.7611149115848778
     },
-    "V7_gold_pair_weighted_strong": {
+    "confirmed_links_pair_model_gold": {
       "items": 117,
       "coordinated": 9,
       "average_precision": 0.32596439957922896,

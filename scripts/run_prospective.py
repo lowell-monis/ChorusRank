@@ -7,7 +7,7 @@ preprocessing. An account counts as newly removed when its first takedown or sus
 snapshot's reference time and it was not a y_strict positive at the snapshot. Accounts already positive at
 the snapshot are left out, so every account scored here was a negative or unknown when the scores were made.
 
-Each score from the snapshot run is measured: the classifier's out-of-fold score (V0), every propagation
+Each score from the snapshot run is measured: the classifier's out-of-fold score (classifier_alone), every propagation
 variant, the isolation forest, and the 20-minute rule. Output is data/processed/models/<snapshot>/<label>/
 prospective.json.
 """
@@ -69,11 +69,11 @@ def main():
     y = new.reindex(pool).fillna(False).astype(int)
 
     path = run / "all_scores.parquet" if (run / "all_scores.parquet").exists() else run / "scores.parquet"
-    scores = {"V0_classifier": pd.read_parquet(path).set_index("did")["score"]}
+    scores = {"classifier_alone": pd.read_parquet(path).set_index("did")["score"]}
     prop = run / "propagation_scores.parquet"
     if prop.exists():
         p = pd.read_parquet(prop).set_index("did")
-        scores |= {c: p[c] for c in p.columns if c.startswith("V") and c != "V0_classifier"}
+        scores |= {c: p[c] for c in p.columns if c != "classifier_alone"}
     X = features[group_columns(features.columns, "pct")]
     scores["isolation_forest"] = pd.Series(Detector("isolation_forest").fit(X).score(X), index=features.index)
     scores["20_minute_rule"] = features["s_sync_rule"].fillna(0)

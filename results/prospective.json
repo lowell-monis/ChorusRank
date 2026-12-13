@@ -6,7 +6,7 @@
   "accounts": 31946,
   "newly_removed": 32,
   "scores": {
-    "V0_classifier": {
+    "classifier_alone": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
@@ -19,7 +19,7 @@
       "precision_at_200": 0.005,
       "lift_at_200": 4.991562500000001
     },
-    "V3_unweighted_strong": {
+    "confirmed_links_unweighted": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
@@ -32,7 +32,7 @@
       "precision_at_200": 0.005,
       "lift_at_200": 4.991562500000001
     },
-    "V4_weighted_all_links": {
+    "all_links_weighted": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
@@ -45,7 +45,7 @@
       "precision_at_200": 0.005,
       "lift_at_200": 4.991562500000001
     },
-    "V5_weighted_strong": {
+    "confirmed_links_weighted": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
@@ -58,7 +58,7 @@
       "precision_at_200": 0.005,
       "lift_at_200": 4.991562500000001
     },
-    "V6_pair_weighted_strong": {
+    "confirmed_links_pair_model_removals": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
@@ -71,7 +71,7 @@
       "precision_at_200": 0.005,
       "lift_at_200": 4.991562500000001
     },
-    "V7_gold_pair_weighted_strong": {
+    "confirmed_links_pair_model_gold": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
@@ -84,7 +84,7 @@
       "precision_at_200": 0.005,
       "lift_at_200": 4.991562500000001
     },
-    "V2_sybilhunter_no_restart": {
+    "sybilhunter_walk": {
       "accounts": 31946,
       "positives": 32,
       "positive_share": 0.0010016903524697927,
