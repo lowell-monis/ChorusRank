@@ -14,6 +14,12 @@ Steps:
 
 Posts made at or after an account's first removal evidence are dropped first, as for the content and timing
 features. Output is data/processed/dynamic/<snapshot>/.
+
+--version text_5_minutes and --version text_same_day run the same steps as a check, on links from near-duplicate
+posts alone, with no shared web links and no reply or mention targets. The first keeps the five-minute window of
+the main graph. The second links any two accounts that posted near-identical text within a day of each other,
+which in a daily slice means on the same day. Each writes to a folder of its name inside the main output folder,
+and the moving windows are built for the main version only.
 """
 
 from __future__ import annotations
@@ -39,6 +45,21 @@ from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
 FIRST_DAY, LAST_DAY = "2026-10-22", "2026-10-29"
 MAIN_THETA, CHECK_THETAS = 0.3, (0.2, 0.5)
+VERSIONS = {"main": {"kinds": None, "window": 300},
+            "text_5_minutes": {"kinds": ["nd"], "window": 300},
+            "text_same_day": {"kinds": ["nd"], "window": 86400}}
+
+
+def version_dir(snap: str, version: str) -> Path:
+    """
+    Output folder of one version of the dynamic graph.
+
+    :param snap: str, snapshot date
+    :param version: str, main or one of the text-only checks
+    :returns: Path, folder
+    """
+    out = stage_dir("dynamic", snap)
+    return out if version == "main" else out / version
 
 
 def parse_args():
@@ -51,6 +72,7 @@ def parse_args():
     ap.add_argument("step", choices=["build", "compare", "gold"])
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     ap.add_argument("--batches", default=None, help="comma-separated gold batches to read, every batch when omitted")
+    ap.add_argument("--version", choices=list(VERSIONS), default="main", help="main graph or a text-only check")
     return ap.parse_args()
 
 
@@ -91,19 +113,24 @@ def summary(dyn, events, order) -> dict:
             "life_cycle_table": lifecycle_table(events, order).to_dict(orient="index")}
 
 
-def build(snap: str) -> None:
+def build(snap: str, version: str = "main") -> None:
     """
     Build the main setting and the checks, and write the life-cycle tables and the dynamic features.
 
     :param snap: str, snapshot date
+    :param version: str, main or one of the text-only checks
     """
+    setting = VERSIONS[version]
     items = items_before_removal(snap)
-    out = stage_dir("dynamic", snap)
+    if setting["kinds"]:
+        items = {k: v for k, v in items.items() if k in setting["kinds"]}
+    out = version_dir(snap, version)
     out.mkdir(parents=True, exist_ok=True)
-    report = {"first_day": FIRST_DAY, "last_day": LAST_DAY, "main_theta": MAIN_THETA}
+    report = {"version": version, "item_kinds": sorted(items), "window_seconds": setting["window"],
+              "first_day": FIRST_DAY, "last_day": LAST_DAY, "main_theta": MAIN_THETA}
     daily = daily_slices(FIRST_DAY, LAST_DAY)
     order = [s[0] for s in daily]
-    edges, comms = slice_graphs(items, daily)
+    edges, comms = slice_graphs(items, daily, setting["window"])
     report["slices"] = {s: {"links": int(len(edges[s])), "communities": len(comms[s])} for s in order}
     for theta in (MAIN_THETA, *CHECK_THETAS):
         dyn, events = track(comms, order, theta)
@@ -112,12 +139,13 @@ def build(snap: str) -> None:
               f"{report[f'daily_theta_{theta}']['lasting_two_or_more_slices']} last two or more slices")
         if theta == MAIN_THETA:
             main_dyn, main_events = dyn, events
-    moving = moving_slices(FIRST_DAY, LAST_DAY)
-    m_order = [s[0] for s in moving]
-    m_edges, m_comms = slice_graphs(items, moving)
-    m_dyn, m_events = track(m_comms, m_order, MAIN_THETA)
-    report["moving_3_day_theta_0.3"] = summary(m_dyn, m_events, m_order)
-    print(f"moving windows: {len(m_dyn)} dynamic communities")
+    if version == "main":
+        moving = moving_slices(FIRST_DAY, LAST_DAY)
+        m_order = [s[0] for s in moving]
+        m_edges, m_comms = slice_graphs(items, moving)
+        m_dyn, m_events = track(m_comms, m_order, MAIN_THETA)
+        report["moving_3_day_theta_0.3"] = summary(m_dyn, m_events, m_order)
+        print(f"moving windows: {len(m_dyn)} dynamic communities")
     feats = dynamic_features(edges, main_dyn, order)
     feats.to_parquet(out / "features.parquet")
     pos = {s: i for i, s in enumerate(order)}
@@ -129,26 +157,28 @@ def build(snap: str) -> None:
     (out / "report.json").write_text(json.dumps(report, indent=2, default=str))
 
 
-def lifetime_of_accounts(snap: str) -> pd.Series:
+def lifetime_of_accounts(snap: str, version: str = "main") -> pd.Series:
     """
     Longest lifetime, in daily slices, of any dynamic community each account belonged to.
 
     :param snap: str, snapshot date
+    :param version: str, main or one of the text-only checks
     :returns: Series, lifetime per account
     """
-    m = pd.read_parquet(stage_dir("dynamic", snap) / "members.parquet")
+    m = pd.read_parquet(version_dir(snap, version) / "members.parquet")
     return m.groupby("did")["lifetime"].max()
 
 
-def compare(snap: str) -> None:
+def compare(snap: str, version: str = "main") -> None:
     """
     The selected removal classifier with and without the dynamic group on the locked test split, and the removal
     rate by community lifetime.
 
     :param snap: str, snapshot date
+    :param version: str, main or one of the text-only checks
     """
     full = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
-    dyn = pd.read_parquet(stage_dir("dynamic", snap) / "features.parquet")
+    dyn = pd.read_parquet(version_dir(snap, version) / "features.parquet")
     full = full.join(dyn).fillna({c: 0 for c in dyn.columns})
     table = target(full, "y_strict")
     X, y, groups = table, table["y"].to_numpy(), table["group"].to_numpy()
@@ -159,7 +189,7 @@ def compare(snap: str) -> None:
         f = select_and_test(best, X[group_columns(table.columns, fs)], y, groups, train, test)
         result[fs] = {"validation_average_precision": f.validation_ap, "test": f.test}
         print(f"  {fs} test {f.test['average_precision']:.3f}")
-    life = lifetime_of_accounts(snap).reindex(full.index).fillna(0)
+    life = lifetime_of_accounts(snap, version).reindex(full.index).fillna(0)
     removed = full["y_strict"].eq(1)
     bands = {"no dynamic community": life == 0, "one slice": life == 1, "two slices": life == 2,
              "three or more slices": life >= 3}
@@ -167,15 +197,16 @@ def compare(snap: str) -> None:
                                          "removed_share": float(removed[m].mean()) if m.any() else None}
                                      for k, m in bands.items()}
     result["base_rate"] = float(removed.mean())
-    (stage_dir("dynamic", snap) / "compare.json").write_text(json.dumps(result, indent=2, default=float))
+    (version_dir(snap, version) / "compare.json").write_text(json.dumps(result, indent=2, default=float))
     print(json.dumps(result["removal_by_lifetime"], indent=2))
 
 
-def gold(snap: str) -> None:
+def gold(snap: str, version: str = "main") -> None:
     """
     Share of gold accounts judged coordinated by how long their dynamic community lasted.
 
     :param snap: str, snapshot date
+    :param version: str, main or one of the text-only checks
     """
     out = stage_dir("gold", snap)
     settled = run_gold.settled_batches(out)
@@ -186,14 +217,14 @@ def gold(snap: str) -> None:
                                               how="inner")
     acc = acc[acc["final"] != "UNCERTAIN"]
     is_gold = acc["final"] == "INAUTHENTIC_COORDINATED"
-    life = lifetime_of_accounts(snap).reindex(acc["id"]).fillna(0).set_axis(acc.index)
+    life = lifetime_of_accounts(snap, version).reindex(acc["id"]).fillna(0).set_axis(acc.index)
     p = acc["inclusion_probability"]
     report = {"settled_batches": settled, "gold_accounts": int(len(acc)), "gold_coordinated": int(is_gold.sum()),
               "in_any_dynamic_community": weighted_flag(is_gold, life >= 1, p),
               "community_lasting_two_or_more_slices": weighted_flag(is_gold, life >= 2, p),
               "by_lifetime": {k: {"accounts": int(m.sum()), "coordinated": int((m & is_gold).sum())}
                               for k, m in {"none": life == 0, "one slice": life == 1, "two or more": life >= 2}.items()}}
-    (stage_dir("dynamic", snap) / "gold.json").write_text(json.dumps(report, indent=2, default=float))
+    (version_dir(snap, version) / "gold.json").write_text(json.dumps(report, indent=2, default=float))
     print(json.dumps(report, indent=2, default=float))
 
 
@@ -203,7 +234,7 @@ def main():
     snap = snapshot_name(args.snapshot)
     if args.batches:
         run_gold.ONLY_BATCHES = {int(b) for b in args.batches.split(",")}
-    {"build": build, "compare": compare, "gold": gold}[args.step](snap)
+    {"build": build, "compare": compare, "gold": gold}[args.step](snap, args.version)
 
 
 if __name__ == "__main__":

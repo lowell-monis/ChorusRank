@@ -47,3 +47,17 @@ def test_features_and_table():
 def test_daily_slices_start_with_an_earlier_slice():
     s = daily_slices("2026-10-22", "2026-10-29")
     assert s[0][0] == "earlier" and len(s) == 9 and s[-1][0] == "10-29"
+
+
+def test_text_only_same_day_links_posts_hours_apart_but_five_minutes_does_not():
+    from chorusrank.graph.dynamic import daily_slices, slice_graphs
+
+    day = pd.Timestamp("2026-10-23", tz="UTC").value / 1e9
+    nd = pd.DataFrame({"event_id": range(6), "did": ["a", "b", "c", "a", "b", "c"],
+                       "item": [1, 1, 1, 2, 2, 2], "ts": [day + 3600 * h for h in (1, 4, 8, 2, 5, 9)]})
+    slices = daily_slices("2026-10-22", "2026-10-24")
+    edges_5, comms_5 = slice_graphs({"nd": nd}, slices, window=300)
+    edges_day, comms_day = slice_graphs({"nd": nd}, slices, window=86400)
+    assert len(edges_5["10-23"]) == 0
+    assert len(edges_day["10-23"]) == 3
+    assert list(comms_day["10-23"].values()) == [frozenset({"a", "b", "c"})]
