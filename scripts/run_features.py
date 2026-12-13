@@ -6,7 +6,7 @@ import argparse
 import json
 
 from chorusrank.features import GROUPS, build, group_columns
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 
 def parse_args():
@@ -17,8 +17,8 @@ def parse_args():
     """
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
-    ap.add_argument("--similarity", default=SIMILARITY_RUN)
-    ap.add_argument("--graph", default=GRAPH_RUN)
+    ap.add_argument("--similarity", default=None)
+    ap.add_argument("--graph", default=None)
     return ap.parse_args()
 
 

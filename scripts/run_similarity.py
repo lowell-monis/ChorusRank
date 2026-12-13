@@ -1,6 +1,7 @@
 """
 Run near-duplicate detection on the preprocessed snapshot and write clusters, pairs, signatures, and a
-validation report to data/processed/similarity/<snapshot>/<setting>.
+validation report to data/processed/similarity/<snapshot>/, or to a folder named after the settings inside it
+when they differ from the main ones.
 """
 
 import argparse
@@ -52,7 +53,7 @@ def main():
     """Load the snapshot, run near-duplicate detection, validate it, and write the outputs."""
     args = parse_args()
     snap = snapshot_name(args.snapshot)
-    posts = pd.read_parquet(stage_dir("pp", snap) / "posts.parquet",
+    posts = pd.read_parquet(stage_dir("clean", snap) / "posts.parquet",
                             columns=["event_id", "did", "handle", "ts", "query_tag", "norm_text", "n_content_tokens", "similarity_eligible"])
     posts = posts[posts["similarity_eligible"]]
     cfg = SimilarityConfig(shingle=args.shingle, k=args.k or (5 if args.shingle == "char" else 3), threshold=args.threshold)
@@ -68,7 +69,9 @@ def main():
     if not args.no_validate:
         report["validation"] = band_grid(res.signatures, res.shingle_sets, cfg.threshold)
 
-    out = stage_dir("similarity", snap, f"{cfg.shingle}{cfg.k}_t{cfg.threshold}")
+    setting = f"{cfg.shingle}{cfg.k}_t{cfg.threshold}"
+    # the main setting writes to the snapshot folder, any other to a folder named after it
+    out = stage_dir("similarity", snap, None if setting == "char5_t0.6" else setting)
     write_outputs(out, res, posts.set_index("event_id")[["did", "handle", "ts", "query_tag"]], report)
     print(json.dumps({k: v for k, v in report.items() if k != "s_curve"}, indent=2, default=str))
     print(f"written to {out}")

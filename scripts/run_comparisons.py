@@ -29,7 +29,7 @@ from chorusrank.graph.comparisons import (
 from chorusrank.models.evaluate import target
 from chorusrank.models.metrics import bootstrap_interval, summary
 from chorusrank.models.splits import holdout
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 
 def parse_args():
@@ -131,12 +131,12 @@ def main():
     """Run the three detectors and write the comparison."""
     args = parse_args()
     snap = snapshot_name(args.snapshot)
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     posts = pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts", "collection", "reposted_uri", "quote_uri"])
-    sim_posts = pd.read_parquet(stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet")
+    sim_posts = pd.read_parquet(stage_dir("similarity", snap) / "posts.parquet")
     tables = item_tables(sim_posts, posts.dropna(subset=["ts"]), pd.read_parquet(pp / "post_entities.parquet"),
                          pd.read_parquet(pp / "interactions.parquet"))
-    graph = stage_dir("graph", snap, GRAPH_RUN)
+    graph = stage_dir("graph", snap)
     edges = pd.read_parquet(graph / "edges.parquet")
     communities = pd.read_parquet(graph / "communities.parquet").set_index("did")["community"]
     full = pd.read_parquet(stage_dir("features", snap) / "features.parquet")

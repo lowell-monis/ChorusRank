@@ -62,8 +62,8 @@ def fake_sample(monkeypatch, found):
     from chorusrank import sample
 
     def make(out, snap):
-        (out / "processed" / "pp" / snap).mkdir(parents=True)
-        (out / "processed" / "pp" / snap / "accounts.parquet").write_text("new")
+        (out / "processed" / "clean" / snap).mkdir(parents=True)
+        (out / "processed" / "clean" / snap / "accounts.parquet").write_text("new")
         (out / "snapshot" / snap).mkdir(parents=True)
         (out / "snapshot" / snap / "manifest.json").write_text("{}")
         return {"accounts": 5}
@@ -77,7 +77,7 @@ def test_build_replaces_the_sample_only_when_nothing_leaks(tmp_path, monkeypatch
     import pytest
 
     out = tmp_path / "sample_data"
-    old = out / "processed" / "pp" / "2026-12-06"
+    old = out / "processed" / "clean" / "2026-12-06"
     old.mkdir(parents=True)
     (old / "accounts.parquet").write_text("old")
     sample = fake_sample(monkeypatch, {"account_ids": 1, "handles": 0})

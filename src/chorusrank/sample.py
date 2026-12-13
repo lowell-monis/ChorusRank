@@ -235,7 +235,7 @@ def popular(values: pd.Series, owners: pd.Series, at_least: int = 20) -> set:
 
 def make_sample(out: Path, snap: str, largest: int = 15, others: int = 2000) -> dict:
     """
-    Write the pseudonymised sample under out/processed/pp/<snapshot>/ and a stub snapshot manifest.
+    Write the pseudonymised sample under out/processed/clean/<snapshot>/ and a stub snapshot manifest.
 
     :param out: Path, sample root folder
     :param snap: str, snapshot date
@@ -243,7 +243,7 @@ def make_sample(out: Path, snap: str, largest: int = 15, others: int = 2000) -> 
     :param others: int, random extra accounts
     :returns: dict, rows written per table
     """
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
     dids = set(choose_accounts(features, largest, others))
     entities = pd.read_parquet(pp / "post_entities.parquet")
@@ -254,7 +254,7 @@ def make_sample(out: Path, snap: str, largest: int = 15, others: int = 2000) -> 
     # a popular domain that is also someone's handle is hashed too
     handles = set(pd.read_parquet(pp / "accounts.parquet", columns=["handle"])["handle"].dropna().str.lower())
     scrub = Scrubber(domains - handles, tags - handles)
-    target = out / "processed" / "pp" / snap
+    target = out / "processed" / "clean" / snap
     target.mkdir(parents=True, exist_ok=True)
     counts = {}
     for name in TABLES:
@@ -282,12 +282,12 @@ def leaks(out: Path, snap: str) -> dict:
     :param snap: str, snapshot date
     :returns: dict, number of hits per kind, all zero when the sample is safe
     """
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     accounts = pd.read_parquet(pp / "accounts.parquet")
     posts = pd.read_parquet(pp / "posts.parquet")
     texts, everything = [], []
     for name in TABLES:
-        df = pd.read_parquet(out / "processed" / "pp" / snap / f"{name}.parquet")
+        df = pd.read_parquet(out / "processed" / "clean" / snap / f"{name}.parquet")
         for col in df.columns[df.dtypes == object]:
             values = []
             for v in df[col].dropna():
@@ -312,9 +312,9 @@ def leaks(out: Path, snap: str) -> dict:
 
 RESULT_FILES = {
     "label_counts": None,
-    "similarity": ("similarity", "char5_t0.6", "report.json"),
-    "graph": ("graph", "w300_all_nd-link-target", "report.json"),
-    "significance": ("significance", "w300_all_nd-link-target", "report.json"),
+    "similarity": ("similarity", None, "report.json"),
+    "graph": ("graph", None, "report.json"),
+    "significance": ("significance", None, "report.json"),
     "features": ("features", None, "report.json"),
     "after_label": ("features", None, "after_label.json"),
     "models": ("models", "y_strict", "report.json"),
@@ -358,7 +358,7 @@ def save_results(dest: Path, snap: str) -> list:
     written = []
     for name, where in RESULT_FILES.items():
         if where is None:
-            labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet")
+            labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet")
             text = json.dumps({y: {"positive": int(labels[y].eq(1).sum()), "negative": int(labels[y].eq(0).sum()),
                                    "unknown": int(labels[y].isna().sum())}
                                for y in ("y_strict", "y_sustained", "y_coord", "y_broad")}, indent=2)
@@ -392,7 +392,7 @@ def build(out: Path, snap: str) -> dict:
         found = leaks(tmp, snap)
         if any(found.values()):
             raise SystemExit(f"the new sample leaks {found}, so it was not written")
-        for part in (Path("processed") / "pp" / snap, Path("snapshot") / snap):
+        for part in (Path("processed") / "clean" / snap, Path("snapshot") / snap):
             shutil.rmtree(out / part, ignore_errors=True)
             (out / part).parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(tmp / part), str(out / part))

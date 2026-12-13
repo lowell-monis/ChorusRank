@@ -1,7 +1,8 @@
 """
 Cluster significance test on the preprocessed snapshot. Tests every near-duplicate cluster and every Louvain
 community for tighter timing than chance, runs the twenty-minute synchrony baseline, and writes per-cluster
-and per-account results to data/processed/significance/<snapshot>/<graph setting>.
+and per-account results to data/processed/significance/<snapshot>/, or to a folder named after the graph
+setting inside it when it is not the main graph.
 
 Near-duplicate clusters are formed from text alone, so their test is clean. Communities were built from
 posts that were already close in time, so their p-values are descriptive only.
@@ -17,7 +18,7 @@ from chorusrank.graph.significance import (
     StratumShuffler, community_rows, nd_rows, permutation_test, post_strata, synchrony_baseline, select_testable,
 )
 from chorusrank.topics import family
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 
 
@@ -29,8 +30,8 @@ def parse_args():
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
-    ap.add_argument("--similarity", default=SIMILARITY_RUN, help="similarity run folder")
-    ap.add_argument("--graph", default=GRAPH_RUN, help="graph run folder")
+    ap.add_argument("--similarity", default=None, help="similarity run folder")
+    ap.add_argument("--graph", default=None, help="graph run folder")
     ap.add_argument("--perms", type=int, default=1000)
     ap.add_argument("--max-pairs", type=int, default=2000)
     ap.add_argument("--alpha", type=float, default=0.05)
@@ -83,7 +84,7 @@ def main():
     """Run both tests and the baseline, then write the tables and report."""
     args = parse_args()
     snap = snapshot_name(args.snapshot)
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     posts = pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts", "query_tag"]).dropna(subset=["ts"])
     posts = posts.reset_index(drop=True).assign(family=lambda d: family(d["query_tag"]))
     pos = pd.Series(posts.index, index=posts["event_id"])

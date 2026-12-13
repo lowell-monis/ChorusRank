@@ -13,7 +13,7 @@ uv run python -m chorusrank.preprocess --snapshot 2026-12-06    # a given snapsh
 uv run python -m chorusrank.preprocess --help                   # all settings
 ```
 
-Output goes to `data/processed/pp/<snapshot>/`. `report.md` in that folder summarizes every step and is
+Output goes to `data/processed/clean/<snapshot>/`. `report.md` in that folder summarizes every step and is
 worth reading after each run.
 
 Optional:

@@ -31,7 +31,7 @@ from chorusrank.models.extension import weighted_brier  # noqa: E402
 from chorusrank.models.nongold import (POSITIVE, LabelModel, elkan_noto, fit_weighted, labelling_functions,  # noqa: E402
                                        ripper_fires, summarize_functions)
 from chorusrank.models.splits import grouped_folds  # noqa: E402
-from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir  # noqa: E402
+from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
 
 def parse_args():
@@ -76,7 +76,7 @@ def build(snap: str) -> None:
     :param snap: str, snapshot date
     """
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
-    labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")
+    labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")
     X = features[group_columns(features.columns, "pctsg")]
     # an account labelled before any of its posts is unlabelled here, since its features are empty
     usable = ~features["no_activity_before_label"].fillna(False).astype(bool).to_numpy()
@@ -86,7 +86,7 @@ def build(snap: str) -> None:
     print(f"positive-unlabelled correction done, c = {pu['c']:.3f}")
     ripper = ripper_fires(X, s, groups)
     comparisons = pd.read_parquet(stage_dir("comparisons", snap) / "accounts.parquet").set_index("did")
-    timing = pd.read_parquet(stage_dir("significance", snap, GRAPH_RUN) / "accounts.parquet").set_index("did")
+    timing = pd.read_parquet(stage_dir("significance", snap) / "accounts.parquet").set_index("did")
     L = labelling_functions(labels, features, comparisons, timing, ripper)
     model = LabelModel().fit(L)
     p = model.predict_proba(L)

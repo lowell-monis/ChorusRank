@@ -63,7 +63,7 @@ def main():
 
     new = removed_after(load("status_history", followup, out_dir=FOLLOWUP_DIR), cutoff)
     run = stage_dir("models", snap, args.label)
-    labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")["y_strict"]
+    labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")["y_strict"]
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
     pool = labels.index[labels.ne(1)]
     y = new.reindex(pool).fillna(False).astype(int)

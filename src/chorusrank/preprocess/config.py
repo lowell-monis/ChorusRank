@@ -18,7 +18,7 @@ class Config:
     :param from_mongo: bool, read live Atlas instead of the snapshot, only for debugging
     :param mongo_uri: str or None, connection string for from_mongo, MONGO_URI when None
     :param mongo_db: str, database name for from_mongo
-    :param out_dir: str or None, output folder, data/processed/pp/<snapshot> when None
+    :param out_dir: str or None, output folder, data/processed/clean/<snapshot> when None
     :param write_mongo: bool, also write the tables to pp_ collections in Atlas
     :param repost_times: str or None, parquet from scripts/backfill_repost_times.py, found automatically when None
     :param mask_numbers: bool, replace every digit run with 0 so templates with different amounts match

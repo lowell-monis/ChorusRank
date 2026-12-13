@@ -82,7 +82,7 @@ def main():
 
     c = cases(test, args.cases)
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     accounts = pd.read_parquet(pp / "accounts.parquet").set_index("did")
     labels = pd.read_parquet(pp / "labels.parquet").set_index("did")
     posts = pd.read_parquet(pp / "posts.parquet", columns=["did", "created_ts", "text"])

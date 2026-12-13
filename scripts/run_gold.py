@@ -61,7 +61,7 @@ from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_clust
                               propagate_scores, usable_variants, with_edge_evidence)
 from chorusrank.models import make_classifier, positive_score, summary
 from chorusrank.models import Detector
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 ANNOTATORS = ("annotator_1", "annotator_2")
 INSTRUCTIONS = [
@@ -151,12 +151,12 @@ def sample(snap: str, per_stratum: int, force: bool, batch: int = 1) -> None:
     if key_path.exists() and not force:
         raise SystemExit(f"{key_path} already exists, pass --force to draw it again")
     out.mkdir(parents=True, exist_ok=True)
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     accounts = pd.read_parquet(pp / "accounts.parquet")
     posts = pd.read_parquet(pp / "posts.parquet")
-    sim_posts = pd.read_parquet(stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet")
-    clusters = pd.read_parquet(stage_dir("significance", snap, GRAPH_RUN) / "nd_clusters.parquet")
-    edges = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet")
+    sim_posts = pd.read_parquet(stage_dir("similarity", snap) / "posts.parquet")
+    clusters = pd.read_parquet(stage_dir("significance", snap) / "nd_clusters.parquet")
+    edges = pd.read_parquet(stage_dir("graph", snap) / "edges.parquet")
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
 
     X = features[group_columns(features.columns, "pct")]
@@ -263,7 +263,7 @@ def score(snap: str) -> None:
     :param snap: str, snapshot date
     """
     out = stage_dir("gold", snap)
-    labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")["y_strict"]
+    labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")["y_strict"]
     report, pooled = {"agreement_by_batch": {}}, {"clusters": [], "accounts": []}
     for b in batch_numbers(out):
         both = {}
@@ -354,7 +354,7 @@ def evaluate(snap: str, label: str) -> None:
         run = stage_dir("models", snap, label)
         path = run / "all_scores.parquet" if (run / "all_scores.parquet").exists() else run / "scores.parquet"
         prior = pd.read_parquet(path).set_index("did")["score"]
-        edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"), run)
+        edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap) / "edges.parquet"), run)
         chosen = json.loads((run / "propagation.json").read_text()) if (run / "propagation.json").exists() else {}
         scores = {"classifier_alone": prior}
         for name, options in usable_variants(edges).items():
@@ -365,7 +365,7 @@ def evaluate(snap: str, label: str) -> None:
         scores["isolation_forest"] = pd.Series(Detector("isolation_forest").fit(X).score(X), index=features.index)
         report["account_scores"] = {name: weighted_ranking(gold, s.reindex(did).set_axis(acc.index), p)
                                     for name, s in scores.items()}
-        labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")["y_strict"]
+        labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")["y_strict"]
         f = features.reindex(did).set_axis(acc.index)
         flags = {"removed_by_bluesky_y_strict": labels.reindex(did).eq(1).set_axis(acc.index),
                  "20_minute_rule": f["s_sync_rule"].fillna(0) > 0,
@@ -406,7 +406,7 @@ def pairs(snap: str, label: str) -> None:
     final = settled_labels(out, settled, "clusters")
     final = final[final != "UNCERTAIN"]
     run = stage_dir("models", snap, label)
-    edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"), run)
+    edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap) / "edges.parquet"), run)
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
 
     P = with_edge_evidence(cluster_pairs(cluster_members(out, settled), (final == "COORDINATED").to_dict()), edges)
@@ -452,7 +452,7 @@ def links(snap: str, label: str) -> None:
     final = final[final != "UNCERTAIN"]
     members = cluster_members(out, settled)
     clusters = {item: (members[item], value == "COORDINATED") for item, value in final.items() if item in members}
-    edges = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet")
+    edges = pd.read_parquet(stage_dir("graph", snap) / "edges.parquet")
     features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
     y = link_labels(edges, accounts, clusters)
     components = link_components(edges)

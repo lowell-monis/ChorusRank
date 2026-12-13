@@ -36,10 +36,6 @@ env.bak/
 venv.bak/
 
 # Data directories (exclude large datasets from git)
-data/raw/*
-!data/raw/.gitkeep
-data/enriched/*
-!data/enriched/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
 
@@ -71,8 +67,11 @@ data/export/
 
 # outputs of the guided notebook on the sample, rebuilt on every run
 sample_data/processed/*
-!sample_data/processed/pp/
-!sample_data/processed/pp/**/*.parquet
+!sample_data/processed/clean/
+!sample_data/processed/clean/**/*.parquet
 
 # planning and reproduction notes, kept locally until needed
 archive/docs/
+
+# old graph settings moved out of the data folder, they hold account identifiers
+archive/data/

@@ -2,7 +2,7 @@
 Run the full preprocessing pipeline on the frozen snapshot.
 
 uv run python -m chorusrank.preprocess
-uv run python -m chorusrank.preprocess --snapshot 2026-12-06 --out data/processed/pp/2026-12-06
+uv run python -m chorusrank.preprocess --snapshot 2026-12-06 --out data/processed/clean/2026-12-06
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ def run(cfg: Config) -> dict:
     t0 = time.time()
     snap = cfg.snapshot or snapshot.latest_snapshot().name
     cfg.snapshot = snap
-    out = Path(cfg.out_dir) if cfg.out_dir else ROOT / "data" / "processed" / "pp" / snap
+    out = Path(cfg.out_dir) if cfg.out_dir else ROOT / "data" / "processed" / "clean" / snap
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((snapshot.SNAPSHOT_DIR / snap / "manifest.json").read_text())
     reference_time = pd.Timestamp(manifest.get("reference_time") or manifest["exported_at"])
@@ -154,7 +154,7 @@ def parse_args(argv=None) -> Config:
     ap.add_argument("--from-mongo", action="store_true", help="read live Atlas instead of the snapshot")
     ap.add_argument("--mongo-uri", help="MONGO_URI when omitted")
     ap.add_argument("--db", default="ChorusRank")
-    ap.add_argument("--out", help="output folder, data/processed/pp/<snapshot> when omitted")
+    ap.add_argument("--out", help="output folder, data/processed/clean/<snapshot> when omitted")
     ap.add_argument("--write-mongo", action="store_true", help="also replace the pp_ collections in Atlas")
     ap.add_argument("--repost-times", help="repost backfill parquet, found automatically when omitted")
     ap.add_argument("--bucket-widths", default="60,300,900", help="seconds, comma separated")

@@ -22,7 +22,7 @@ from sklearn.model_selection import StratifiedKFold
 
 from chorusrank.features import group_columns
 from chorusrank.models import grouped_folds, make_classifier, positive_score, target
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 RECORD_BINS = [0, 1, 2, 5, np.inf]
 RECORD_LABELS = ["1", "2", "3-5", "6+"]
@@ -63,9 +63,9 @@ def overlap(snap: str, removed: pd.Series) -> dict:
     :param removed: Series, True for removed accounts, indexed by did
     :returns: dict, base rate and removal_rate per group
     """
-    sim = pd.read_parquet(stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet")
-    edges = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet")
-    sig = pd.read_parquet(stage_dir("significance", snap, GRAPH_RUN) / "accounts.parquet").set_index("did")
+    sim = pd.read_parquet(stage_dir("similarity", snap) / "posts.parquet")
+    edges = pd.read_parquet(stage_dir("graph", snap) / "edges.parquet")
+    sig = pd.read_parquet(stage_dir("significance", snap) / "accounts.parquet").set_index("did")
     accounts = sim.groupby("nd_cluster")["did"].nunique()
     shared = sim.loc[sim["nd_cluster"].isin(accounts.index[accounts >= 2]), "did"]
     groups = {"shared_near_duplicate": shared, "co_activity_graph": pd.concat([edges["a"], edges["b"]]),
@@ -143,7 +143,7 @@ def main():
     run = stage_dir("models", snap, args.label)
     report = json.loads((run / "report.json").read_text())
     best = report["best_classifier"]
-    accounts = pd.read_parquet(stage_dir("pp", snap) / "accounts.parquet").set_index("did")
+    accounts = pd.read_parquet(stage_dir("clean", snap) / "accounts.parquet").set_index("did")
     removed = accounts[args.label].eq(1)
 
     table = target(pd.read_parquet(stage_dir("features", snap) / "features.parquet"), args.label)

@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import run_gold  # noqa: E402
 
 from chorusrank.gold import share_by, weighted_flag  # noqa: E402
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir  # noqa: E402
+from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
 
 def parse_args():
@@ -62,15 +62,15 @@ def groups(snap: str, alpha: float) -> dict:
            for name in ["coornet_links", "coornet_texts_and_links"]}
     farres = comp.index[comp["farres_flag"].fillna(False).astype(bool)]
     out["farres_triads"] = pd.DataFrame({"did": farres, "group": 0})
-    sig = stage_dir("significance", snap, GRAPH_RUN)
+    sig = stage_dir("significance", snap)
     nd = pd.read_parquet(sig / "nd_clusters.parquet")
     in_sync = set(nd.loc[nd["q"] <= alpha, "cluster_key"])
-    posts = pd.read_parquet(stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet", columns=["did", "nd_cluster"])
+    posts = pd.read_parquet(stage_dir("similarity", snap) / "posts.parquet", columns=["did", "nd_cluster"])
     posts = posts[posts["nd_cluster"].isin(in_sync)].drop_duplicates(["did", "nd_cluster"])
     out["timing_clusters"] = posts.rename(columns={"nd_cluster": "group"})
     cc = pd.read_parquet(sig / "community_clusters.parquet")
     sync_comm = set(cc.loc[cc["q"] <= alpha, "cluster_key"])
-    comm = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "communities.parquet").set_index("did")["community"]
+    comm = pd.read_parquet(stage_dir("graph", snap) / "communities.parquet").set_index("did")["community"]
     out["timing_communities"] = comm[comm.isin(sync_comm)].rename("group").reset_index()
     return out
 
@@ -104,7 +104,7 @@ def main():
     snap = snapshot_name(args.snapshot)
     if args.batches:
         run_gold.ONLY_BATCHES = {int(b) for b in args.batches.split(",")}
-    labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did")
+    labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did")
     removed = labels["y_strict"].eq(1).astype(int)
     base_rate = float(removed.mean())
     found = groups(snap, args.alpha)

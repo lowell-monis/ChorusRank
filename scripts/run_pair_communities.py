@@ -21,7 +21,7 @@ import json
 import pandas as pd
 
 from chorusrank.graph import attach_pair_scores, louvain_on_edges
-from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 
 def parse_args():
@@ -76,7 +76,7 @@ def main():
     args = parse_args()
     snap = snapshot_name(args.snapshot)
     gold = stage_dir("gold", snap)
-    edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"),
+    edges = attach_pair_scores(pd.read_parquet(stage_dir("graph", snap) / "edges.parquet"),
                                stage_dir("models", snap, args.label))
     held = pd.read_parquet(gold / "pair_held_out.parquet")
     scored = edges.merge(held[["a", "b", "held_out_score"]].drop_duplicates(["a", "b"]), on=["a", "b"], how="left")

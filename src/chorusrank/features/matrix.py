@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..paths import GRAPH_RUN, SIMILARITY_RUN, stage_dir
+from ..paths import stage_dir
 from ..topics import family
 from .account import LOG_COLUMNS, before_label, content_features, log_counts, profile_features, timing_features
 from .network import campaign_groups, graph_features, similarity_features
@@ -43,16 +43,16 @@ def account_context(posts: pd.DataFrame, dids: pd.Index) -> pd.DataFrame:
                          "family": p.groupby("did")["family"].agg(main)}).reindex(dids)
 
 
-def build(snap: str | None = None, similarity_run: str = SIMILARITY_RUN, graph_run: str = GRAPH_RUN) -> pd.DataFrame:
+def build(snap: str | None = None, similarity_run: str | None = None, graph_run: str | None = None) -> pd.DataFrame:
     """
     Feature table with one row per posting account, its labels, campaign group, time slice, and family.
 
     :param snap: str or None, snapshot date, the latest when None
-    :param similarity_run: str, similarity settings folder
-    :param graph_run: str, graph settings folder
+    :param similarity_run: str or None, similarity settings folder, the main setting when None
+    :param graph_run: str or None, graph settings folder, the main setting when None
     :returns: DataFrame, features, labels, group, time_slice, family, label_first_ts indexed by did
     """
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     accounts = pd.read_parquet(pp / "accounts.parquet")
     accounts = accounts[accounts["has_posts"]]
     dids = pd.Index(accounts["did"], name="did")

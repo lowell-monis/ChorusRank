@@ -35,7 +35,7 @@ from chorusrank.graph.coactivity import item_tables  # noqa: E402
 from chorusrank.graph.dynamic import (daily_slices, dynamic_features, lifecycle_table, moving_slices,  # noqa: E402
                                       slice_graphs, track)
 from chorusrank.models import holdout, select_and_test, target  # noqa: E402
-from chorusrank.paths import SIMILARITY_RUN, snapshot_name, stage_dir  # noqa: E402
+from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
 FIRST_DAY, LAST_DAY = "2026-10-22", "2026-10-29"
 MAIN_THETA, CHECK_THETAS = 0.3, (0.2, 0.5)
@@ -61,12 +61,12 @@ def items_before_removal(snap: str) -> dict[str, pd.DataFrame]:
     :param snap: str, snapshot date
     :returns: dict of str to DataFrame, item tables
     """
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     posts = pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts"])
     first = pd.read_parquet(pp / "labels.parquet").set_index("did")["label_first_ts"]
     cutoff = posts["did"].map(first)
     posts = posts[cutoff.isna() | (posts["ts"] < cutoff)]
-    sim_posts = pd.read_parquet(stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet")
+    sim_posts = pd.read_parquet(stage_dir("similarity", snap) / "posts.parquet")
     sim_posts = sim_posts[sim_posts["event_id"].isin(posts["event_id"])]
     return item_tables(sim_posts, posts, pd.read_parquet(pp / "post_entities.parquet"),
                        pd.read_parquet(pp / "interactions.parquet"))

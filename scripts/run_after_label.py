@@ -14,7 +14,7 @@ import json
 import pandas as pd
 
 from chorusrank.features.after_label import after_label_counts
-from chorusrank.paths import GRAPH_RUN, SIMILARITY_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 
 def main():
@@ -22,13 +22,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     snap = snapshot_name(ap.parse_args().snapshot)
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     first = pd.read_parquet(pp / "labels.parquet").set_index("did")["label_first_ts"]
     counts = after_label_counts(
         pd.read_parquet(pp / "posts.parquet", columns=["event_id", "did", "ts"]),
-        pd.read_parquet(stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet",
+        pd.read_parquet(stage_dir("similarity", snap) / "posts.parquet",
                         columns=["event_id", "did", "nd_cluster"]),
-        pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "communities.parquet", columns=["did"]),
+        pd.read_parquet(stage_dir("graph", snap) / "communities.parquet", columns=["did"]),
         pd.read_parquet(pp / "post_entities.parquet", columns=["did", "ts"]),
         pd.read_parquet(pp / "interactions.parquet", columns=["src_did", "ts"]),
         first)

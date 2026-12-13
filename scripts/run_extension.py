@@ -36,7 +36,7 @@ from chorusrank.models.extension import Extension, label_free_folds, stacked_fea
 from chorusrank.models.final import BALANCE, SELECTORS, final_pipeline, kept_features, removal_features  # noqa: E402
 from chorusrank.models.metrics import best_f1_threshold, summary  # noqa: E402
 from chorusrank.models.splits import grouped_folds, holdout  # noqa: E402
-from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir  # noqa: E402
+from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
 CLASSIFIER_NAMES = ["logistic", "forest", "boosting", "ripper"]
 PROPAGATION = ["sybilhunter_walk", "confirmed_links_unweighted", "all_links_weighted", "confirmed_links_weighted",
@@ -198,7 +198,7 @@ def final(snap: str, label: str, method: str) -> None:
     :param method: str, calibration method
     """
     features, scores, gold, probability, groups = load(snap, label)
-    labels = pd.read_parquet(stage_dir("pp", snap) / "labels.parquet").set_index("did").reindex(features.index)
+    labels = pd.read_parquet(stage_dir("clean", snap) / "labels.parquet").set_index("did").reindex(features.index)
     removal = removal_features(labels)
     full = features[group_columns(features.columns, "pctsg")].join(removal)
     reduced = features[group_columns(features.columns, "pct")]

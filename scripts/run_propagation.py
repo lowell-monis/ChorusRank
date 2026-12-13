@@ -38,7 +38,7 @@ import numpy as np
 from chorusrank.graph import (ALPHAS, BASELINES, VARIANTS, attach_pair_scores, averaging_for, pair_scores, propagate,
                               propagate_scores, usable_variants, walk)
 from chorusrank.models import summary
-from chorusrank.paths import GRAPH_RUN, snapshot_name, stage_dir
+from chorusrank.paths import snapshot_name, stage_dir
 
 
 
@@ -51,7 +51,7 @@ def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     ap.add_argument("--label", default="y_strict")
-    ap.add_argument("--graph", default=GRAPH_RUN)
+    ap.add_argument("--graph", default=None)
     return ap.parse_args()
 
 

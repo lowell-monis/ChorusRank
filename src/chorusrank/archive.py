@@ -35,7 +35,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from .paths import GRAPH_RUN, ROOT, SIMILARITY_RUN, snapshot_name, stage_dir
+from .paths import ROOT, snapshot_name, stage_dir
 from .reproduce import FOLLOWUP, GOLD_BATCHES
 
 CHECKSUMS = ROOT / "config" / "data_checksums.json"
@@ -91,6 +91,9 @@ def archive_files(snap: str) -> list[Path]:
     files += sorted({p for pattern in GOLD_INPUTS for p in gold.glob(pattern) if gold_batch(p) in used_batches()})
     followup = ROOT / "data" / "followup" / FOLLOWUP
     files += [followup / name for name in ("manifest.json", "status_history.parquet") if (followup / name).exists()]
+    # the one-sentence README of every data folder, but nothing from the CSV export
+    data = ROOT / "data"
+    files += sorted(p for p in data.rglob("README.md") if "export" not in p.relative_to(data).parts)
     return [p.relative_to(ROOT) for p in files]
 
 
@@ -186,15 +189,15 @@ def tables(snap: str) -> dict[str, Path]:
     :param snap: str, snapshot date
     :returns: dict, table name to Parquet path
     """
-    pp = stage_dir("pp", snap)
+    pp = stage_dir("clean", snap)
     out = {name: pp / f"{name}.parquet" for name in (
         "posts", "accounts", "labels", "post_entities", "interactions", "content_groups", "status_timeline",
         "account_labels_raw", "activity_buckets")}
-    out["near_duplicate_posts"] = stage_dir("similarity", snap, SIMILARITY_RUN) / "posts.parquet"
-    out["coactivity_edges"] = stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet"
-    out["communities"] = stage_dir("graph", snap, GRAPH_RUN) / "communities.parquet"
-    out["cluster_timing_test"] = stage_dir("significance", snap, GRAPH_RUN) / "nd_clusters.parquet"
-    out["account_timing_test"] = stage_dir("significance", snap, GRAPH_RUN) / "accounts.parquet"
+    out["near_duplicate_posts"] = stage_dir("similarity", snap) / "posts.parquet"
+    out["coactivity_edges"] = stage_dir("graph", snap) / "edges.parquet"
+    out["communities"] = stage_dir("graph", snap) / "communities.parquet"
+    out["cluster_timing_test"] = stage_dir("significance", snap) / "nd_clusters.parquet"
+    out["account_timing_test"] = stage_dir("significance", snap) / "accounts.parquet"
     out["features"] = stage_dir("features", snap) / "features.parquet"
     out["account_scores"] = stage_dir("models", snap, "y_strict") / "all_scores.parquet"
     return out
