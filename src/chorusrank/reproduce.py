@@ -56,7 +56,7 @@ STEPS = [
       ["scripts/run_gold.py", "pairs", "--batches", GOLD_BATCHES], ["scripts/run_propagation.py"],
       ["scripts/run_gold.py", "evaluate", "--batches", GOLD_BATCHES], ["scripts/run_pair_communities.py"],
       ["scripts/run_gold.py", "links", "--batches", GOLD_BATCHES],
-      ["scripts/run_field_standard.py", "--batches", GOLD_BATCHES]]),
+      ["scripts/run_field_standard.py", "--gold", "--batches", GOLD_BATCHES]]),
     ("extension", "Extend the gold labels to every account, then the final models, Option A and Option B.",
      [["scripts/run_extension.py", "scores"], ["scripts/run_extension.py", "extend", "--batches", GOLD_BATCHES],
       ["scripts/run_extension.py", "final", "--batches", GOLD_BATCHES]]),

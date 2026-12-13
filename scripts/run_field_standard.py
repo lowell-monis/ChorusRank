@@ -12,7 +12,7 @@ how many groups, how big, how many accounts, and how many of those accounts Blue
     timing_clusters          near-duplicate clusters that passed the timing test
     timing_communities       co-activity communities that passed the timing test
 
-When settled gold batches exist, each route is also measured against the hand labels of the gold accounts it
+With --gold, and when settled gold batches exist, each route is also measured against the hand labels of the gold accounts it
 flags, weighted to the population, and the timing clusters against the hand labels of the gold clusters. Only
 batches named with --batches are read.
 
@@ -44,6 +44,7 @@ def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     ap.add_argument("--alpha", type=float, default=0.05, help="largest corrected p-value counted as in sync")
+    ap.add_argument("--gold", action="store_true", help="also measure each route against the settled gold labels")
     ap.add_argument("--batches", default=None, help="comma-separated gold batches to read, every batch when omitted")
     return ap.parse_args()
 
@@ -114,7 +115,7 @@ def main():
     report["routes"]["farres_triads"].update(groups=triads, smallest_group=3, median_group=3.0, largest_group=3)
 
     out_gold = stage_dir("gold", snap)
-    settled = run_gold.settled_batches(out_gold) if out_gold.exists() else []
+    settled = run_gold.settled_batches(out_gold) if args.gold and out_gold.exists() else []
     if settled:
         key = run_gold.load_key(out_gold, settled)
         acc = key[key["kind"] == "account"].join(run_gold.settled_labels(out_gold, settled, "accounts").rename("final"),
