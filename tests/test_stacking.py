@@ -68,3 +68,10 @@ def test_combined_probability_is_never_a_feature_for_the_extended_label():
     assert stacked_feature(p, "gold").name == "x_combined_probability"
     with pytest.raises(ValueError):
         stacked_feature(p, "extended")
+
+
+def test_penalty_is_chosen_inside_each_training_fold():
+    scores, gold, weight, groups = synthetic()
+    ext = Extension().fit(scores, gold, weight, groups)
+    assert len(ext.chosen_C) == 5
+    assert ext.report["combiner_penalty_by_fold"] == ext.chosen_C

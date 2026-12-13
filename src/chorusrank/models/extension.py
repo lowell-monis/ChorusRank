@@ -6,7 +6,8 @@ Each model's score is calibrated on the gold accounts, turning a ranking into a 
 probabilities into one probability per account (stacking, Wolpert 1992). Both steps are fitted out of fold:
 the gold accounts are split into folds by campaign group, and each gold account gets its probability from
 calibrations and a combiner fitted on the other folds only. Accounts outside the gold set get the mean of the
-fold models. Every fit weights a gold account by the inverse of its inclusion probability, so the results
+fold models. The strength of the combiner's penalty is chosen inside each training fold by inner folds of
+whole groups, so it is never tuned on the accounts it predicts. Every fit weights a gold account by the inverse of its inclusion probability, so the results
 describe the population rather than the sample.
 
 The folds depend only on the groups and a seed, never on the labels. Flipping one gold label therefore
@@ -23,6 +24,9 @@ import pandas as pd
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import cohen_kappa_score
+
+
+C_GRID = [1.0, 0.1, 0.01]
 
 
 def label_free_folds(groups: pd.Series, k: int = 5, seed: int = 881) -> pd.Series:
@@ -159,36 +163,70 @@ class Extension:
     :param method: str, calibration method, platt or isotonic
     :param k: int, number of folds
     :param seed: int, fold seed
-    :param C: float, inverse strength of the combiner's L2 penalty
+    :param C: float or None, inverse strength of the combiner's L2 penalty, chosen inside each training fold
+        from C_GRID by inner grouped folds when None
     """
 
     method: str = "platt"
     k: int = 5
     seed: int = 881
-    C: float = 1.0
+    C: float | None = None
     calibrated_oof: pd.DataFrame = field(default=None, repr=False)
     oof: pd.Series = field(default=None, repr=False)
     probability: pd.Series = field(default=None, repr=False)
     threshold: float = 0.5
     fold_thresholds: list = field(default_factory=list)
+    chosen_C: list = field(default_factory=list)
     report: dict = field(default_factory=dict)
 
-    def _fit_fold(self, S: pd.DataFrame, y: np.ndarray, w: np.ndarray):
+    def _fit_fold(self, S: pd.DataFrame, y: np.ndarray, w: np.ndarray, C: float | None = None,
+                  groups: pd.Series | None = None):
         """
-        Calibrations and combiner fitted on one set of gold accounts.
+        Calibrations and combiner fitted on one set of gold accounts. When no penalty is given, it is chosen
+        by the lowest weighted Brier score over inner folds of these accounts, so the accounts being predicted
+        never influence the choice.
 
         :param S: DataFrame, model scores of the training gold accounts
         :param y: numpy array, gold labels
         :param w: numpy array, weights
+        :param C: float or None, combiner penalty, chosen by inner folds when None
+        :param groups: Series or None, campaign group of each training gold account, needed when C is None
         :returns: (dict, object), calibrator per model and the combiner
         """
+        if C is None:
+            C = self._choose_C(S, y, w, groups)
+            self.chosen_C.append(C)
         cals = {m: Calibrator(self.method).fit(S[m].to_numpy(float), y, w) for m in S.columns}
         P = np.column_stack([cals[m].predict(S[m].to_numpy(float)) for m in S.columns])
         if len(np.unique(y)) < 2:
             combiner = float(np.average(y, weights=w))
         else:
-            combiner = LogisticRegression(C=self.C, max_iter=2000).fit(P, y, sample_weight=w)
+            combiner = LogisticRegression(C=C, max_iter=2000).fit(P, y, sample_weight=w)
         return cals, combiner
+
+    def _choose_C(self, S: pd.DataFrame, y: np.ndarray, w: np.ndarray, groups: pd.Series, k: int = 3) -> float:
+        """
+        The combiner penalty with the lowest weighted Brier score over inner folds of whole groups.
+
+        :param S: DataFrame, model scores of the training gold accounts
+        :param y: numpy array, gold labels
+        :param w: numpy array, weights
+        :param groups: Series, campaign group of each account
+        :param k: int, inner folds
+        :returns: float, chosen penalty
+        """
+        inner = label_free_folds(groups, k, self.seed + 1).to_numpy()
+        best = (np.inf, C_GRID[0])
+        for C in C_GRID:
+            p = np.zeros(len(y))
+            for f in np.unique(inner):
+                held = inner == f
+                cals, combiner = self._fit_fold(S[~held], y[~held], w[~held], C=C)
+                p[held] = self._apply(cals, combiner, S[held])[1]
+            brier = weighted_brier(y, p, w)
+            if brier < best[0]:
+                best = (brier, C)
+        return best[1]
 
     @staticmethod
     def _apply(cals: dict, combiner, S: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
@@ -222,12 +260,13 @@ class Extension:
         oof = np.zeros(len(gold))
         others = scores.index.difference(gold.index)
         population = np.zeros(len(others))
-        self.fold_thresholds = []
+        self.fold_thresholds, self.chosen_C = [], []
+        gold_groups = groups.reindex(gold.index).astype(str)
         for f in range(self.k):
             held = (folds == f).to_numpy()
             if not held.any():
                 continue
-            cals, combiner = self._fit_fold(S[~held], y[~held], w[~held])
+            cals, combiner = self._fit_fold(S[~held], y[~held], w[~held], self.C, gold_groups[~held])
             calibrated[held], oof[held] = self._apply(cals, combiner, S[held])
             _, inside = self._apply(cals, combiner, S[~held])
             self.fold_thresholds.append(weighted_f1_threshold(y[~held], inside, w[~held]))
@@ -244,6 +283,7 @@ class Extension:
         self.report = {
             "gold_accounts": int(len(y)), "gold_coordinated": int(y.sum()), "folds": int(folds.nunique()),
             "calibration_method": self.method,
+            "combiner_penalty_by_fold": self.C if self.C is not None else self.chosen_C,
             "brier_by_model": {m: weighted_brier(y, calibrated[:, i], w) for i, m in enumerate(scores.columns)},
             "brier_combined": weighted_brier(y, oof, w),
             "brier_base_rate_only": weighted_brier(y, np.full(len(y), np.average(y, weights=w)), w),
