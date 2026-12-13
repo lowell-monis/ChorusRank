@@ -201,11 +201,17 @@ def final(snap: str, label: str, method: str) -> None:
     removal = removal_features(labels)
     full = features[group_columns(features.columns, "pctsg")].join(removal)
     reduced = features[group_columns(features.columns, "pct")]
+    dynamic_file = stage_dir("dynamic", snap) / "features.parquet"
+    with_dynamic = None
+    if dynamic_file.exists():
+        dynamic = pd.read_parquet(dynamic_file).reindex(full.index).fillna(0)
+        with_dynamic = full.join(dynamic)
     params = json.loads((stage_dir("models", snap, label) / "report.json").read_text())["classifiers"]
     folds = label_free_folds(groups)
     configs = configurations()
     held = {name: pd.Series(np.nan, index=gold.index) for name in
-            CLASSIFIER_NAMES + list(configs) + ["extension_probability", "gold_target_stacked"]}
+            CLASSIFIER_NAMES + list(configs) + ["extension_probability", "gold_target_stacked"]
+            + (["forest_with_dynamic"] if with_dynamic is not None else [])}
     flags = {name: pd.Series(np.nan, index=gold.index) for name in list(configs)}
     kept = {name: [] for name in configs}
     for f in sorted(folds.unique()):
@@ -225,6 +231,9 @@ def final(snap: str, label: str, method: str) -> None:
         for name in CLASSIFIER_NAMES:
             model = make_classifier(name, params[f"{name}_pctsg"]["params"]).fit(Xtr, ytr)
             held[name].loc[test_gold] = positive_score(model, full.loc[test_gold])
+        if with_dynamic is not None:
+            model = make_classifier("forest", params["forest_pctsg"]["params"]).fit(with_dynamic[~test], ytr)
+            held["forest_with_dynamic"].loc[test_gold] = positive_score(model, with_dynamic.loc[test_gold])
         for name, (selector, balance) in configs.items():
             pipe, threshold = fit_config(selector, balance, Xtr, ytr, gtr)
             p = pipe.predict_proba(full.loc[test_gold])[:, 1]

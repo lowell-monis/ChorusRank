@@ -55,19 +55,21 @@ the previous step's output from `data/processed/<step>/<snapshot>/` and writes i
 
 | step | command | output |
 |---|---|---|
-| 1. clean the raw data | `uv run python -m chorusrank.preprocess` | posts, links, interactions, labels, accounts |
-| 2. near-duplicate search | `uv run python scripts/run_similarity.py` | near-duplicate clusters and a recall check |
-| 3. co-activity graph and communities | `uv run python scripts/run_graph.py` | edges at 60 s, 5 min, 1 h, 24 h, and Louvain communities |
-| 4. timing test | `uv run python scripts/run_significance.py` | p- and q-values per cluster, the 20 minute rule baseline |
-| 5. account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
-| 6. models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
-| 7. propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph, with links weighted by the co-activity weight or by a pair model that judges whether two linked accounts belong together |
-| 7b. findings | `uv run python scripts/run_insights.py` | removal rate by coordination evidence, results by records per account, plain against grouped splits |
-| 7c. errors and calibration | `uv run python scripts/run_errors.py` | the 10 worst false positives and false negatives on the test set, calibration bins, Brier score |
-| 7d. prospective test | `uv run python scripts/run_prospective.py` | exports the live database to `data/followup/<date>/` and checks the frozen scores against accounts removed after the snapshot |
-| 7e. field-standard groups | `uv run python scripts/run_field_standard.py`, then with `--gold --batches 1,2` once gold labels are settled | the groups CooRnet, the Rodríguez Farrés rule and the timing test found without labels, their sizes and removal rates, and their gold result once gold labels are settled |
-| 8. gold set | `uv run python scripts/run_gold.py sample`, then label, then `score`, `pairs`, rerun propagation, `evaluate` and `links`, each with `--batches 1,2` | evidence packs for two annotators, then kappa and weighted results, then a pair model trained on the settled clusters, then the pipeline measured against the gold labels, then the pair model trained and tested on gold-labelled co-activity links, see `config/labeling_rubric.md` |
-| 9. gold-extended labels | `uv run python scripts/run_extension.py scores`, then `extend` and `final` with `--batches 1,2` | every model calibrated on the gold labels and combined into extended labels for every account, then the final models measured on held-out gold accounts (Option A) and on the extended labels (Option B), with feature selection and class imbalance methods compared |
+| clean the raw data | `uv run python -m chorusrank.preprocess` | posts, links, interactions, labels, accounts |
+| near-duplicate search | `uv run python scripts/run_similarity.py` | near-duplicate clusters and a recall check |
+| co-activity graph and communities | `uv run python scripts/run_graph.py` | edges at 60 s, 5 min, 1 h, 24 h, and Louvain communities |
+| timing test | `uv run python scripts/run_significance.py` | p- and q-values per cluster, the 20 minute rule baseline |
+| account features | `uv run python scripts/run_features.py` | one row per account, five feature groups |
+| models | `uv run python scripts/run_models.py` | test results, slice results, out-of-fold scores |
+| propagation | `uv run python scripts/run_propagation.py` | classifier scores spread over the co-activity graph, with links weighted by the co-activity weight or by a pair model that judges whether two linked accounts belong together |
+| findings | `uv run python scripts/run_insights.py` | removal rate by coordination evidence, results by records per account, plain against grouped splits |
+| errors and calibration | `uv run python scripts/run_errors.py` | the 10 worst false positives and false negatives on the test set, calibration bins, Brier score |
+| prospective test | `uv run python scripts/run_prospective.py` | exports the live database to `data/followup/<date>/` and checks the frozen scores against accounts removed after the snapshot |
+| field-standard groups | `uv run python scripts/run_field_standard.py`, then with `--gold --batches 1,2` once gold labels are settled | the groups CooRnet, the Rodríguez Farrés rule and the timing test found without labels, their sizes and removal rates, and their gold result once gold labels are settled |
+| dynamic graph | `uv run python scripts/run_dynamic.py build`, then `compare`, then `gold --batches 1,2` once gold labels are settled | the co-activity graph cut into daily slices, its communities followed from day to day with their births, merges, splits and deaths, a dynamic feature group per account, the selected classifier with and without that group, and removal and gold rates by how long an account's community lasted |
+| scores without hand labels | `uv run python scripts/run_nongold.py build`, then `evaluate --batches 1,2` once gold labels are settled | the removal classifier corrected for unlabelled positives (Elkan and Noto), and a label model that combines every rule's vote (weak supervision), both measured only against the gold labels |
+| gold set | `uv run python scripts/run_gold.py sample`, then label, then `score`, `pairs`, rerun propagation, `evaluate` and `links`, each with `--batches 1,2` | evidence packs for two annotators, then kappa and weighted results, then a pair model trained on the settled clusters, then the pipeline measured against the gold labels, then the pair model trained and tested on gold-labelled co-activity links, see `config/labeling_rubric.md` |
+| gold-extended labels | `uv run python scripts/run_extension.py scores`, then `extend` and `final` with `--batches 1,2` | every model calibrated on the gold labels and combined into extended labels for every account, then the final models measured on held-out gold accounts (Option A) and on the extended labels (Option B), with feature selection and class imbalance methods compared |
 
 Step 1 also uses repost times recovered by `scripts/backfill_repost_times.py`, which queries public Bluesky
 servers. Its output is included in the snapshot archive. When rebuilding the snapshot from the database, run
