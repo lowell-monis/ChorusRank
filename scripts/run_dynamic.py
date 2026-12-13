@@ -9,6 +9,8 @@ Steps:
                group from the main setting
     compare    the selected removal classifier trained with and without the dynamic group on the locked test
                split, and the removal rate of accounts by how long their dynamic community lasted
+    activity   the removal rate by community lifetime within bands of records per account, and a logistic
+               regression of removal on lifetime with the logarithm of records as a control
     gold       the share of gold accounts judged coordinated by how long their dynamic community lasted, weighted
                to the population. Only batches named with --batches are read.
 
@@ -39,7 +41,7 @@ from chorusrank.features import group_columns  # noqa: E402
 from chorusrank.gold import weighted_flag  # noqa: E402
 from chorusrank.graph.coactivity import item_tables  # noqa: E402
 from chorusrank.graph.dynamic import (daily_slices, dynamic_features, lifecycle_table, moving_slices,  # noqa: E402
-                                      slice_graphs, track)
+                                      removal_by_activity, slice_graphs, track)
 from chorusrank.models import holdout, select_and_test, target  # noqa: E402
 from chorusrank.paths import snapshot_name, stage_dir  # noqa: E402
 
@@ -69,7 +71,7 @@ def parse_args():
     :returns: argparse.Namespace, parsed options
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["build", "compare", "gold"])
+    ap.add_argument("step", choices=["build", "compare", "activity", "gold"])
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     ap.add_argument("--batches", default=None, help="comma-separated gold batches to read, every batch when omitted")
     ap.add_argument("--version", choices=list(VERSIONS), default="main", help="main graph or a text-only check")
@@ -201,6 +203,23 @@ def compare(snap: str, version: str = "main") -> None:
     print(json.dumps(result["removal_by_lifetime"], indent=2))
 
 
+def activity(snap: str, version: str = "main") -> None:
+    """
+    Whether accounts in lasting groups are removed more often only because they posted more.
+
+    :param snap: str, snapshot date
+    :param version: str, main or one of the text-only checks
+    """
+    full = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+    # accounts labelled before any of their posts are left out here as in every model
+    full = full[~full["no_activity_before_label"].fillna(False).astype(bool)]
+    life = lifetime_of_accounts(snap, version).reindex(full.index).fillna(0)
+    removed = full["y_strict"].eq(1)
+    result = removal_by_activity(life, full["t_records"], removed)
+    (version_dir(snap, version) / "activity.json").write_text(json.dumps(result, indent=2, default=float))
+    print(json.dumps(result["logistic"], indent=2), "survives control:", result["lifetime_effect_survives_control"])
+
+
 def gold(snap: str, version: str = "main") -> None:
     """
     Share of gold accounts judged coordinated by how long their dynamic community lasted.
@@ -234,7 +253,7 @@ def main():
     snap = snapshot_name(args.snapshot)
     if args.batches:
         run_gold.ONLY_BATCHES = {int(b) for b in args.batches.split(",")}
-    {"build": build, "compare": compare, "gold": gold}[args.step](snap, args.version)
+    {"build": build, "compare": compare, "activity": activity, "gold": gold}[args.step](snap, args.version)
 
 
 if __name__ == "__main__":

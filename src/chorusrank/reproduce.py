@@ -54,11 +54,8 @@ STEPS = [
     ("findings", "Removal rate by coordination evidence, results by records, plain against grouped splits.",
      [["scripts/run_insights.py"]]),
     ("dynamic", "Cut the co-activity graph into daily slices, follow its communities, and test the dynamic features.",
-     [["scripts/run_dynamic.py", "build"], ["scripts/run_dynamic.py", "compare"],
-      ["scripts/run_dynamic.py", "build", "--version", "text_5_minutes"],
-      ["scripts/run_dynamic.py", "compare", "--version", "text_5_minutes"],
-      ["scripts/run_dynamic.py", "build", "--version", "text_same_day"],
-      ["scripts/run_dynamic.py", "compare", "--version", "text_same_day"]]),
+     [["scripts/run_dynamic.py", step] + (["--version", version] if version != "main" else [])
+      for version in ("main", "text_5_minutes", "text_same_day") for step in ("build", "compare", "activity")]),
     ("nongold", "Score coordination without hand labels, by positive-unlabelled correction and a label model.",
      [["scripts/run_nongold.py", "build"]]),
     ("other_labels", "Train and test the models for the other three label definitions.",

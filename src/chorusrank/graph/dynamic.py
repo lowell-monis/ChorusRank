@@ -278,3 +278,57 @@ def lifecycle_table(events: pd.DataFrame, order: list) -> pd.DataFrame:
     kinds = ["birth", "continuation", "growth", "contraction", "merge", "split", "death"]
     t = events.groupby(["slice", "event"]).size().unstack(fill_value=0)
     return t.reindex(index=order, columns=kinds, fill_value=0)
+
+
+def logistic_with_interval(X: np.ndarray, y: np.ndarray, steps: int = 50) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Unpenalised logistic regression fitted by Newton's method, with Wald standard errors.
+
+    :param X: numpy array, inputs with a leading column of ones
+    :param y: numpy array, 0 or 1 outcome
+    :param steps: int, Newton steps
+    :returns: (numpy array, numpy array), coefficients and their standard errors
+    """
+    beta = np.zeros(X.shape[1])
+    for _ in range(steps):
+        p = 1 / (1 + np.exp(-X @ beta))
+        info = X.T @ (X * (p * (1 - p))[:, None])
+        step = np.linalg.solve(info, X.T @ (y - p))
+        beta += step
+        if np.abs(step).max() < 1e-10:
+            break
+    p = 1 / (1 + np.exp(-X @ beta))
+    info = X.T @ (X * (p * (1 - p))[:, None])
+    return beta, np.sqrt(np.diag(np.linalg.inv(info)))
+
+
+def removal_by_activity(life: pd.Series, records: pd.Series, removed: pd.Series) -> dict:
+    """
+    Removal by how long an account's dynamic community lasted, within bands of records per account, and a logistic
+    regression of removal on lifetime with the logarithm of records as a control.
+
+    :param life: Series, longest community lifetime in days per account, 0 when in none
+    :param records: Series, records per account made before its first label
+    :param removed: Series of bool, removed by Bluesky
+    :returns: dict, counts per cell and the lifetime coefficient with a 95 percent interval
+    """
+    records = records.fillna(0)
+    life_band = pd.cut(life, [-1, 0, 1, 2, np.inf], labels=["none", "one day", "two days", "three or more days"])
+    record_band = pd.cut(records, [-1, 0, 1, 5, np.inf], labels=["0", "1", "2 to 5", "6 or more"])
+    cells = {}
+    for rb in record_band.cat.categories:
+        for lb in life_band.cat.categories:
+            m = (record_band == rb) & (life_band == lb)
+            if m.any():
+                cells.setdefault(rb, {})[lb] = {"accounts": int(m.sum()), "removed": int((m & removed).sum()),
+                                                "removed_share": float(removed[m].mean())}
+    X = np.column_stack([np.ones(len(life)), life.to_numpy(float), np.log1p(records.to_numpy(float))])
+    beta, se = logistic_with_interval(X, removed.to_numpy(float))
+    low, high = beta[1] - 1.96 * se[1], beta[1] + 1.96 * se[1]
+    return {"by_records_and_lifetime": cells,
+            "logistic": {"lifetime_per_day": float(beta[1]), "lifetime_interval": [float(low), float(high)],
+                         "odds_ratio_per_day": float(np.exp(beta[1])),
+                         "odds_ratio_interval": [float(np.exp(low)), float(np.exp(high))],
+                         "log_records": float(beta[2]), "log_records_interval":
+                             [float(beta[2] - 1.96 * se[2]), float(beta[2] + 1.96 * se[2])]},
+            "lifetime_effect_survives_control": bool(low > 0)}
