@@ -1,0 +1,53 @@
+{
+  "model": "forest_pctsg",
+  "test_accounts": 6631,
+  "removed": 38,
+  "brier_score": 0.00990434533826079,
+  "brier_score_of_base_rate": 0.005697818572918122,
+  "calibration_bins": [
+    {
+      "mean_score": 0.004788837168052101,
+      "removal_rate": 0.004518072289156626
+    },
+    {
+      "mean_score": 0.011940398651243692,
+      "removal_rate": 0.0015082956259426848
+    },
+    {
+      "mean_score": 0.018441601585945173,
+      "removal_rate": 0.0
+    },
+    {
+      "mean_score": 0.02592965526230699,
+      "removal_rate": 0.006033182503770739
+    },
+    {
+      "mean_score": 0.034445073022053276,
+      "removal_rate": 0.0
+    },
+    {
+      "mean_score": 0.04508973573938324,
+      "removal_rate": 0.0030165912518853697
+    },
+    {
+      "mean_score": 0.05774668524534025,
+      "removal_rate": 0.0030165912518853697
+    },
+    {
+      "mean_score": 0.07443386884080218,
+      "removal_rate": 0.006033182503770739
+    },
+    {
+      "mean_score": 0.09883452822475863,
+      "removal_rate": 0.006033182503770739
+    },
+    {
+      "mean_score": 0.1730135927673752,
+      "removal_rate": 0.027149321266968326
+    }
+  ],
+  "cases": {
+    "false_positive": 10,
+    "false_negative": 10
+  }
+}

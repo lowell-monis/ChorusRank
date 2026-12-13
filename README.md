@@ -43,7 +43,14 @@ takes everything collected so far.
 
 ## Reproduce the results
 
-Run the steps in order, or run `notebooks/reproduce.ipynb`, which calls the same commands and then shows the key results. Each step reads
+The quickest route needs nothing beyond a fresh clone. `notebooks/reproduce.ipynb` runs the real pipeline on a
+small sample of 3,361 accounts stored in `sample_data/`, in about fifteen minutes, and then shows the full results
+from the summaries in `results/`. In the sample every account identifier and handle is a salted hash and every
+word of every post is replaced by a made-up word of the same length, so no post can be read or traced to its
+author (`src/chorusrank/sample.py`). Setting the environment variable `CHORUSRANK_DATA` to a folder points every
+step at that folder instead of `data/`, which is how the notebook uses the sample.
+
+To rerun everything on the full snapshot, run the steps below in order. Each step reads
 the previous step's output from `data/processed/<step>/<snapshot>/` and writes its own.
 
 | step | command | output |
@@ -70,7 +77,7 @@ Every figure in the report is made in one of two notebooks in `notebooks/` and s
 
 | notebook | contents |
 |---|---|
-| `reproduce` | reruns the pipeline step by step, then the key results: label counts, every method on the locked test set, decisions against baselines, later removals, and the gold set |
+| `reproduce` | runs the pipeline on the committed sample, then the full results from `results/`: label counts, every method on the locked test set, decisions against baselines, later removals, published detectors and the gold set |
 | `report_analysis` | supporting analyses: timestamps, near-duplicate search, the co-activity graph, the timing test, feature groups, importance, RIPPER rules, hold-out slices, findings, network drawings, label noise, calibration, propagation variants and the pair model |
 
 The earlier one-topic notebooks are kept in `archive/notebooks/`.

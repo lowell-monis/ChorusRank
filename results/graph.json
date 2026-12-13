@@ -1,0 +1,89 @@
+{
+  "snapshot": "2026-12-06",
+  "similarity": "char5_t0.6",
+  "filter": "all",
+  "kinds": [
+    "nd",
+    "link",
+    "target"
+  ],
+  "windows": {
+    "60": {
+      "nodes": 767,
+      "edges": 901,
+      "components": 271,
+      "largest_component": 50,
+      "components_size_2": 201,
+      "components_size_10_plus": 4,
+      "degree_median": 1.0,
+      "degree_p90": 4.0,
+      "degree_max": 22,
+      "edges_with_nd": 365,
+      "edges_with_link": 547,
+      "edges_with_target": 263,
+      "skipped_nd_items": 0,
+      "skipped_link_items": 0,
+      "skipped_target_items": 0
+    },
+    "300": {
+      "nodes": 1435,
+      "edges": 2430,
+      "components": 405,
+      "largest_component": 107,
+      "components_size_2": 284,
+      "components_size_10_plus": 14,
+      "degree_median": 2.0,
+      "degree_p90": 8.0,
+      "degree_max": 31,
+      "edges_with_nd": 623,
+      "edges_with_link": 992,
+      "edges_with_target": 1235,
+      "skipped_nd_items": 0,
+      "skipped_link_items": 0,
+      "skipped_target_items": 0
+    },
+    "3600": {
+      "nodes": 2825,
+      "edges": 14495,
+      "components": 628,
+      "largest_component": 654,
+      "components_size_2": 439,
+      "components_size_10_plus": 23,
+      "degree_median": 2.0,
+      "degree_p90": 30.0,
+      "degree_max": 132,
+      "edges_with_nd": 2331,
+      "edges_with_link": 2457,
+      "edges_with_target": 10915,
+      "skipped_nd_items": 0,
+      "skipped_link_items": 0,
+      "skipped_target_items": 0
+    },
+    "86400": {
+      "nodes": 4551,
+      "edges": 40726,
+      "components": 897,
+      "largest_component": 1573,
+      "components_size_2": 608,
+      "components_size_10_plus": 29,
+      "degree_median": 3.0,
+      "degree_p90": 55.0,
+      "degree_max": 309,
+      "edges_with_nd": 8440,
+      "edges_with_link": 8344,
+      "edges_with_target": 28112,
+      "skipped_nd_items": 0,
+      "skipped_link_items": 0,
+      "skipped_target_items": 0
+    }
+  },
+  "louvain": {
+    "modularity": 0.9038791688660543,
+    "modularity_python_louvain": 0.903879168866059,
+    "nmi_vs_python_louvain": 0.9999999999999999,
+    "communities": 411,
+    "communities_size_3_plus": 127,
+    "communities_size_10_plus": 16,
+    "largest_community": 50
+  }
+}

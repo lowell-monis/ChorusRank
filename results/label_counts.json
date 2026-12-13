@@ -1,0 +1,22 @@
+{
+  "y_strict": {
+    "positive": 241,
+    "negative": 31542,
+    "unknown": 404
+  },
+  "y_sustained": {
+    "positive": 121,
+    "negative": 31542,
+    "unknown": 524
+  },
+  "y_coord": {
+    "positive": 291,
+    "negative": 31542,
+    "unknown": 354
+  },
+  "y_broad": {
+    "positive": 457,
+    "negative": 31542,
+    "unknown": 188
+  }
+}

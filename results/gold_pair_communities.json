@@ -1,0 +1,51 @@
+{
+  "cut": 0.5,
+  "co_activity_weights": {
+    "accounts": 1435,
+    "communities": 411,
+    "communities_size_3_plus": 127,
+    "modularity": 0.9038791688660543,
+    "by_label": {
+      "not_coordinated": {
+        "kept": 0.5569160997732426,
+        "cohesion": 0.8033163265306122
+      },
+      "coordinated": {
+        "kept": 0.28645833333333337,
+        "cohesion": 0.8166666666666667
+      }
+    }
+  },
+  "pair_weighted": {
+    "accounts": 1435,
+    "communities": 409,
+    "communities_size_3_plus": 125,
+    "modularity": 0.9010255413830237,
+    "by_label": {
+      "not_coordinated": {
+        "kept": 0.5569160997732426,
+        "cohesion": 0.8033163265306122
+      },
+      "coordinated": {
+        "kept": 0.28645833333333337,
+        "cohesion": 0.8166666666666667
+      }
+    }
+  },
+  "pair_filtered": {
+    "accounts": 280,
+    "communities": 78,
+    "communities_size_3_plus": 28,
+    "modularity": 0.871615707722104,
+    "by_label": {
+      "not_coordinated": {
+        "kept": 0.18968253968253967,
+        "cohesion": 0.8666666666666666
+      },
+      "coordinated": {
+        "kept": 0.23735119047619047,
+        "cohesion": 0.8541666666666666
+      }
+    }
+  }
+}

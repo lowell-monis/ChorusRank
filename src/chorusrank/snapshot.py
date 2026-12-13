@@ -31,7 +31,9 @@ STRICT_STATUSES = {"TAKEDOWN", "SUSPENDED_LABEL"}
 BROAD_STATUSES = STRICT_STATUSES | {"SPAM_LABEL", "DEACTIVATED"}
 CHURN_STATUSES = {"DEACTIVATED"}
 ROOT = Path(__file__).resolve().parents[2]
-SNAPSHOT_DIR = ROOT / "data" / "snapshot"
+# CHORUSRANK_DATA points the whole pipeline at another data folder, such as the committed sample
+DATA = Path(os.environ.get("CHORUSRANK_DATA", ROOT / "data"))
+SNAPSHOT_DIR = DATA / "snapshot"
 
 
 def _connect():

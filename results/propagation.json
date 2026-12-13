@@ -1,0 +1,385 @@
+{
+  "pair_model": {
+    "model": "logistic",
+    "setting": {
+      "C": 1.0
+    },
+    "cv_average_precision_by_setting": {
+      "{'C': 0.01}": 0.012644850253684132,
+      "{'C': 0.1}": 0.014421924295765422,
+      "{'C': 1.0}": 0.01535267144660154
+    },
+    "training_links": 1963,
+    "training_different_label_links": 24,
+    "cv_finding_different_label_links": {
+      "accounts": 1963,
+      "positives": 24,
+      "positive_share": 0.012226184411614875,
+      "average_precision": 0.01535267144660154,
+      "roc_auc": 0.5534854736118273,
+      "precision_at_50": 0.02,
+      "lift_at_50": 1.6358333333333335,
+      "precision_at_100": 0.01,
+      "lift_at_100": 0.8179166666666667,
+      "precision_at_200": 0.015,
+      "lift_at_200": 1.226875
+    },
+    "held_out_links": 467,
+    "held_out_different_label_links": 3,
+    "held_out_finding_different_label_links": {
+      "accounts": 467,
+      "positives": 3,
+      "positive_share": 0.006423982869379015,
+      "average_precision": 0.1767411800486618,
+      "roc_auc": 0.7665229885057472,
+      "precision_at_50": 0.02,
+      "lift_at_50": 3.1133333333333333,
+      "precision_at_100": 0.01,
+      "lift_at_100": 1.5566666666666666,
+      "precision_at_200": 0.015,
+      "lift_at_200": 2.335
+    }
+  },
+  "graph_accounts": 1435,
+  "graph_positives": 20,
+  "test_positives_in_graph": 2,
+  "V0_classifier": {
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06750602687055579,
+      "roc_auc": 0.735000039914742,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.06116205855533386,
+      "roc_auc": 0.7688974885783662,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.13,
+      "lift_at_200": 17.36228215767635
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.11031532501814179,
+      "roc_auc": 0.75,
+      "precision_at_50": 0.1,
+      "lift_at_50": 7.175000000000001,
+      "precision_at_100": 0.07,
+      "lift_at_100": 5.022500000000001,
+      "precision_at_200": 0.04,
+      "lift_at_200": 2.87
+    }
+  },
+  "V3_unweighted_strong": {
+    "alpha": 0.95,
+    "train_average_precision_by_alpha": {
+      "0.5": 0.06367243737477704,
+      "0.7": 0.06376224177238726,
+      "0.85": 0.0638073203840153,
+      "0.95": 0.06384696041663723
+    },
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06772752007892072,
+      "roc_auc": 0.7345210630094119,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.06167495680565347,
+      "roc_auc": 0.7706911013995869,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.125,
+      "lift_at_200": 16.694502074688796
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.16820832194810634,
+      "roc_auc": 0.7717667844522969,
+      "precision_at_50": 0.12,
+      "lift_at_50": 8.61,
+      "precision_at_100": 0.08,
+      "lift_at_100": 5.74,
+      "precision_at_200": 0.04,
+      "lift_at_200": 2.87
+    }
+  },
+  "V4_weighted_all_links": {
+    "alpha": 0.95,
+    "train_average_precision_by_alpha": {
+      "0.5": 0.06395866606850861,
+      "0.7": 0.06412385338537437,
+      "0.85": 0.06420996648147631,
+      "0.95": 0.06428350740690639
+    },
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06722437903196783,
+      "roc_auc": 0.7339303248261713,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.06184315206987992,
+      "roc_auc": 0.7710307565178064,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.125,
+      "lift_at_200": 16.694502074688796
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.22829516063746116,
+      "roc_auc": 0.8013074204946997,
+      "precision_at_50": 0.14,
+      "lift_at_50": 10.045000000000002,
+      "precision_at_100": 0.08,
+      "lift_at_100": 5.74,
+      "precision_at_200": 0.05,
+      "lift_at_200": 3.5875000000000004
+    }
+  },
+  "V5_weighted_strong": {
+    "alpha": 0.95,
+    "train_average_precision_by_alpha": {
+      "0.5": 0.06366419137555883,
+      "0.7": 0.06377218695131115,
+      "0.85": 0.06383222180508072,
+      "0.95": 0.06388897572415646
+    },
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06771255251674488,
+      "roc_auc": 0.7345809351225782,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.06170433996703347,
+      "roc_auc": 0.7707804638169236,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.125,
+      "lift_at_200": 16.694502074688796
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.1730623499032714,
+      "roc_auc": 0.777173144876325,
+      "precision_at_50": 0.12,
+      "lift_at_50": 8.61,
+      "precision_at_100": 0.08,
+      "lift_at_100": 5.74,
+      "precision_at_200": 0.04,
+      "lift_at_200": 2.87
+    }
+  },
+  "V6_pair_weighted_strong": {
+    "alpha": 0.95,
+    "train_average_precision_by_alpha": {
+      "0.5": 0.06368143769357207,
+      "0.7": 0.06377033487756259,
+      "0.85": 0.0638160611545108,
+      "0.95": 0.06385606351231997
+    },
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06777660287730825,
+      "roc_auc": 0.7346887049262776,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.06168944803092209,
+      "roc_auc": 0.7707504598657537,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.125,
+      "lift_at_200": 16.694502074688796
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.16764513500929878,
+      "roc_auc": 0.7765371024734982,
+      "precision_at_50": 0.12,
+      "lift_at_50": 8.61,
+      "precision_at_100": 0.08,
+      "lift_at_100": 5.74,
+      "precision_at_200": 0.04,
+      "lift_at_200": 2.87
+    }
+  },
+  "V7_gold_pair_weighted_strong": {
+    "alpha": 0.95,
+    "train_average_precision_by_alpha": {
+      "0.5": 0.06368351179276018,
+      "0.7": 0.06377877305078902,
+      "0.85": 0.06382337202721157,
+      "0.95": 0.06387205521541525
+    },
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06777957081250578,
+      "roc_auc": 0.7348802956884095,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.06170022447358357,
+      "roc_auc": 0.7708009859999745,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.125,
+      "lift_at_200": 16.694502074688796
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.168619729267227,
+      "roc_auc": 0.7797173144876326,
+      "precision_at_50": 0.12,
+      "lift_at_50": 8.61,
+      "precision_at_100": 0.08,
+      "lift_at_100": 5.74,
+      "precision_at_200": 0.04,
+      "lift_at_200": 2.87
+    }
+  },
+  "V1_graph_only_seeds": {
+    "alpha": 0.85,
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.0057306590257879654,
+      "roc_auc": 0.5,
+      "precision_at_50": 0.02,
+      "lift_at_50": 3.49,
+      "precision_at_100": 0.01,
+      "lift_at_100": 1.745,
+      "precision_at_200": 0.005,
+      "lift_at_200": 0.8725
+    }
+  },
+  "V2_sybilhunter_no_restart": {
+    "steps": 8,
+    "test": {
+      "accounts": 6631,
+      "positives": 38,
+      "positive_share": 0.0057306590257879654,
+      "average_precision": 0.06766897312425424,
+      "roc_auc": 0.7345689606999449,
+      "precision_at_50": 0.14,
+      "lift_at_50": 24.430000000000003,
+      "precision_at_100": 0.08,
+      "lift_at_100": 13.96,
+      "precision_at_200": 0.05,
+      "lift_at_200": 8.725000000000001
+    },
+    "all_accounts": {
+      "accounts": 32187,
+      "positives": 241,
+      "positive_share": 0.007487494951377885,
+      "average_precision": 0.061713580688461216,
+      "roc_auc": 0.7708320290490202,
+      "precision_at_50": 0.22,
+      "lift_at_50": 29.382323651452282,
+      "precision_at_100": 0.17,
+      "lift_at_100": 22.704522821576766,
+      "precision_at_200": 0.125,
+      "lift_at_200": 16.694502074688796
+    },
+    "graph_accounts": {
+      "accounts": 1435,
+      "positives": 20,
+      "positive_share": 0.013937282229965157,
+      "average_precision": 0.16011433468950573,
+      "roc_auc": 0.7791519434628975,
+      "precision_at_50": 0.12,
+      "lift_at_50": 8.61,
+      "precision_at_100": 0.08,
+      "lift_at_100": 5.74,
+      "precision_at_200": 0.045,
+      "lift_at_200": 3.22875
+    }
+  }
+}

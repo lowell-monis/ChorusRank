@@ -68,3 +68,8 @@ data/followup/
 # archive of the frozen data and readable CSV copies, both hold real handles
 dist/
 data/export/
+
+# outputs of the guided notebook on the sample, rebuilt on every run
+sample_data/processed/*
+!sample_data/processed/pp/
+!sample_data/processed/pp/**/*.parquet

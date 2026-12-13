@@ -1,6 +1,7 @@
 """
 Where the processed outputs live. Every stage writes to data/processed/<stage>/<snapshot>/, plus a folder
-named after its settings when a stage can run with several settings.
+named after its settings when a stage can run with several settings. The environment variable CHORUSRANK_DATA
+replaces data/ with another folder, which is how the guided notebook runs on the committed sample.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from pathlib import Path
 from . import snapshot
 
 ROOT = snapshot.ROOT
-PROCESSED = ROOT / "data" / "processed"
+PROCESSED = snapshot.DATA / "processed"
 FIGURES = ROOT / "figures"
 SIMILARITY_RUN = "char5_t0.6"
 GRAPH_RUN = "w300_all_nd-link-target"

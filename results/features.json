@@ -1,0 +1,17 @@
+{
+  "accounts": 32187,
+  "groups": {
+    "profile": 17,
+    "content": 19,
+    "timing": 11,
+    "similarity": 8,
+    "graph": 10
+  },
+  "campaign_groups": 30130,
+  "positives": {
+    "y_strict": 241,
+    "y_sustained": 121,
+    "y_coord": 291,
+    "y_broad": 457
+  }
+}

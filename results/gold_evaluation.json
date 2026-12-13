@@ -1,0 +1,136 @@
+{
+  "label_run": "y_strict",
+  "clusters_by_timing_test": {
+    "in_sync": {
+      "items": 15,
+      "coordinated": 2,
+      "weighted_share": 0.054607508532423105
+    },
+    "not_in_sync": {
+      "items": 15,
+      "coordinated": 6,
+      "weighted_share": 0.0862190812720846
+    }
+  },
+  "clusters_by_size": {
+    "10+": {
+      "items": 10,
+      "coordinated": 2,
+      "weighted_share": 0.24615384615384617
+    },
+    "2-3": {
+      "items": 10,
+      "coordinated": 0,
+      "weighted_share": 0.0
+    },
+    "4-9": {
+      "items": 10,
+      "coordinated": 6,
+      "weighted_share": 0.5593984962406016
+    }
+  },
+  "account_scores": {
+    "V0_classifier": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.3193454273830407,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.7617747941702829
+    },
+    "V3_unweighted_strong": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.3259586176927575,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.7611149115848778
+    },
+    "V4_weighted_all_links": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.32594326153295206,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.760292449232054
+    },
+    "V5_weighted_strong": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.32596060337571325,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.7612392372893745
+    },
+    "V6_pair_weighted_strong": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.3259586176927575,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.7611149115848778
+    },
+    "V7_gold_pair_weighted_strong": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.32596439957922896,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.761401817056793
+    },
+    "isolation_forest": {
+      "items": 117,
+      "coordinated": 9,
+      "average_precision": 0.13361303833099625,
+      "random_average_precision": 0.0028399917717532885,
+      "roc_auc": 0.881634873310663
+    }
+  },
+  "account_flags": {
+    "removed_by_bluesky_y_strict": {
+      "items": 117,
+      "flagged": 25,
+      "precision": 0.32,
+      "recall": 0.7761194029850745
+    },
+    "20_minute_rule": {
+      "items": 117,
+      "flagged": 1,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "in_shared_near_duplicate_cluster": {
+      "items": 117,
+      "flagged": 17,
+      "precision": 0.010594439117929039,
+      "recall": 0.09701492537313432
+    },
+    "in_co_activity_graph": {
+      "items": 117,
+      "flagged": 33,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  },
+  "accounts_by_pool": {
+    "active": {
+      "items": 25,
+      "coordinated": 0,
+      "weighted_share": 0.0
+    },
+    "co_activity": {
+      "items": 33,
+      "coordinated": 0,
+      "weighted_share": 0.0
+    },
+    "light": {
+      "items": 20,
+      "coordinated": 0,
+      "weighted_share": 0.0
+    },
+    "removed": {
+      "items": 25,
+      "coordinated": 8,
+      "weighted_share": 0.32
+    },
+    "unusual": {
+      "items": 14,
+      "coordinated": 1,
+      "weighted_share": 0.07142857142857142
+    }
+  }
+}

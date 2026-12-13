@@ -1,0 +1,62 @@
+{
+  "snapshot": "2026-12-06",
+  "similarity": "char5_t0.6",
+  "graph": "w300_all_nd-link-target",
+  "perms": 1000,
+  "max_pairs": 2000,
+  "alpha": 0.05,
+  "strata": 2660,
+  "nd": {
+    "tested": 1152,
+    "significant": 584,
+    "median_gap_s_tested": 2070.951250076294,
+    "median_gap_s_significant": 59.06599998474121,
+    "significant_by_family": {
+      "F1": 308,
+      "F3": 148,
+      "F2": 128
+    },
+    "accounts_tested": {
+      "accounts": 1855,
+      "y_strict_positive": 23,
+      "positive_share": 0.012398921832884097
+    },
+    "accounts_significant": {
+      "accounts": 713,
+      "y_strict_positive": 13,
+      "positive_share": 0.0182328190743338
+    }
+  },
+  "community": {
+    "tested": 127,
+    "significant": 120,
+    "median_gap_s_tested": 217.10099983215332,
+    "median_gap_s_significant": 198.68828856945038,
+    "significant_by_family": {
+      "F1": 55,
+      "F3": 33,
+      "F2": 27,
+      "other": 5
+    },
+    "accounts_tested": {
+      "accounts": 867,
+      "y_strict_positive": 16,
+      "positive_share": 0.01845444059976932
+    },
+    "accounts_significant": {
+      "accounts": 841,
+      "y_strict_positive": 16,
+      "positive_share": 0.019024970273483946
+    }
+  },
+  "baseline_20min_4items_3accounts": {
+    "accounts": 60,
+    "y_strict_positive": 9,
+    "positive_share": 0.15
+  },
+  "all_accounts": {
+    "accounts": 32091,
+    "y_strict_positive": 240,
+    "positive_share": 0.00747873235486585
+  }
+}

@@ -2,6 +2,10 @@
 
 This guide explains how someone outside the team, such as the course instructor, can download the data we analysed, check that it is exactly the data our results came from, rerun every step of the analysis, and read the tables as plain spreadsheet files. Every step is a command typed in a terminal. The notebooks in `notebooks/` run the same commands and add the figures, so the two routes always give the same numbers.
 
+## The quick route, with no data download
+
+`notebooks/reproduce.ipynb` runs on a fresh clone with no download. It runs the real pipeline, from the near-duplicate search to the models and the published detectors, on a pseudonymised sample of 3,361 accounts stored in `sample_data/`, and then shows the results of the full run from the summaries in `results/`, which hold counts and measures but no account. In the sample every account identifier and handle is a salted hash, every word of every post is a made-up word of the same length, bios and display names are dropped, and links keep only domains that at least 20 accounts used. The salt was not kept, so the hashes cannot be reversed. Preprocessing, the gold set steps and the error analysis cannot run on the sample, because they need the raw collections, the annotators' files or profile text. The steps below rerun everything on the full data.
+
 ## Why the data is not in the repository
 
 The analysis works on posts and profiles collected from Bluesky, a public social network, between October and December 2026. Those records contain real account names (handles) and post text. Publishing them in a public code repository would spread personal information further than the course needs, so the data folder is excluded from git. Instead the team packs the data into one zip archive and shares it privately. The repository holds only the fingerprint of that archive, so anyone who receives it can prove it has not changed.

@@ -15,6 +15,8 @@ also comes with the archive, so no database access is needed.
 from __future__ import annotations
 
 import argparse
+import os
+import runpy
 import subprocess
 import sys
 import time
@@ -103,6 +105,34 @@ def run_step(name: str, snap: str | None = None) -> float:
     took = time.time() - start
     print(f"   {name} took {took / 60:.1f} minutes", flush=True)
     return took
+
+
+def run_in_python(script: str, *args: str) -> None:
+    """
+    Run one pipeline script inside this Python process, as if it were started with its arguments, so a
+    notebook can run every step through imports alone.
+
+    :param script: str, path of the script from the repository root, a module name after -m, or pytest
+    :param args: str, the script's arguments
+    """
+    old_argv, old_dir = sys.argv, os.getcwd()
+    os.chdir(ROOT)
+    try:
+        if script == "pytest":
+            import pytest
+
+            if pytest.main(list(args)) != 0:
+                raise RuntimeError("some tests failed")
+        elif script == "-m":
+            sys.argv = [args[0], *args[1:]]
+            runpy.run_module(args[0], run_name="__main__", alter_sys=True)
+        else:
+            sys.argv = [script, *args]
+            sys.path.insert(0, str(ROOT / "scripts"))
+            runpy.run_path(str(ROOT / script), run_name="__main__")
+    finally:
+        sys.argv = old_argv
+        os.chdir(old_dir)
 
 
 def main():

@@ -1,0 +1,139 @@
+{
+  "agreement_by_batch": {
+    "1": {
+      "clusters": {
+        "items": 30,
+        "agreement": 0.5666666666666667,
+        "kappa": 0.33673469387755106,
+        "kappa_interval": [
+          0.1278911205073996,
+          0.5556169429097606
+        ]
+      },
+      "accounts": {
+        "items": 120,
+        "agreement": 0.825,
+        "kappa": 0.2506690454950936,
+        "kappa_interval": [
+          0.06056382232396712,
+          0.4473586732895082
+        ]
+      }
+    },
+    "2": {
+      "clusters": {
+        "items": 30,
+        "agreement": 0.8,
+        "kappa": 0.2468619246861926,
+        "kappa_interval": [
+          -0.07784431137724557,
+          0.6388769363166951
+        ]
+      },
+      "accounts": {
+        "items": 120,
+        "agreement": 0.8166666666666667,
+        "kappa": 0.36185641769398114,
+        "kappa_interval": [
+          0.18706759604473974,
+          0.5290345186002722
+        ]
+      }
+    }
+  },
+  "clusters_agreement": {
+    "items": 60,
+    "agreement": 0.6833333333333333,
+    "kappa": 0.34180138568129337,
+    "kappa_interval": [
+      0.12498658798283262,
+      0.5563223995023454
+    ]
+  },
+  "accounts_agreement": {
+    "items": 240,
+    "agreement": 0.8208333333333333,
+    "kappa": 0.30533117932148623,
+    "kappa_interval": [
+      0.17328682992157687,
+      0.43986916545398974
+    ]
+  },
+  "settled_batches": [
+    1
+  ],
+  "clusters_labels_by_stratum": {
+    "10+ accounts in_sync": {
+      "COORDINATED": 0,
+      "NOT_COORDINATED": 5
+    },
+    "10+ accounts not_in_sync": {
+      "COORDINATED": 2,
+      "NOT_COORDINATED": 3
+    },
+    "2-3 accounts in_sync": {
+      "COORDINATED": 0,
+      "NOT_COORDINATED": 5
+    },
+    "2-3 accounts not_in_sync": {
+      "COORDINATED": 0,
+      "NOT_COORDINATED": 5
+    },
+    "4-9 accounts in_sync": {
+      "COORDINATED": 2,
+      "NOT_COORDINATED": 3
+    },
+    "4-9 accounts not_in_sync": {
+      "COORDINATED": 4,
+      "NOT_COORDINATED": 1
+    }
+  },
+  "clusters_weighted_share_COORDINATED": 0.07013888888888889,
+  "clusters_weighted_share_COORDINATED_interval": [
+    0.03506944444444445,
+    0.10711805555555556
+  ],
+  "clusters_population": 1152,
+  "accounts_labels_by_stratum": {
+    "active": {
+      "INAUTHENTIC_COORDINATED": 0,
+      "ORGANIC_BENIGN": 25,
+      "UNCERTAIN": 0
+    },
+    "co_activity": {
+      "INAUTHENTIC_COORDINATED": 0,
+      "ORGANIC_BENIGN": 33,
+      "UNCERTAIN": 2
+    },
+    "light": {
+      "INAUTHENTIC_COORDINATED": 0,
+      "ORGANIC_BENIGN": 20,
+      "UNCERTAIN": 0
+    },
+    "removed": {
+      "INAUTHENTIC_COORDINATED": 8,
+      "ORGANIC_BENIGN": 17,
+      "UNCERTAIN": 0
+    },
+    "unusual": {
+      "INAUTHENTIC_COORDINATED": 1,
+      "ORGANIC_BENIGN": 13,
+      "UNCERTAIN": 1
+    }
+  },
+  "accounts_weighted_share_INAUTHENTIC_COORDINATED": 0.002839991771753426,
+  "accounts_weighted_share_INAUTHENTIC_COORDINATED_interval": [
+    0.001377607948984871,
+    0.004664792454947221
+  ],
+  "accounts_population": 32187,
+  "accounts_not_removed_weighted_share_coordinated": 0.0006402289760102435,
+  "accounts_not_removed_weighted_share_coordinated_interval": [
+    0.0,
+    0.0019206869280307306
+  ],
+  "coordinated_accounts_removed_by_bluesky": {
+    "coordinated": 9,
+    "removed": 8
+  }
+}

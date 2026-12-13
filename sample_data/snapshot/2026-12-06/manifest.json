@@ -1,0 +1,11 @@
+{
+  "snapshot": "2026-12-06",
+  "sample": true,
+  "rows": {
+    "accounts": 3361,
+    "labels": 3361,
+    "posts": 13514,
+    "post_entities": 37681,
+    "interactions": 3907
+  }
+}
