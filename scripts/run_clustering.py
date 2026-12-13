@@ -66,7 +66,8 @@ def build(snap: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     clusters.rename_axis("did").to_parquet(out / "clusters.parquet")
     # accounts labelled before any of their posts count as unknown here as in every track
-    known = features[LABELS].mask(features.index.isin(excluded_accounts(snap)))
+    known = features[LABELS].astype(float)
+    known.loc[known.index.isin(excluded_accounts(snap))] = float("nan")
     report = {"accounts": int(len(features)), "features": int(Z.shape[1]),
               "kmeans_choice": kmeans_table.to_dict(orient="index"),
               "dbscan_choice": dbscan_settings | {"noise_accounts": int((dbscan == -1).sum())},
