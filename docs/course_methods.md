@@ -21,7 +21,7 @@ The pipeline has these stages, referred to below by name:
 | Lecture | Topic | Where the project uses it |
 |---|---|---|
 | 1 | Data quality, noise types | Preprocessing: timestamp repair, deleted and edited posts, duplicate records. Labels: removals as noisy labels, half of them later reversed. |
-| 1 | Learning with noisy labels | The label noise check (notebook 08), the four label definitions, and the gold set as clean labels. |
+| 1 | Learning with noisy labels | The label noise check (`report_analysis.ipynb`), the four label definitions, and the gold set as clean labels. |
 | 2 | Missing values | Missing timestamps (124 records), profiles that failed to load (median filling in SybilHunter's ratio), unknown labels treated as negative or dropped. |
 | 2 | Deduplication and near-duplicate detection | Exact copy groups and near-duplicate clusters. |
 | 3 | Feature transformation, discretization | Text normalisation, shingling into five-character pieces, time binning in the timing test and CooRnet. |
@@ -52,7 +52,7 @@ The pipeline has these stages, referred to below by name:
 
 **Sequential pattern mining (lecture 14).** Mining frequent action sequences, such as post a link, then reply to a large account, then repost, could reveal scripted behaviour. *Where:* the features stage, as new timing features. The search-based collection sees too few actions per account (most accounts have one record), so we recommend this as future work.
 
-**Frequent subgraph mining (lecture 15).** Recurring shapes in the co-activity graph, such as complete triangles versus stars, could be counted per community. Notebook 07 already describes these shapes by eye. Counting triangles and stars per community is a cheap version that could become graph features.
+**Frequent subgraph mining (lecture 15).** Recurring shapes in the co-activity graph, such as complete triangles versus stars, could be counted per community. The network drawings in `report_analysis.ipynb` already describe these shapes by eye. Counting triangles and stars per community is a cheap version that could become graph features.
 
 **Clustering methods (lectures 16 to 19).** DBSCAN (Ester et al. 1996) finds dense groups and marks the rest as noise. Applied to account feature vectors, it would find groups of accounts with near-identical profiles, a sign of mass-created accounts, without needing any shared post. *Where:* a new account-similarity view beside the co-activity graph. *Evaluation:* removal and gold-label rates inside dense clusters against the noise points. Spectral clustering on the co-activity graph can serve as a check on Louvain's communities, compared by Jaccard matching.
 

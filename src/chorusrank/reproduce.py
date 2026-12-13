@@ -6,7 +6,7 @@ Run the whole analysis on the frozen snapshot, step by step, with the same comma
     uv run python -m chorusrank.reproduce --from models
 
 Each step reads the outputs of the earlier steps from data/processed/<step>/<snapshot>/ and writes its own.
-notebooks/00_reproduce.ipynb runs the same steps from this list. The gold set steps need the settled
+notebooks/reproduce.ipynb runs the same steps from this list. The gold set steps need the settled
 hand-label files in data/processed/gold/<snapshot>/, which come with the snapshot archive, and are skipped with a
 message when those files are missing. The prospective test reuses the follow-up export named in FOLLOWUP, which
 also comes with the archive, so no database access is needed.

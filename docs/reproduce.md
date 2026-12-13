@@ -83,19 +83,14 @@ The notebooks read the outputs of step 2 and draw the figures. Open them with
 uv run jupyter lab
 ```
 
-and run them in order. Notebook `00_reproduce.ipynb` is an alternative to step 2: it runs the same fourteen steps, one per cell, by calling the same step list. Notebooks `01` to `08` each cover one part of the analysis and save their figures to `figures/`. Each one opens with its purpose and explains under every figure what it shows and what to conclude from it.
+and open `reproduce.ipynb` first. It is an alternative to step 2: it runs the same fourteen steps, one per cell, by calling the same step list, and then shows the key results. To only read the saved outputs without rerunning, start Jupyter with the environment variable `CHORUSRANK_RUN_PIPELINE=no`. Both notebooks save their figures to `figures/` under names that say what they show, and explain under every figure what it shows and what to conclude from it.
 
 | Notebook | Topic |
 |---|---|
-| 00_reproduce | Runs the whole pipeline |
-| 01_data | The snapshot, the cleaning steps and the labels |
-| 02_similarity | Near-duplicate search and its accuracy |
-| 03_graph | The co-activity graph and its communities |
-| 04_significance | The timing test |
-| 05_models | Classifiers, baselines and the grouped split |
-| 06_findings | What separates removed accounts from the rest |
-| 07_network | ChorusRank propagation, the pair model and communities |
-| 08_final_results | Final results, the gold set and the prospective test |
+| reproduce | Runs the whole pipeline, then the labels, every method on the locked test set, decisions against baselines, later removals and the gold set |
+| report_analysis | Supporting analyses: timestamps, near-duplicate search, the co-activity graph and its communities, the timing test, what drives the models, RIPPER's rules, findings, network drawings, label noise, calibration, propagation variants and the pair model |
+
+The earlier one-topic notebooks are kept unchanged in `archive/notebooks/` for the record.
 
 ## Step 4. Read the tables as CSV files
 

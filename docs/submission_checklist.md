@@ -163,7 +163,7 @@ predicts. Near-duplicate search finds 54% more copied posts than exact matching 
 
 1. *Should do.* **Explain the band choice in the report.** The plan suggested 16 bands of 8 rows. The project uses
    32 of 4, whose comparison curve rises around a similarity of 0.42, well below the 0.6 cut, so almost every true
-   pair becomes a candidate and the exact check removes the false ones. The band-layout figure in notebook 02 shows
+   pair becomes a candidate and the exact check removes the false ones. The band-layout figure in the former similarity notebook shows
    16 of 8 would miss 17% of true pairs. Done when the report gives this reason.
 2. *Optional.* **Report the share of clusters that chain together unrelated texts.** Joining pairs into clusters
    can link text A to C through B even when A and C are not similar. The plan asked for this check. Done when the
@@ -329,7 +329,7 @@ tested period, with a new test in `tests/test_models.py`. The models were rerun.
    precision (T2 0.031 to 0.026, T3 0.049 to 0.050, F1 0.014 to 0.014, F2 0.025 to 0.025, F3 0.037 to 0.037), and
    every slice is still better than random. Training now uses about 18,600 to 22,100 accounts per slice. The main
    results did not change: the features came out identical and the selected model is still the random forest. Done
-   when the report's time and topic table comes from the rerun `report.json`, as notebook 05 now does.
+   when the report's time and topic table comes from the rerun `report.json`, as the former models notebook now does.
 
 ### A11. ChorusRank propagation and the pair model
 
@@ -389,28 +389,30 @@ rate for everyone (0.0057). This is expected: positives were weighted up in trai
 
 ### A14. Figures and notebooks
 
-**What it does.** Notebooks 01 to 08 make every figure and save it to `figures/`. Notebook 00 reruns the whole
-pipeline.
+**What it does.** Two notebooks make every figure and save it to `figures/` under descriptive names. `notebooks/reproduce.ipynb` reruns the whole
+pipeline and shows the key results, and `notebooks/report_analysis.ipynb` holds the supporting analyses. On 13 December the nine
+numbered notebooks were merged into these two and moved to `archive/notebooks/` without their number prefixes. The history below
+names them by those archived names.
 
 **State.** All run without errors or warnings. In this round each notebook was rewritten as an analysis report:
 it opens with its purpose and defines its terms, and under each figure says what the figure shows and what to
-conclude. Numbers in the text were checked against the outputs of the 10 December rerun. Notebook 00 now runs
-the same step list as the command-line tool (A17). Specific fixes: notebook 05 no longer prints handles and
-explains why the forest was selected although boosting scores higher on the test set; notebook 05 had said no
-removed test account is in the graph, but two are; notebook 06 said "three findings" but had four, and used an
-outdated plotting option; notebook 07 had a hand-typed community number, now chosen by a stated rule; notebook 08
+conclude. Numbers in the text were checked against the outputs of the 10 December rerun. The former reproduce notebook now runs
+the same step list as the command-line tool (A17). Specific fixes: the former models notebook no longer prints handles and
+explains why the forest was selected although boosting scores higher on the test set; the former models notebook had said no
+removed test account is in the graph, but two are; the former findings notebook said "three findings" but had four, and used an
+outdated plotting option; the former network notebook had a hand-typed community number, now chosen by a stated rule; the former final_results notebook
 had a hand-typed group size and now explains why the scores are not probabilities and why every method has the
 same precision at 50 in the prospective test.
 
 **Left to do.**
 
-1. *Must do.* **Remove real handles from the committed notebook 05.** The error-analysis tables printed about 20
+1. *Must do.* **Remove real handles from the committed the former models notebook.** The error-analysis tables printed about 20
    real Bluesky handles, and that output is committed and pushed. This breaks the project's rule that real handles
    stay out of git. The rerun notebook no longer prints handles. Done when you decide whether to rewrite the git
    history (which needs a force push) or keep the repository private until grading ends.
 2. *Must do.* **Keep the notebook text in step with the numbers.** The conclusions under each figure quote numbers
    from the 10 December run. If any step is rerun with different results (for example after gold batch 2), the
-   quoted numbers in notebooks 05 to 08 must be checked again. Done when the final run's outputs and the text agree.
+   quoted numbers in the two notebooks must be checked again. Done when the final run's outputs and the text agree.
 
 ### A15. README and documentation
 
@@ -418,8 +420,7 @@ same precision at 50 in the prospective test.
 
 **Left to do.**
 
-1. *Should do.* **Bring the README up to date and add a "Reproduce our results" section.** It lists notebooks 01
-   to 06 only and does not mention notebooks 07 and 08, this checklist, the dynamic graph proposal or the new
+1. *Should do.* **Bring the README up to date and add a "Reproduce our results" section.** It lists only six of the old notebooks, this checklist, the dynamic graph proposal or the new
    reproduction commands. `docs/reproduce.md` now holds the full instructions (download, check, rerun, notebooks,
    CSV export, run times), so the README section can be short and point to it. Done when the README matches the
    repository. (Needs your approval.)
@@ -443,10 +444,10 @@ the labels, the splits and the gold-set weighting.
 
 **State.** One command reruns everything: `uv run python -m chorusrank.reproduce` runs fourteen steps in order,
 from preprocessing to the tests, and prints the minutes each takes. `--list` shows the exact commands behind each
-step, `--only <step>` runs one step, and `--from <step>` resumes. Notebook 00 calls the same step list one cell
+step, `--only <step>` runs one step, and `--from <step>` resumes. The former reproduce notebook calls the same step list one cell
 per step, so the notebook and the command line cannot drift apart. `docs/reproduce.md` explains the whole path for
 the instructor: install with `uv sync`, download and check the data, rerun, open the notebooks, and export CSV
-copies. Notebook 00 reran every step on 10 December without errors, the feature table came out identical to the
+copies. The former reproduce notebook reran every step on 10 December without errors, the feature table came out identical to the
 previous run, and the main results matched to the last digit or two.
 
 **Left to do.**
@@ -646,13 +647,13 @@ and nested values are written as JSON text and times as ISO 8601 text. The copie
 | proposal objective | where it is answered | status |
 |---|---|---|
 | 1. Data collection: stream of posts, follows, reposts and likes; profile enrichment; labeler tags; daily status check | `src/chorusrank/collection/`, daily workflow, `snapshot.py` | Done, but the analysed posts came from the search interface, not the stream (A1) |
-| 2. Preprocessing: deduplication, text normalisation, timestamps, deleted content, sparse labels, integration | `src/chorusrank/preprocess/` and its README, notebook 01 | Done |
-| 3. Algorithms from scratch: MinHash, locality-sensitive hashing, co-activity graph, Louvain | `similarity/`, `graph/coactivity.py`, `graph/louvain.py`, tests against libraries, notebooks 02 and 03 | Done |
-| 3b. Own algorithm (from the plan): ChorusRank propagation and pair model | `graph/propagation.py`, `graph/pairs.py`, notebook 08 | Built and tested, no measurable gain (A11) |
+| 2. Preprocessing: deduplication, text normalisation, timestamps, deleted content, sparse labels, integration | `src/chorusrank/preprocess/` and its README, the former data notebook | Done |
+| 3. Algorithms from scratch: MinHash, locality-sensitive hashing, co-activity graph, Louvain | `similarity/`, `graph/coactivity.py`, `graph/louvain.py`, tests against libraries, the former similarity and graph notebooks (now in the two notebooks) | Done |
+| 3b. Own algorithm (from the plan): ChorusRank propagation and pair model | `graph/propagation.py`, `graph/pairs.py`, the former final_results notebook | Built and tested, no measurable gain (A11) |
 | 4. Ground truth from moderation labels and takedowns | `preprocess/labels.py` | Done |
 | 4b. Hand-labelled gold set (from the plan) | `gold.py`, `scripts/run_gold.py`, rubric | Half size, fair agreement, blinding to verify (A7) |
-| 5. Classifiers against profile-only and isolation forest baselines | `scripts/run_models.py`, notebooks 05 and 08 | Done |
+| 5. Classifiers against profile-only and isolation forest baselines | `scripts/run_models.py`, the former models and final_results notebooks (now in the two notebooks) | Done |
 | 5b. At least three time or topic slices | leave-one-slice-out in `run_models.py` | Done, rerun with the leakage fix (A10) |
-| 5c. Precision, recall and F1 (the balance of the two) | `report.json`, notebook 08 | Done |
-| 5d. Errors by feature group and by label sparsity | notebooks 05 and 06, `run_errors.py` | Done, reasons still to code by hand (A13) |
+| 5c. Precision, recall and F1 (the balance of the two) | `report.json`, the former final_results notebook | Done |
+| 5d. Errors by feature group and by label sparsity | the former models and findings notebooks (now in the two notebooks), `run_errors.py` | Done, reasons still to code by hand (A13) |
 | 6. Prototype: account in, risk score, similar accounts, neighbourhood graph, live data | `app/streamlit_app.py` | Partial: score and near-copies only, offline, no URL (Part C) |

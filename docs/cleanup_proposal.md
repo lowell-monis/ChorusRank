@@ -4,7 +4,7 @@ This proposal describes how the repository would be reorganised before the final
 
 ## 1. Two notebooks instead of nine
 
-The nine numbered notebooks (`00_reproduce` to `08_final_results`) become two.
+**Done on 13 December 2026.** The nine numbered notebooks became the two below, and the old ones moved to `archive/notebooks/` without their number prefixes.
 
 **`notebooks/reproduce.ipynb`** is for the instructor. It opens with what the project does and how to get the data, then runs the whole pipeline one step per cell by calling the existing scripts through `chorusrank.reproduce`, so no analysis code is duplicated. It then shows the results the instructor needs to judge the project, each with a plain explanation before it:
 

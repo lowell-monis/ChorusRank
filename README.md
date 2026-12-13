@@ -43,7 +43,7 @@ takes everything collected so far.
 
 ## Reproduce the results
 
-Run the steps in order, or run `notebooks/00_reproduce.ipynb`, which calls the same commands. Each step reads
+Run the steps in order, or run `notebooks/reproduce.ipynb`, which calls the same commands and then shows the key results. Each step reads
 the previous step's output from `data/processed/<step>/<snapshot>/` and writes its own.
 
 | step | command | output |
@@ -66,16 +66,14 @@ it once after the export.
 
 ## Figures
 
-Every figure in the report and the slides is made in a notebook in `notebooks/`, saved to `figures/`.
+Every figure in the report is made in one of two notebooks in `notebooks/` and saved to `figures/` under a name that says what it shows.
 
 | notebook | contents |
 |---|---|
-| `01_data` | records per day, timestamp corrections, label counts |
-| `02_similarity` | exact against near-duplicate coverage, LSH S-curve, band layout recall |
-| `03_graph` | graph size by time window, community sizes, largest communities |
-| `04_significance` | observed against shuffled timing, p-values, takedown rate by group |
-| `05_models` | model comparison, precision-recall curves, feature groups, slices, importance, error analysis |
-| `06_findings` | removal rate by coordination evidence, results by records per account, plain against grouped splits |
+| `reproduce` | reruns the pipeline step by step, then the key results: label counts, every method on the locked test set, decisions against baselines, later removals, and the gold set |
+| `report_analysis` | supporting analyses: timestamps, near-duplicate search, the co-activity graph, the timing test, feature groups, importance, RIPPER rules, hold-out slices, findings, network drawings, label noise, calibration, propagation variants and the pair model |
+
+The earlier one-topic notebooks are kept in `archive/notebooks/`.
 
 ```bash
 uv run jupyter lab notebooks
