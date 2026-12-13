@@ -1,5 +1,5 @@
 """
-Gold set for hand labelling, in four steps: sample, score, pairs and evaluate.
+Gold set for hand labelling, in five steps: sample, score, pairs, links and evaluate.
 
 sample draws 30 near-duplicate clusters and 120 accounts from strata and writes one Excel evidence pack per
 annotator, plus a key that annotators must not open. Clusters are 5 per size band and timing result. The
@@ -32,11 +32,21 @@ It reports how well held-out pairs and clusters are ranked, compares the removal
 same links, and refits on all clusters to score every co-activity link for propagation variant V7. Run
 run_propagation.py and then evaluate afterwards.
 
+links is the fixed pair model. The pairs step trains on pairs inside labelled clusters, most of which never acted
+within the five-minute window, and then scores co-activity links, a different kind of pair. links trains and
+tests on co-activity links only. A link is labelled 1 when both accounts were judged coordinated or both belong
+to a cluster judged coordinated, and 0 when both belong to a cluster judged not coordinated or one account was
+judged coordinated and the other not. Other links are not used for training. Whole connected components of the
+graph are held out together, so no held-out link shares an account with a training link. Output is links.json
+and gold_link_scores.parquet in the model run folder.
+
 Output goes to data/processed/gold/<snapshot>/, and the link scores to the model run folder.
 """
 
 import argparse
 import json
+
+import numpy as np
 
 import pandas as pd
 
@@ -46,6 +56,7 @@ from chorusrank.gold import (ACCOUNT_LABELS, ACCOUNT_SIZES, CLUSTER_LABELS, acco
                              post_link, read_labels,
                              share_by, stratified_sample, weighted_flag, weighted_ranking, weighted_share,
                              weighted_share_interval, write_workbook)
+from chorusrank.graph.pairs import held_out_link_scores, link_components, link_labels
 from chorusrank.graph import (attach_pair_scores, cluster_pairs, leave_one_cluster_out, pair_features,
                               propagate_scores, usable_variants, with_edge_evidence)
 from chorusrank.models import make_classifier, positive_score, summary
@@ -76,7 +87,7 @@ def parse_args():
     :returns: argparse.Namespace, parsed options
     """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["sample", "score", "pairs", "evaluate"])
+    ap.add_argument("step", choices=["sample", "score", "pairs", "links", "evaluate"])
     ap.add_argument("--label", default="y_strict",
                     help="model run folder whose scores evaluate uses, such as y_strict or y_strict_known_only")
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
@@ -418,6 +429,49 @@ def pairs(snap: str, label: str) -> None:
     print(json.dumps(report, indent=2, default=float))
 
 
+def links(snap: str, label: str) -> None:
+    """
+    Train and test the pair model on co-activity links that carry gold labels, holding out whole components.
+
+    :param snap: str, snapshot date
+    :param label: str, model run whose folder receives the link scores
+    """
+    out = stage_dir("gold", snap)
+    settled = settled_batches(out)
+    if not settled:
+        raise SystemExit("run score first and settle the blank labels in the adjudication file")
+    key = load_key(out, settled)
+    acc = key[key["kind"] == "account"].join(settled_labels(out, settled, "accounts").rename("final"), how="inner")
+    acc = acc[acc["final"] != "UNCERTAIN"]
+    accounts = pd.Series((acc["final"] == "INAUTHENTIC_COORDINATED").astype(int).to_numpy(), index=acc["id"])
+    final = settled_labels(out, settled, "clusters")
+    final = final[final != "UNCERTAIN"]
+    members = cluster_members(out, settled)
+    clusters = {item: (members[item], value == "COORDINATED") for item, value in final.items() if item in members}
+    edges = pd.read_parquet(stage_dir("graph", snap, GRAPH_RUN) / "edges.parquet")
+    features = pd.read_parquet(stage_dir("features", snap) / "features.parquet")
+    y = link_labels(edges, accounts, clusters)
+    components = link_components(edges)
+    labelled = y.notna()
+    report = {"links": int(len(edges)), "labelled_links": int(labelled.sum()),
+              "coordinated_links": int((y == 1).sum()), "components_with_labelled_links":
+              int(components[labelled].nunique())}
+    X = pair_features(edges, features)
+    if labelled.sum() >= 10 and y[labelled].nunique() == 2 and components[labelled].nunique() >= 2:
+        yl = y[labelled].astype(int).to_numpy()
+        held = held_out_link_scores(X[labelled], yl, components[labelled].to_numpy())
+        ok = ~np.isnan(held)
+        report["held_out_links"] = summary(yl[ok], held[ok], ks=(10, 20)) if ok.any() and len(np.unique(yl[ok])) == 2 else None
+        report["link_weight_only"] = summary(yl, edges.loc[labelled, "weight"].to_numpy(float), ks=(10, 20))
+        model = make_classifier("logistic", {"C": 0.01}).fit(X[labelled], yl)
+        edges[["a", "b"]].assign(gold_link_score=positive_score(model, X)).to_parquet(
+            stage_dir("models", snap, label) / "gold_link_scores.parquet", index=False)
+    else:
+        report["note"] = "too few labelled links or components to train and test the pair model"
+    (out / "links.json").write_text(json.dumps(report, indent=2, default=float))
+    print(json.dumps(report, indent=2, default=float))
+
+
 def main():
     """Run the chosen step on the chosen snapshot."""
     global ONLY_BATCHES
@@ -431,6 +485,8 @@ def main():
         score(snap)
     elif args.step == "pairs":
         pairs(snap, args.label)
+    elif args.step == "links":
+        links(snap, args.label)
     else:
         evaluate(snap, args.label)
 

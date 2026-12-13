@@ -183,3 +183,70 @@ def attach_pair_scores(edges: pd.DataFrame, run) -> pd.DataFrame:
         if (run / file).exists():
             edges = edges.merge(pd.read_parquet(run / file)[["a", "b", column]], on=["a", "b"], how="left")
     return edges
+
+
+def link_labels(edges: pd.DataFrame, accounts: pd.Series, clusters: dict) -> pd.Series:
+    """
+    Gold labels for co-activity links. A link is 1 when both accounts were judged coordinated, or both belong
+    to a cluster judged coordinated. It is 0 when both belong to a cluster judged not coordinated, or one
+    account was judged coordinated and the other not. Links with no gold information stay missing. When the
+    rules disagree for one link, the link stays missing.
+
+    :param edges: DataFrame, co-activity links with a and b
+    :param accounts: Series, 1 or 0 per gold account indexed by did
+    :param clusters: dict, cluster item to (set of member accounts, True when judged coordinated)
+    :returns: Series, 1, 0 or missing per link
+    """
+    a, b = edges["a"].map(accounts), edges["b"].map(accounts)
+    positive = (a == 1) & (b == 1)
+    negative = a.notna() & b.notna() & (a != b)
+    for members, coordinated in clusters.values():
+        both = edges["a"].isin(members) & edges["b"].isin(members)
+        if coordinated:
+            positive |= both
+        else:
+            negative |= both
+    out = pd.Series(np.nan, index=edges.index)
+    out[positive & ~negative] = 1.0
+    out[negative & ~positive] = 0.0
+    return out
+
+
+def link_components(edges: pd.DataFrame) -> pd.Series:
+    """
+    Connected component of each link in the co-activity graph, so held-out links never share an account with
+    training links.
+
+    :param edges: DataFrame, links with a and b
+    :returns: Series, component number per link
+    """
+    import networkx as nx
+
+    graph = nx.from_pandas_edgelist(edges, "a", "b")
+    component = {node: i for i, nodes in enumerate(nx.connected_components(graph)) for node in nodes}
+    return edges["a"].map(component)
+
+
+def held_out_link_scores(X: pd.DataFrame, y: np.ndarray, components: np.ndarray, k: int = 5,
+                         params: dict | None = None) -> np.ndarray:
+    """
+    Score each labelled link with a pair model trained on links of other components only.
+
+    :param X: DataFrame, link features
+    :param y: numpy array, 1 or 0 per labelled link
+    :param components: numpy array, component of each link
+    :param k: int, folds over components, fewer when there are fewer components
+    :param params: dict, logistic regression settings, strong regularization when omitted
+    :returns: numpy array, held-out probability per link, missing where a training fold had one class
+    """
+    from sklearn.model_selection import GroupKFold
+
+    params = params or {"C": 0.01}
+    out = np.full(len(y), np.nan)
+    k = min(k, len(np.unique(components)))
+    for fit_idx, held_idx in GroupKFold(n_splits=k).split(X, y, components):
+        if len(np.unique(y[fit_idx])) < 2:
+            continue
+        model = make_classifier("logistic", params).fit(X.iloc[fit_idx], y[fit_idx])
+        out[held_idx] = positive_score(model, X.iloc[held_idx])
+    return out

@@ -36,3 +36,21 @@ def test_held_out_cluster_is_scored_by_others_only():
     assert got[2] > got[0] and not np.isnan(got).any()
     one_class = leave_one_cluster_out(X.iloc[:4], y[:4], clusters[:4])
     assert np.isnan(one_class).all()
+
+
+def test_link_labels_follow_the_gold_rules():
+    import numpy as np
+    import pandas as pd
+
+    from chorusrank.graph.pairs import link_components, link_labels
+
+    edges = pd.DataFrame({"a": ["u1", "u1", "u3", "u5", "u7"], "b": ["u2", "u3", "u4", "u6", "u8"]})
+    accounts = pd.Series({"u1": 1, "u2": 1, "u3": 0})
+    clusters = {"C1": ({"u5", "u6"}, True), "C2": ({"u7", "u8"}, False)}
+    labels = link_labels(edges, accounts, clusters)
+    assert labels.tolist()[:2] == [1.0, 0.0]
+    assert np.isnan(labels[2])
+    assert labels.tolist()[3:] == [1.0, 0.0]
+    components = link_components(edges)
+    assert components[0] == components[1] == components[2]
+    assert components[3] != components[4]
