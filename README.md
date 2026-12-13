@@ -16,7 +16,19 @@ uv sync --extra dev
 
 ## Running
 
-`notebooks/reproduce.ipynb` runs the pipeline on the sample in `sample_data/`, which takes about fifteen minutes and needs no download. In the sample, every account name is replaced by a code and every word of every post by a made-up word, so no post can be read or traced to its author.
+`notebooks/reproduce.ipynb` runs the pipeline on the sample in `sample_data/`, which takes about fifteen minutes and needs no download.
+
+## Sample data
+
+The sample holds 3,361 of the 32,187 accounts, chosen so that copied posts, co-activity links and removals survive. It keeps every group of linked accounts that contains a removed account, the 15 largest groups, and 2,000 other accounts drawn at random with seed 881. It is made from the processed data by `src/chorusrank/sample.py` and changed as follows.
+
+- Every account identifier and handle is replaced by a salted hash. The salt is random and not stored, so the hashes cannot be reversed.
+- Every word of every post is replaced by a made-up word of the same length and capitalisation. The same word always becomes the same made-up word, so copied posts remain copies, but no post can be read or searched for.
+- Domains and hashtags used by at least 20 accounts are kept. The rest of every link and every other hashtag is hashed.
+- Bios, display names, websites and the hand labels are not copied.
+- Counts, times and status checks are kept, so the features can be computed.
+
+After writing, the code searches the sample for any original account identifier, handle or post word of seven letters or more.
 
 ```bash
 uv run jupyter lab notebooks
