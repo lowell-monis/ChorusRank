@@ -233,15 +233,14 @@ work.
 %% Appendix. Instructions for the instructor to run the code.
 \appendix
 
-\section{Running the Code}
+\section{Reproducing the Analysis}
 \label{app:running}
 
-The code is at \url{https://github.com/lowell-monis/ChorusRank}. It can be
-run in two ways: on the small sample of the data stored in the repository,
-or on the full data, which is sent separately as a zip file because it
-holds real account names and post text. Both already contain the
-hand-labelled gold set, so no labelling settings are needed. Every command
-below is the same on Mac and Windows unless two versions are given.
+The code is at \url{https://github.com/lowell-monis/ChorusRank}. You can
+run it in two ways: on the small sample of data stored in the repository,
+or on the full data, attached as a zip file because it contains real
+account names and post text. Every command below is the same on Mac and
+Windows unless two versions are given.
 
 \subsection{Setup}
 Install uv, the Python package manager the project uses.
@@ -269,10 +268,10 @@ were chosen so that copied posts, co-activity links and removals survive:
 every group of linked accounts that contains a removed account, the 15
 largest groups, and 2,000 other accounts drawn at random with seed 881.
 The sample is made from the full data by
-\texttt{src/chorusrank/sample.py}, which changes it as follows.
+\texttt{chorusrank.sample}, which changes it as follows.
 \begin{itemize}
-\item Every account identifier and handle is replaced by a salted hash.
-  The salt is random and not stored, so the hashes cannot be reversed.
+\item A salted hash replaces every account identifier and handle. The
+  salt is random and not stored, so the hashes cannot be reversed.
 \item Every word of every post is replaced by a made-up word of the same
   length and capitalisation. The same word always becomes the same
   made-up word, so copied posts remain copies, but no post can be read or
@@ -309,8 +308,9 @@ uv run python -m chorusrank.reproduce
 \end{itemize}
 
 \subsection{The Full Data}
-The zip file holds the Bluesky snapshot of 6 December 2026, the recovered
-repost times, the gold set, and the later export of account status checks.
+The compressed file provided holds the Bluesky snapshot of 6 December
+2026, the recovered repost times, the gold set, and the later export of
+account status checks.
 From the \texttt{ChorusRank} folder, unpack it into \texttt{data}:
 \begin{verbatim}
 uv run python -m chorusrank.archive unpack
