@@ -1,0 +1,639 @@
+%%
+%% ChorusRank literature review, CSE 881 Data Mining, Fall 2026.
+%% A standalone document on the ACM template, kept apart from chorusrank.tex.
+%% It needs references.bib, acmart.cls and ACM-Reference-Format.bst in the
+%% same folder. Build with: latexmk -pdf lit_review.tex
+%% (Overleaf runs BibTeX by itself once references.bib is uploaded.)
+%%
+\documentclass[sigconf]{acmart}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\setcopyright{none}
+\settopmatter{printacmref=false, printccs=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+\acmConference[CSE 881]{CSE 881 Data Mining}{Fall 2026}{Michigan State University}
+
+\usepackage{tikz}
+\usepackage{array}
+\usetikzlibrary{positioning, arrows.meta}
+
+%% Author names with the year, then the reference number, for example
+%% "Pacheco et al. (2021) [12]".
+\newcommand{\citeay}[1]{\citeauthor{#1} (\citeyear{#1})~\cite{#1}}
+
+\begin{document}
+
+\title{\texttt{ChorusRank}: Literature Review}
+
+\author{Joseph Hughes}
+\email{hughe420@msu.edu}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}
+}
+
+\author{Lowell Monis}
+\email{monislow@msu.edu}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}
+}
+
+\author{Tasmia Rahman}
+\email{rahman64@msu.edu}
+\affiliation{%
+  \institution{Michigan State University}
+  \city{East Lansing}
+  \state{Michigan}
+  \country{USA}
+}
+
+\renewcommand{\shortauthors}{Hughes, Monis and Rahman}
+
+\begin{abstract}
+  ChorusRank looks for groups of Bluesky accounts that act together to
+  push cryptocurrency scams. This review places the project within
+  four families of prior work: coordination networks, single-account
+  detection, communities followed over time, and ways to label data
+  that has no ground truth. It also covers the Bluesky platform and the
+  pioneer algorithm behind each data mining step of the project. For
+  each family we state what it does well, where it falls short, and
+  what ChorusRank takes from it.
+\end{abstract}
+
+\keywords{coordinated inauthentic behaviour, Bluesky, cryptocurrency
+  scams, near-duplicate detection, co-activity graph, community
+  detection, label propagation, gold standard annotation}
+
+\maketitle
+
+{\renewcommand{\thefootnote}{}\footnotetext{Submitted in partial
+  fulfilment of the requirements of Computer Science and Engineering 881
+  at Michigan State University, a graduate-level course in data
+  mining.}}
+
+%% ---------------------------------------------------------------------
+\section*{Introduction}
+
+Coordinated inauthentic behavior is the use of multiple accounts
+working in tandem to obscure their true nature and artificially
+create the appearance of popularity and trustworthiness. ChorusRank
+focuses on one such case on Bluesky: cryptocurrency scam accounts
+using various techniques such as fake giveaways, wallet recovery, and
+token presales.
+
+This project is divided into five parts. First, I use MinHash and locality sensitive hashing to identify duplicates or near duplicates. Second, if there is a match in duplicates, web link or a reply or mention within five minutes I link those accounts together.
+Then I identify communities within the generated network using Louvain community detection. Third, I verify if the group has statistically significant timing in postings. Fourth, I use the account features to train several classifiers and spread their scores using label propagation. Fifth, I evaluate each step of the process using a gold standard test set and use account deletions by Bluesky as a rough guide.
+
+Each step draws on a different body of work. Figure~\ref{fig:taxonomy}
+organises that work as a taxonomy, and the sections below follow it.
+Each section ends with what ChorusRank takes from the family.
+
+\begin{figure*}[t]
+  \centering
+  \begin{tikzpicture}[x=1mm, y=1mm,
+      box/.style={draw, rounded corners, font=\scriptsize, align=center,
+        text width=21mm, inner sep=2pt, minimum height=7mm},
+      top/.style={box, text width=24mm},
+      ours/.style={box, fill=gray!25},
+      refs/.style={font=\tiny, align=center, text width=23mm, inner sep=1pt}]
+    \node[box, text width=36mm] (root) at (0,0)
+      {Detecting coordinated\\inauthentic accounts};
+    \node[top] (A) at (-62.5,-13) {Coordination\\networks};
+    \node[top] (B) at (-13.5,-13) {Single-account\\detection};
+    \node[top] (C) at (23,-13)    {Communities\\over time};
+    \node[top] (D) at (59.5,-13)  {Labels without\\ground truth};
+    \node[ours] (A1) at (-75,-28) {Unsupervised\\trace networks};
+    \node[box]  (A2) at (-50,-28) {Supervised from\\takedowns};
+    \node[box]  (B1) at (-26,-28) {Bot\\detection};
+    \node[ours] (B2) at (-1,-28)  {Sybil detection and\\trust propagation};
+    \node[box]  (C1) at (23,-28)  {Matching groups\\across time steps};
+    \node[ours] (D1) at (47,-28)  {Gold sets and\\agreement};
+    \node[box]  (D2) at (72,-28)  {Positive-unlabelled\\and weak labels};
+    \foreach \p in {A,B,C,D} \draw (root.south) -- (\p.north);
+    \foreach \p/\c in {A/A1,A/A2,B/B1,B/B2,C/C1,D/D1,D/D2}
+      \draw (\p.south) -- (\c.north);
+    \node[refs, below=1mm of A1]
+      {\cite{pacheco2021uncovering,giglietto2020village,nizzoli2021uk,magelinski2022synchronized,cao2014synchrotrap}};
+    \node[refs, below=1mm of A2]
+      {\cite{alizadeh2020content,vargas2020disinformation,luceri2024unmasking}};
+    \node[refs, below=1mm of B1]
+      {\cite{ferrara2016bots,varol2017bots,yang2020scalable}};
+    \node[refs, below=1mm of B2]
+      {\cite{mao2022sybilhunter,effendy2017strong,zhu2002propagation,zhou2004consistency}};
+    \node[refs, below=1mm of C1]
+      {\cite{greene2010tracking,rossetti2018dynamic,tardelli2024temporal}};
+    \node[refs, below=1mm of D1]
+      {\cite{cohen1960kappa,landis1977agreement,horvitz1952sampling}};
+    \node[refs, below=1mm of D2]
+      {\cite{elkan2008pu,bekker2020pu,ratner2017snorkel}};
+  \end{tikzpicture}
+  \caption{Taxonomy of prior work on detecting coordinated inauthentic
+    accounts, with the main references under each leaf. ChorusRank
+    combines the three shaded leaves: trace networks, trust propagation
+    and a hand-labelled gold set.}
+  \label{fig:taxonomy}
+\end{figure*}
+
+%% ---------------------------------------------------------------------
+\section*{Coordination networks}
+
+\subsection*{Unsupervised trace networks}
+
+Unsupervised methods dominate the field. Two accounts are con-
+nected with an edge if they use the same link, hashtag sequence, re-tweet or text in their post within a short time interval. Weak edges are then removed. The remaining groups are candidate coordinated networks.
+
+
+\citeay{pacheco2021uncovering} describe the general methodology. They build a bipartite network of accounts and posts, weight the edges using TF-IDF (which minimizes the weight of more common posts), take the cosine similarity between the post weights of accounts, and keep only the edges with highest similarity. Of their five case studies using Twitter, one describes a “pump and dump” cryptocurrency campaign using 30 minute interval bins of posts. 
+\citeay{giglietto2020village} look for ‘coordinated link sharing’ on Facebook, which occurs when a news link is posted repeatedly to Facebook pages and groups in quick succession. To find coordinated link sharing they use a tool named CooRnet \cite{giglietto2021coornet}. This tool along with CooRTweet \cite{righetti2026coortweet} have been widely used in recent works. \citeay{nizzoli2021uk} use coordinated link sharing to find communities of users in the network and rate
+how coordinated each is using the multiscale backbone of the network. \citeay{magelinski2022synchronized} also use coordinated link sharing within 5 minutes of each other to find groups of users, and warn that activist accounts may be captured using these methods. SynchroTrap \cite{cao2014synchrotrap} is a commercial product which clusters loose synchronized behavior of Facebook and Instagram accounts over a long time.
+
+This approach does not require training data, groups together accounts and is simple to explain. However, fan communities, news feeds and activist groups often use similar, or identical, posts. To identify such networks, users must read samples.
+
+\emph{ChorusRank.} uses a similar approach with near duplicate text, links and replies/mentions as edge weights. We use a 5 minute sliding window as \citeauthor{magelinski2022synchronized}. to find near duplicate posts. As we did with the replies/mentions, we weight the shared links with TF-IDF. Edge weighting with replies and mentions is combined with post time to find users that act in synchrony. We then manually verify the results. For comparison we reimplement CooRnet.
+
+
+
+
+\subsection*{Supervised detection from platform takedowns}
+
+Starting in 2018, Twitter made available for download accounts which it identified as being involved in state-sponsored information operations. Researchers have since trained various models on these accounts. \citeay{alizadeh2020content} found that content features can identify such operations when compared to normal users on both Twitter and other platforms over various countries and months. \citeay{vargas2020disinformation} use features of coordination networks in models tested on benign coordination networks. They note that the wide variety of techniques used in such operations can obscure newer campaigns from being identified. The state-of-the-art approach \citeay{luceri2024unmasking}, builds similarity networks based on 5 different behavior traces of accounts and use central nodes of the network to classify nodes in a supervised model as opposed to setting a threshold on similarity network edges.
+
+This approach is only as accurate as the labels provided by Twitter, and is dependent on released takedown sets. Bluesky has not released any takedown sets, though they provide removals, hence making every account on the platform labeled. We utilize removals to create classifiers, but removals are less reliable than takedowns, therefore we evaluate our models against a more reliable dataset.
+%% ---------------------------------------------------------------------
+\section*{Single-account detection}
+
+\subsection*{Bot detection}
+
+These bot detectors classify single accounts as either automated or human. \citeay{ferrara2016bots} define a social bot as an algorithm which produces and publishes content to interact with users. \cite{varol2017bots} works with a more extensive list of features than \citeay{yang2020scalable} which prove that even with a short list of features we can analyze whole streams of tweets. At present, these tools assess automation of accounts, as opposed to identifying the use of accounts as a means to coordinate a message. A user can create numerous accounts to promote their own, as well as others’, messages. Twitter is the medium where these bot detectors have been tested and we do not know if they would be applicable to Bluesky.
+
+We have not incorporated bot detectors in ChorusRank. Rather, we consider fields such as age and shape of the username, similar to the above features. We treat bot and coordinated accounts as two distinct types in our evaluation.
+
+
+\subsection*{Sybil detection and trust propagation}
+A sybil attack is where an attacker creates multiple identities. One of the ways to detect sybil accounts is through graph-based methods where we propagate trust values from accounts known to be genuine through the social network graph. This assumes that there is less likelihood of attacks edges from attackers to honest accounts. However, as noted in \citeay{mao2022sybilhunter}, attackers do not restrict the number of attack edges to honest accounts. SybilHunter, which is the system proposed by the authors, first assigns each Weibo
+user a trust score, using a behavioral classifier. SybilHunter then retains only strong links, i.e. links which connect to more common neighbors as described in \citeay{effendy2017strong}. Weak links are assumed to be attack edges, and trust scores are propagated using a weighted random walk over the remaining links. Label propagation can also be done on graphs, which is used in semi-supervised learning \cite{zhu2002propagation}. As described in \citeay{zhou2004consistency}, we take the score of each node as a combination of its own initial score and a portion of the score of its neighbors.
+
+
+This approach is independent of the attackers’ strategy of content change. For SybilHunter, we take follow graph as social graph, and initial scores are obtained from a classifier. \citeauthor{zhou2004consistency}’s rule is used for propagation in our case. From SybilHunter we also borrow strong links which represent actions between two users at least twice, or actions on a third user. We have also fully reimplemented SybilHunter.
+%% ---------------------------------------------------------------------
+\section*{Communities over time}
+
+Most previous coordination studies build a single network for the duration of the study.
+
+This results in members of groups who interacted once to be represented in the same way as members of groups who interact daily. \citeay{greene2010tracking} offer general approaches for tracking groups over time. To identify groups at each time step they use static community detection. Group changes (births, deaths, merges and splits) are recorded if the Jaccard similarity of group members exceeds a given threshold. \citeay{rossetti2018dynamic} also discuss dynamic community detection and note that independently identifying communities at each step can result in the same community structure being broken up between consecutive steps. \citeay{tardelli2024temporal} also apply dynamic community detection to examine coordinated Twitter users across two election periods, noting that some coordinated groups exist for a single step of the detection process while others last for multiple steps. Thus, using static methods to capture communities can be “scarcely representative of unstable communities”.
+
+\emp{In ChorusRank}. Like \citeauthor{tardelli2024temporal}, we construct a network each day, discover Louvain communities in each network, and use \citeauthor{greene2010tracking}'s Jaccard similarity threshold to identify the same communities across networks. To evaluate the impact of this parameter we use a range of threshold values.
+%% ---------------------------------------------------------------------
+\section*{Labels cryptocurrency scams}
+
+Bluesky is a decentralised social network built on the AT Protocol. \citeay{kleppmann2024bluesky} explain its architecture which is open to allow anyone to participate in moderation. \citeay{balduf2024bluesky} conduct the first large-scale study of Bluesky. Labellers is the Moderation mechanism on Bluesky. They are services used to label posts and accounts. \citeay{nogara2025longitudinal} write that on Bluesky there were some accounts which automatically mass-followed users to share low-credibility news on the platform. After public launch some of these accounts were suspended as spam. \citeay{singh2026moderation} conduct an audit on Bluesky’s moderation service and determine its precision to be 0.837 and recall to be 0.222.
+
+The only study of coordination on Bluesky we found is by \citeay{rodriguez2025bluesky}. They identify any 3 users that share the same 4 posts in 20 minutes. Repost delay values during the invite only period are used to build a mixture model, that determines if the user activity is coordinated.
+
+This approach is fast and logical, but is restricted to reposts only.
+
+Fake accounts created to conduct cryptocurrency scams are common. \citeay{cola2024tweet} look into the fake giveaway run on Twitter in 2020 by 143 accounts bought from an underground seller and track the stolen funds via blockchain. This, along with \citeauthor{pacheco2021uncovering}’s analysis of a pump and dump scheme, are closest to the cryptocurrency related scams we found.
+
+We consider removals as guidance in ChorusRank. This is based on Singh et al.’s findings that while Bluesky is most likely right when taking an action, they miss quite a lot. Rodríguez Farrés et al.’s rule is used for comparison. ChorusRank utilizes more data points such as text, links and reply targets compared to Rodríguez Farrés et al.’s which looks into reposts only.
+
+
+
+%% ---------------------------------------------------------------------
+\section*{Data mining methods in the pipeline}
+
+Each step of ChorusRank rests on a standard algorithm.
+Figure~\ref{fig:pipeline} shows where each enters the pipeline.
+
+\begin{figure}[tb]
+  \centering
+  \begin{tikzpicture}[x=1mm, y=1mm,
+      stage/.style={draw, rounded corners, font=\scriptsize, align=center,
+        text width=62mm, inner sep=2pt, minimum height=7mm},
+      arr/.style={-{Latex[length=1.6mm]}}]
+    \node[stage] (s1) at (0,0)
+      {Collect posts by search; check account status daily
+       \cite{kleppmann2024bluesky}};
+    \node[stage] (s2) at (0,-10)
+      {Near-duplicate search: shingles, MinHash, LSH
+       \cite{broder1997resemblance,indyk1998lsh}};
+    \node[stage] (s3) at (0,-20)
+      {Co-activity graph, 5-minute window
+       \cite{pacheco2021uncovering,magelinski2022synchronized}};
+    \node[stage] (s4) at (0,-30)
+      {Louvain communities; timing test with false discovery rate
+       \cite{blondel2008louvain,benjamini1995fdr}};
+    \node[stage] (s5) at (0,-40)
+      {Account features and classifiers, grouped splits
+       \cite{breiman2001forests,cohen1995ripper,chawla2002smote,kaufman2011leakage}};
+    \node[stage] (s6) at (0,-50)
+      {Propagation over confirmed links
+       \cite{zhou2004consistency,mao2022sybilhunter}};
+    \node[stage, fill=gray!25] (s7) at (0,-60)
+      {Evaluation: removals as guidance, hand-labelled gold set
+       \cite{elkan2008pu,cohen1960kappa,horvitz1952sampling}};
+    \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s7}
+      \draw[arr] (\a) -- (\b);
+  \end{tikzpicture}
+  \caption{The ChorusRank pipeline, with the works each step draws on.
+    Every method is judged against the hand-labelled gold set
+    (shaded), not only against Bluesky's removals.}
+  \label{fig:pipeline}
+\end{figure}
+
+
+\emph{Near-duplicate search.} Scammers often take the same base post and change the link or the wallet address. These small variations prevent standard exact match algorithms from working. \cite{broder1997resemblance} decompose text into shingles, sequences of characters or words, and compute Jaccard similarity between the sets of shingles to measure the amount of overlap. MinHash, is a short, randomized signature used to estimate the Jaccard similarity. \citeay{indyk1998lsh} use locality sensitive hashing to restrict comparison of documents to only those most similar to the query document. In this case short posts are the most difficult to deal with as even small edits can dramatically change the similarity of the shingle sets.
+
+\emph{Community detection.} \cite{blondel2008louvain} identifies groups of nodes to optimize modularity which is a measure of the difference between the weight of intra-group links as compared to what is expected with random link assignment. Louvain is an efficient method and doesn’t require the user to input the number of groups they desire.
+
+\emph{Testing synchrony.}  Copying of text can’t be used as evidence of coordination, as news, too, is regularly copied. To account for this we compare the timings of each group to those of randomly chosen, unrelated events. To adjust for false positives we use the method of \citeay{benjamini1995fdr}
+
+\emph{Classification.}  To perform classification we utilize random forests \cite{breiman2001forests}, gradient boosted decision trees \cite{friedman2001boosting} and RIPPER rules \cite{cohen1995ripper}.As removed accounts represent a very small percentage of the data we apply weights to representatives of this class to balance the data.We compare this to other methods like SMOTE \cite{chawla2002smote}. Accounts in the same campaign would be in training and test data if a random split was used. \citeay{kaufman2011leakage} call this leakage. Leakage refers to information that “should not be legitimately available” to the model. We perform a split based on the group campaign. Positives are rare, so we report average precision [16], which combines both precision and recall \cite{davis2006prroc}.
+
+\emph{Anomaly detection.} To define un-supervised baseline, we use isolation forest \cite{liu2008isolation} and local outlier factor \cite{breunig2000lof}. \citeay{chandola2009anomaly}consider an anomaly to be any pattern deviation from normal. This baseline has its limitations, since members in large campaigns would act in a similar fashion.
+%% 
+\section*{Labels without ground truth}
+
+Labels for coordination cannot be grounded by a truth, hence they require specific procedures. Researchers generally have two human annotators label a sample using written instructions, and then assess the quality of the labels using the Cohen's kappa statistic \cite{cohen1960kappa}. Scores for agreement, ranging from ‘slight’ to ‘almost perfect’, are taken from \citeay{landis1977agreement}. Sampling rare items with higher frequency and weighting them inversely with their sampling probability ensures estimates for the total population are unbiased \cite{horvitz1952sampling}.
+
+Platform removals provide different labels. The platform labels some of the positives, while some remain unlabeled. This is referred to as positive-unlabeled learning. \citeay{elkan2008pu} demonstrated how to adjust a classifier trained with positive-unlabeled data, assuming that the positive labeled examples are selected at random. \citeay{bekker2020pu} overview other, less strict assumptions on label chance. Weak supervision, as with Snorkel \cite{ratner2017snorkel}, on the other hand, utilizes numerous noisy labelling functions to form a single probabilistic label.
+
+
+A gold set is the most trustworthy of these options, but it is small,
+slow to build, and agreement on a subtle concept is often only
+moderate. Removal labels are plentiful but reflect what moderators
+catch.
+
+\emph{In ChorusRank.} We build a stratified gold set of clusters and
+accounts. Two annotators label it with a written rubric, we report
+kappa, and a third pass settles disagreements. Results are weighted
+back to the population with \citeauthor{horvitz1952sampling} weights.
+Removals are treated as positive-unlabelled guidance. Moderators may
+catch some kinds of accounts more easily than others, so the
+``completely at random'' assumption is doubtful, which is one more
+reason to judge against the gold set.
+
+%% ---------------------------------------------------------------------
+\section*{Research gap and open problems}
+
+Table~\ref{tab:systems} lists previous systems and their limitations. Of the newest systems we found, \cite{luceri2024unmasking,tardelli2024temporal} were used on Twitter. On Bluesky, we only found one study about coordination on reposting \cite{rodriguez2025bluesky}. Research on the platform’s moderating capabilities also reveals limitations \cite{singh2026moderation}. To our knowledge, we are the first to combine search for near duplicate posts, score propagation across user activities, and use of a manually curated ground truth dataset for moderation on Bluesky.
+
+The gap is not one missing method. Each family in
+Figure~\ref{fig:taxonomy} only partially solves the problem. Trace networks work unsupervised to group similar accounts together; they cannot distinguish between fan bases and campaign efforts. Supervised models can, but label information is not provided by Bluesky. To measure coordination rather than automation is beyond the scope of existing bot detection methods. Sybil detectors rely on follow graphs and trusted seed nodes.
+Techniques to trace the evolution of communities haven’t been used to track scams.
+Also, to determine the labels of removed accounts, methods relying on assumptions that aren’t valid on modern social media, have been used. A thorough study on scams in Bluesky would require addressing all of these areas. We describe each of these on the following pages, along with suggestions on how to improve upon them.
+
+\begin{table*}[tb]
+  \caption{The closest prior systems, how each links accounts, where
+    its labels come from, and the question each leaves open.}
+  \label{tab:systems}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{35mm}>{\raggedright\arraybackslash}p{17mm}>{\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}p{25mm}>{\raggedright\arraybackslash}p{51mm}}
+    \toprule
+    Work & Platform & What links accounts & Labels & Left open \\
+    \midrule
+    Pacheco et al.\ 2021 \cite{pacheco2021uncovering} & Twitter
+      & Shared traces (hashtags, retweets, links, text), TF-IDF
+        weighted, cosine projection
+      & None; samples read by hand
+      & Traces and thresholds chosen per case; no labelled measure of
+        error \\
+    Giglietto et al.\ 2020 \cite{giglietto2020village} & Facebook
+      & Same news link within an interval estimated from the fastest
+        links
+      & None
+      & Links only; legitimate news pages also share links quickly \\
+    Nizzoli et al.\ 2021 \cite{nizzoli2021uk} & Twitter
+      & Retweet similarity, multiscale backbone
+      & None
+      & Graded coordination, but no line between campaign and
+        community \\
+    Magelinski et al.\ 2022 \cite{magelinski2022synchronized} & Twitter
+      & Same hashtag, link or mention in a sliding window
+      & None
+      & Can flag legitimate activists; window choice affects results \\
+    SynchroTrap 2014 \cite{cao2014synchrotrap} & Facebook, Instagram
+      & Loosely synchronised actions over a sustained period
+      & Platform's own checks
+      & Needs platform-internal action logs \\
+    Vargas et al.\ 2020 \cite{vargas2020disinformation} & Twitter
+      & Daily coordination networks as features
+      & Released operations
+      & Tactics vary within and across campaigns; better for forensics
+        than detection \\
+    Luceri et al.\ 2024 \cite{luceri2024unmasking} & Twitter
+      & Five traces, fused; nodes pruned by centrality
+      & Released operations
+      & Needs takedown sets that Bluesky lacks \\
+    SybilHunter 2022 \cite{mao2022sybilhunter} & Weibo
+      & Follow graph, strong links, weighted random walk
+      & Labelled sybils
+      & Follow graph, not shared activity; results tied to Weibo \\
+    Tardelli et al.\ 2024 \cite{tardelli2024temporal} & Twitter
+      & Several actions, followed over time
+      & None
+      & Not tested on Bluesky or on scams \\
+    Rodr{\'i}guez Farr{\'e}s et al.\ 2025 \cite{rodriguez2025bluesky}
+      & Bluesky
+      & Same four reposts by three users within 20 minutes; mixture
+        model of delays
+      & Human baseline from early repost delays
+      & Reposts only; no base rate for chance; no labelled
+        evaluation \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection*{Methods and labels built for other platforms}
+
+Methods covered in this review were almost entirely developed using Twitter, Facebook, and Weibo. The supervised state of the art, \cite{luceri2024unmasking}, uses datasets released by Twitter in 2018 regarding state sponsored political campaigns. It did not include accounts involved in scams, and users with very few followers had their identity anonymized. This makes it impossible to link those accounts to other operations. Classified features derived from those datasets can be transferred between different social media platforms \cite{alizadeh2020content}, but is limited to those types of campaigns. There are many available bot classifiers for Twitter such as Botometer \cite{varol2017bots} and a lighter model presented by \citeauthor{yang2020scalable} \cite{yang2020scalable}, but no such classifiers are available for Bluesky.
+
+Bluesky has some structural differences important to families. The platform is based on the AT Protocol, so anyone can use a service to view the feed, and anyone can moderate posts with label services \cite{kleppmann2024bluesky}. No operations can be traced back to Bluesky. Its follow graph is currently very active \cite{balduf2024bluesky}. This makes trust graph analysis as used by some sybil defences less effective \cite{rodriguez2025bluesky}. They agree that the sybil defences would ‘be less effective’ on Bluesky.
+
+Results cannot be transferred across platforms. SybilHunter has an ROC-AUC of 0.945 on Weibo \cite{mao2022sybilhunter}, though on Weibo evidence of sybil behavior is much more obvious. Users of Bluesky frequently act collectively to report and/or block accounts. Thus, what is classified as sybil activity on one platform may be different on other platforms.
+
+
+\emph{What is needed}: Bluesky specific detectors must be created and tested on Bluesky data. Previous detection models should also be evaluated on the same Bluesky dataset to avoid making comparison based on results of other campaigns, other platforms, and other label definitions.
+\subsection*{Cryptocurrency scams as a target}
+
+Most coordination studies look at politics, particularly elections, state
+sponsored propaganda and misinformation regarding health
+\cite{nizzoli2021uk,alizadeh2020content,tardelli2024temporal}. Scams are
+another focus. Since they are financially motivated, scam accounts generally contain links, wallet addresses, and similar instructions for the user. These accounts are often previously stolen or purchased. Only two previous works on
+coordination are similar. 
+\citeauthor{pacheco2021uncovering} includes a cryptocurrency "pump anddump" case study in their study of five Twitter cases, and
+\citeauthor{cola2024tweet} track a fraudulent 2020 giveaway, run by 143
+purchased accounts, by following the stolen funds through the blockchain.
+Both analyze activity on Twitter, with the second starting with a known scam. On
+Bluesky, \citeauthor{nogara2025longitudinal} find mass followings and a small
+number of accounts that share questionable content, some of which are later suspended, but they don't look at scams.
+
+
+\emph{What is Needed.} Scam campaigns on Bluesky need to be researched individually. Indicators of scam campaigns including common links, wallet addresses, text, and accounts, shouldn't be extracted from political studies as they are the main
+indicators of scam campaigns.
+\subsection*{More traces than reposts}
+
+The only Bluesky study \cite{rodriguez2025bluesky} links accounts
+through reposts alone. Scam campaigns also post their own copied text,
+share the same web links, and reply to or mention the same targets,
+as the cryptocurrency cases on Twitter show
+\cite{pacheco2021uncovering,cola2024tweet}. A repost-only rule cannot
+see a campaign that never reposts.
+
+Results on other platforms are consistent. Coordinated link sharing, described in \cite{giglietto2020village}, is generalized by CooRnet \cite{giglietto2021coornet} and CooRTweet \cite{righetti2026coortweet} to other shared objects. \citeauthor{luceri2024unmasking} find that fusing five different network structures derived from different trace types increases isolation of operations compared to any individual trace structure. \citeauthor{magelinski2022synchronized} define coordinated action on social media as simultaneously mentioning hashtags and links and interacting with mentions on the platform.They find that applying a rigid window of time to single traces to discover coordinated actions can lose as much as 50\% of the network edges. Also, traces are noise-filled, especially with respect to shared elements of traces.
+Thus, rare traces become more important. This noise is partially addressed by TF-IDF weights as proposed by \citeauthor{pacheco2021uncovering}.
+
+\emph{What is needed.} A Bluesky study should link accounts by several
+traces at once, at least near-duplicate text, shared links and shared
+reply or mention targets. It should weight each shared trace by how
+rare it is, and report how much each trace adds on its own.
+
+\subsection*{Finding copied short posts}
+
+Scam posts are usually copies of one template with slightly changed parts (like a different wallet address, or an extra sentence). Thus, exact hashing misses most of them, and search queries (e.g. for "airdrop") are too noisy.
+To measure similarity, \citeauthor{broder1997resemblance} use \emph{shingles}, which are overlapping strings of words or characters in the document.
+They measure document resemblance as the proportion of shingles in common between the documents.
+Since comparing the actual sets of shingles is expensive, MinHash, a short random sketch is used to estimate similarity.
+Locality-sensitive hashing \cite{indyk1998lsh} is then used to only compare posts that are more likely to be similar to each other, thus avoiding the need to compare every post. In long documents small changes do not impact the overall similarity of shingles.
+
+Social media posts have few shingles and are short, hence editing any of them can have large consequences on other posts. Posts that use the same template, but have 1 word changed may not be considered similar, while posts that share a stock phrase may be similar. Most prior coordination studies have not reported the false negative rate of their similarity search, hence we cannot estimate the consequence of this issue.
+
+\emph{What is needed.} The recall of near-duplicate search on short
+posts should be measured directly, for example by drawing random post
+pairs, checking them exactly, and counting the similar pairs the
+hashing step missed. Shingle size and similarity threshold should be
+chosen with that measurement, not by default.
+
+\subsection*{How much shared activity is enough}
+
+A single shared action is usually too small to draw any conclusions. \citeauthor{rodriguez2025bluesky}
+provide three examples of how shared actions could look. In one, a group of users that reposted at least 30 identical posts was found to have coordinated activity. Another case, created to look like chance, was found to have mostly uncoordinated activity.
+A final case, with very little data as it was created around a single post, was judged as uncoordinated. There needs to be multiple shared actions to create reliable evidence. Also they don't say how often everyday users reach the four repost threshold by chance. Often, the same piece of news could be reposted multiple times by several people.
+
+The same issue occurs with trace networks. Often, activists, fans and
+news feeds will use different accounts to post similar content
+\cite{giglietto2020village,magelinski2022synchronized}. Most
+researchers manually specify fixed values for minimum edge weight, minimum time
+window, etc. and manually check the results \cite{pacheco2021uncovering}.
+\citeauthor{nizzoli2021uk} analyze coordination as a continuous process and
+construct a multiscale backbone of several networks instead of relying on
+a single cut, although a threshold is still required to obtain a
+classification score. \citeauthor{weber2021amplifying} test groups found by
+sliding-window analysis on two labeled Twitter datasets.
+This demonstrates
+the value of labeled dataset validation.
+
+Moving from pairs to larger groups helps somewhat.
+The Louvain method \cite{blondel2008louvain} identifies
+groups of accounts which ‘behave’ in similar ways by maximising the modularity
+of the graph. Louvain groups can however, still be single account groups.
+As Louvain algorithm is somewhat stochastic, different runs on the same
+input network can give different result groups, which means that the results may not be robust.
+
+Uneven activity levels must be taken into account when doing timing tests. Coins announcing free tokens are likely to have people’s posts synchronizing. Throughout the course of a day posts with the free token announcement may appear across multiple accounts at roughly the same time. This would also likely show up on other days, but if we do timing tests with the posts shuffled, the posts would likely seem coordinated. To control the number of ‘false’ findings, one must use some correction on the false discovery rate \cite{benjamini1995fdr}.
+
+\emph{What is needed.} Studies should establish base rate chance co-activity
+with a null model maintaining day and hour level volume, for
+example, shuffling times within the same topic on the same day.
+Repeated shared actions should be the standard to connect accounts.
+They
+must adjust for the number of groups in the tests and analyze the stability
+of groups in different runs. Timing tests should also review group messages,
+external links, and other history of the account, as campaigns may be
+indistinguishable from a news event using timing data alone.
+
+\subsection*{Groups that change over time}
+
+Most studies on coordination construct one network over the entire
+time period, treating a group that interacted only once like a group
+that interacted every day. \citeauthor{palla2007evolution} were the
+first to trace group dynamic behaviors, such as group growth, group
+shrink, group merge and group split in a social network.
+\citeauthor{greene2010tracking} generalized this to a full-fledged
+community detection method. First communities are identified at each
+time step, then communities across time steps are matched based on the
+Jaccard similarity of their membership, over a certain threshold.
+According to the survey by \citeauthor{rossetti2018dynamic},
+independent identification of communities at each time step often
+leads to artificial community births and deaths, due to fluctuations
+of the communities across consecutive time steps even
+when the network
+itself remains nearly unchanged.
+
+\citeauthor{tardelli2024temporal} use dynamic community detection on Twitter accounts involved in coordinated activity during the 2019 UK and 2020 US elections. Communities vary on their stability, so using a static community detection algorithm would be “scarcely representative of unstable communities.” Scam communities, because scam accounts are so easily detected and removed, are likely much more unstable than election campaigns.
+To the best of my knowledge, none of the current methods have been applied to scam campaigns on Bluesky.
+
+\emph{What is needed.} When tracking campaigns, groups should be set up
+step by step.
+This allows distinguishing longer campaigns from shorter
+spikes, as well as those that create new accounts to return to the service.
+Since thresholds are defined manually, the conclusions of a analysis
+should be validated across different matching thresholds.
+
+\subsection*{Coordination is not automation}
+
+Bot detection and coordination detection address different problems.
+\citeauthor{ferrara2016bots} describe a social bot as a software program that writes and shares posts and interacts with other users. Coordinated campaigns may be carried out by humans. Many bots are inoffensive and post with no interaction. Consequently, the use of bots in a campaign cannot be confirmed with a bot score. However, many of the simplest bot detection algorithms still rely on information in user profile fields such as account age, length and characters in handles, and frequency of posts \cite{yang2020scalable}.
+
+\emph{What is needed.} Labelling rules should separate the two ideas
+explicitly, so that a lone automated feed is not counted as
+coordinated. Profile features can be used as evidence, but should not
+stand in for coordination.
+
+\subsection*{Whether network evidence adds to account features}
+
+Although graph features have been utilized in attempts to detect bots, evidence suggesting that they are effective is weak. Faucher, for example, embedded Twitter interaction graphs using Graph2Vec, obtaining an accuracy of 79\% using XGBoost. Bodin, using the same embedding, reported an accuracy of 98.89\% using a random forest. However, because different sample sets were utilized in each study, the numbers can not be directly compared. Moreover, Bodin was only able to build graphs for 24,739 out of the 66,303 labeled accounts, primarily due to accounts being inactive, or having no recent posts, given the time limits of data collection. Consequently, low activity accounts can not be classified using graph methods, and should be evaluated using different methods.
+
+\citeauthor{luceri2024unmasking} found that fusing several behavioural
+networks beat any single one. \citeauthor{vargas2020disinformation}
+found coordination features useful, but noisier as detectors than as
+forensic tools, because tactics vary within and between campaigns.
+Neither asked whether network features add anything once account and
+content features are already in the model.
+
+Evaluation has some common pitfalls as well. Since accounts from the same campaign have similar behavior, random split of campaign accounts will lead to the same campaign being present in training as well as test set.
+This is termed leakage by \citeauthor{kaufman2011leakage} as ‘unwanted’ information which is available to the model.
+Splitting campaigns can prevent this \cite{roberts2017crossvalidation}. Since positive instances in campaign are very less in number, using various techniques of class imbalance such as class weights and SMOTE \cite{chawla2002smote,he2009imbalanced} would effect model prediction and hence should be evaluated.
+
+\emph{What is needed.} Studies should compare models with and without
+network features on the same accounts, report results separately for
+low-activity accounts, and split data so that linked accounts stay in
+the same fold. The choice of imbalance method should be part of the
+comparison.
+
+\subsection*{Spreading scores over co-activity links}
+
+Graph-based sybil detection algorithms start with known benign users
+and spread trust across the graph.
+They assume sybils form a small number of links, or "attack edges" to benign accounts. \citeauthor{mao2022sybilhunter} point out that attack edges can actually out number links among benign accounts. In response to this, SybilHunter uses a behavior classifier to assign initial scores to accounts. It then considers only strong links (pairs of nodes with common neighbors) to compute trust values, by combining initial scores with those of neighbors during a weighted random walk. The use of strong links was motivated by the work of \citeauthor{effendy2017strong} which also showed that attack edges are usually weak. Semi-supervised label propagation \cite{zhu2002propagation,zhou2004consistency} generalizes this approach, in which each node updates its value based on both its neighbors and its original score.
+
+None of these are used on graphs created from posting activity in shared groups.
+These are different from traditional graphs since links in this case represent actions of accounts rather than people being followed. In these kinds of graphs, we don't know yet if neighbours of an account contain real information on the account's behavior or if, on the other hand, the errors would be propagated from the accounts mislabelled by the algorithm. Like we saw before, in a co-activity graph there may be random connections allowing for scores to spread to users who share the same content.
+
+\emph{What is needed.} Propagation should be tested on co-activity
+graphs by comparing each account's score before and after spreading,
+and with and without the strong-link filter. Changed scores should be
+checked two ways: against independent annotations of coordination, and
+against later moderation, by asking whether higher-scoring accounts
+were removed afterwards.
+
+\subsection*{Labels from platform moderation}
+
+Platform removals is currently the only major label used on Bluesky and is largely incomplete. \citeauthor{singh2026moderation} evaluated the platform’s own moderation system and showed high precision (0.837) but low recall (0.222) as compared to the label sets generated by the evaluators. For example, 289 of 336 visually similar images went unmoderated. Bluesky usually moderates appropriately when they do so, but since so much bad content goes unmoderated, many of the accounts on the platform go unlabelled.
+
+This is a positive-unlabelled setting. \citeauthor{elkan2008pu} explain how to adjust a classifier trained on labeled and unlabeled data, when labeled positive examples are ‘selected completely at random’ from the set of positive examples. In this case, that assumption likely doesn’t hold. This is because users of a campaign that post more frequently are likely to be identified and suspended by moderators more easily than users who don’t post as frequently. \citeauthor{bekker2020pu} summarize some weaker assumptions, where the chance of a positive example being labeled differs from example to example.
+To apply these methods, one would need a model to predict which users the moderators would choose. Work on noisy label models such as co-teaching \cite{han2018coteaching} could also be useful.
+It would still need to be determined if clean examples are actually easier to fit.
+
+\emph{What is needed.} Removals should serve as guidance, not ground
+truth. A study should state the assumption it makes about how removals
+are chosen, and test its conclusions against labels that do not come
+from the platform.
+
+\subsection*{Building trustworthy labels}
+
+Labels have to be assigned in cases of coordination, because there is no ground truth. Traditionally, samples are manually labeled using a rubric and the labels are assigned by multiple annotators. Chance agreement is usually reported using Cohen’s kappa \cite{cohen1960kappa}.
+Landis and Koch \cite{landis1977agreement} provide guidelines to interpret kappa ranging from “slight” agreement to “almost perfect” agreement.
+As \citeauthor{artstein2008agreement} mention, with a large class imbalance, such as the one in the example, kappa behaves strangely.
+In addition, agreement with respect to coordination is moderate at best. In these cases, another annotator is typically used to resolve the disagreement.
+
+A random sample would contain almost no coordinated accounts, so rare
+kinds of accounts must be drawn more often. Weighting each account by
+the inverse of its chance of being drawn keeps estimates unbiased for
+the whole population \cite{horvitz1952sampling}. Without that step, a
+gold set built from flagged accounts describes the flagged accounts
+only.
+
+Since hand labels are slow, other label sources are sought.
+One of these is weak supervision, such as in Snorkel \cite{ratner2017snorkel}, which merges numerous labels with noise to produce a probabilistic label.
+To determine the labellers’ error rates \citeauthor{dawid1979em} use labeller agreement. Fabrizio Gilardi compare several large language models with crowdsourced labels on text and find that on many tasks the models’ labels are more accurate. Active learning \cite{settles2009active} is another technique used to prioritize which items
+to label next in order of maximum uncertainty of the model. None of these techniques have been applied to labeling coordinates on Bluesky, and each is likely to perpetuate biases of its associated rules/model.
+
+\emph{What is needed.} A study requires hand-labelled, gold set data drawn
+from stratified sampling and labelled by at least two annotators
+who use a rubric to resolve any ambiguities. Estimates from the
+sample should then be weighted back to the population. Before
+using cheaper, automated methods such as rule based algorithms or
+language models, they must be validated against the gold set.
+
+\subsection*{Measuring performance when positives are rare}
+
+Rarity makes the choice of metric matter. Takaya Saito show
+that with very rare positives, a low false positive rate can sit beside
+low precision, so ROC curves look better than the model is. Average
+precision, a summary of the precision--recall curve
+\cite{davis2006prroc}, is more informative. Precision is easiest to
+check by reading the highest-ranked accounts, but recall and the share
+of accounts that carry a label decide whether two models can be fairly
+compared, especially when uncertain accounts are left out. Small gold
+sets also give wide uncertainty, which bootstrap intervals
+\cite{efron1993bootstrap} make visible.
+
+\emph{What is needed.} Results should be reported with
+precision--recall measures, alongside recall, the labelled share of
+each evaluation set, and confidence intervals, so that differences
+between methods are not read into noise.
+
+\subsection*{Baselines without labels}
+
+Anomaly detection offers a label-free baseline. \citeauthor{chandola2009anomaly}
+define an anomaly as a pattern that does not conform to expected
+normal behaviour, and the isolation forest \cite{liu2008isolation} and
+the local outlier factor \cite{breunig2000lof} are standard detectors.
+A large coordinated campaign may look normal precisely because it has
+many similar members, so these methods may miss the campaigns that
+matter most.
+
+\emph{What is needed.} Label-free baselines should be included, so that
+gains from labels and graphs can be measured against them, but their
+expected weakness against large campaigns should be tested rather than
+assumed.
+
+\subsection*{Responsible use}
+
+Tools that flag synchronised accounts can also flag legitimate
+activists and communities \cite{magelinski2022synchronized}. Data from
+an open platform include real handles and posts of people who are not
+part of any campaign.
+
+\emph{What is needed.} Studies should report how often ordinary groups
+are flagged, review flagged groups by hand before drawing conclusions,
+and publish no handles or full post texts.
+
+\subsection*{Summary of what is needed}
+
+Taken together, the open problems call for a study that, on Bluesky:
+\begin{itemize}
+  \item treats cryptocurrency scams as their own case;
+  \item links accounts by several traces, not reposts alone, with rare
+    traces weighted more;
+  \item measures what its near-duplicate search misses on short posts;
+  \item requires repeated shared actions, and tests group timing
+    against a null model that keeps topic and daily volume, with
+    correction for many tests;
+  \item follows groups over time;
+  \item keeps coordination and automation apart;
+  \item asks whether graph evidence and propagation add to account
+    features, under splits that keep campaigns together;
+  \item treats removals as guidance and judges every method, including
+    prior methods rerun on the same data and label-free baselines,
+    against a hand-labelled, population-weighted gold set, using
+    measures suited to rare positives.
+\end{itemize}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
+\endinput
+%%
+%% End of file `lit_review.tex'.
