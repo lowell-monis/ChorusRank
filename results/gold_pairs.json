@@ -1,35 +1,35 @@
 {
-  "clusters": 29,
-  "coordinated_clusters": 8,
-  "pairs": 990,
-  "coordinated_pairs": 237,
-  "pairs_that_are_links": 83,
+  "clusters": 108,
+  "coordinated_clusters": 11,
+  "pairs": 2602,
+  "coordinated_pairs": 271,
+  "pairs_that_are_links": 200,
   "held_out_pairs": {
-    "accounts": 990,
-    "positives": 237,
-    "positive_share": 0.23939393939393938,
-    "average_precision": 0.7868241322179712,
-    "roc_auc": 0.9111178352693305,
-    "precision_at_50": 0.96,
-    "lift_at_50": 4.010126582278481,
-    "precision_at_100": 0.89,
-    "lift_at_100": 3.717721518987342,
-    "precision_at_200": 0.715,
-    "lift_at_200": 2.9867088607594936
+    "accounts": 2602,
+    "positives": 271,
+    "positive_share": 0.10415065334358185,
+    "average_precision": 0.6036326507817517,
+    "roc_auc": 0.9288302535535008,
+    "precision_at_50": 0.88,
+    "lift_at_50": 8.44929889298893,
+    "precision_at_100": 0.69,
+    "lift_at_100": 6.625018450184502,
+    "precision_at_200": 0.575,
+    "lift_at_200": 5.520848708487085
   },
   "held_out_clusters": {
-    "accounts": 29,
-    "positives": 8,
-    "positive_share": 0.27586206896551724,
-    "average_precision": 0.7462121212121212,
-    "roc_auc": 0.898809523809524,
+    "accounts": 108,
+    "positives": 11,
+    "positive_share": 0.10185185185185185,
+    "average_precision": 0.5568926257780747,
+    "roc_auc": 0.8500468603561387,
     "precision_at_5": 0.8,
-    "lift_at_5": 2.9000000000000004,
-    "precision_at_10": 0.6,
-    "lift_at_10": 2.175
+    "lift_at_5": 7.854545454545455,
+    "precision_at_10": 0.4,
+    "lift_at_10": 3.9272727272727277
   },
   "removal_trained_pair_score_on_these_links": {
-    "not_coordinated": 0.905011896830534,
-    "coordinated": 0.5993835534706984
+    "not_coordinated": 0.9094129596556496,
+    "coordinated": 0.9793554238378565
   }
 }

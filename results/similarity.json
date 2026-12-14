@@ -27,10 +27,10 @@
     "nd_clusters_merging_several_texts": 1646,
     "nd_clusters_invisible_to_exact": 1242,
     "seconds": {
-      "shingle": 10.409,
-      "minhash": 20.316,
-      "lsh": 1.828,
-      "verify_cluster": 4.942
+      "shingle": 8.522,
+      "minhash": 18.401,
+      "lsh": 1.626,
+      "verify_cluster": 3.927
     }
   },
   "s_curve": {

@@ -1,0 +1,357 @@
+{
+  "version": "text_5_minutes",
+  "item_kinds": [
+    "nd"
+  ],
+  "window_seconds": 300,
+  "first_day": "2026-10-22",
+  "last_day": "2026-10-29",
+  "main_theta": 0.3,
+  "slices": {
+    "earlier": {
+      "links": 426,
+      "communities": 42
+    },
+    "10-22": {
+      "links": 20,
+      "communities": 3
+    },
+    "10-23": {
+      "links": 25,
+      "communities": 4
+    },
+    "10-24": {
+      "links": 13,
+      "communities": 2
+    },
+    "10-25": {
+      "links": 36,
+      "communities": 5
+    },
+    "10-26": {
+      "links": 35,
+      "communities": 6
+    },
+    "10-27": {
+      "links": 63,
+      "communities": 8
+    },
+    "10-28": {
+      "links": 85,
+      "communities": 10
+    },
+    "10-29": {
+      "links": 106,
+      "communities": 14
+    }
+  },
+  "daily_theta_0.3": {
+    "dynamic_communities": 74,
+    "accounts": 315,
+    "lifetime_counts": {
+      "1": 65,
+      "2": 3,
+      "3": 3,
+      "6": 2,
+      "7": 1
+    },
+    "lasting_two_or_more_slices": 9,
+    "events": {
+      "birth": 74,
+      "death": 52,
+      "continuation": 13,
+      "growth": 4,
+      "contraction": 3,
+      "merge": 2
+    },
+    "life_cycle_table": {
+      "earlier": {
+        "birth": 42,
+        "continuation": 0,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-22": {
+        "birth": 2,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-23": {
+        "birth": 3,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 41
+      },
+      "10-24": {
+        "birth": 0,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 1
+      },
+      "10-25": {
+        "birth": 2,
+        "continuation": 1,
+        "growth": 2,
+        "contraction": 0,
+        "merge": 1,
+        "split": 0,
+        "death": 1
+      },
+      "10-26": {
+        "birth": 4,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-27": {
+        "birth": 5,
+        "continuation": 3,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 2
+      },
+      "10-28": {
+        "birth": 8,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 4
+      },
+      "10-29": {
+        "birth": 8,
+        "continuation": 4,
+        "growth": 2,
+        "contraction": 0,
+        "merge": 1,
+        "split": 0,
+        "death": 3
+      }
+    }
+  },
+  "daily_theta_0.2": {
+    "dynamic_communities": 67,
+    "accounts": 315,
+    "lifetime_counts": {
+      "1": 58,
+      "2": 4,
+      "3": 1,
+      "4": 1,
+      "7": 1,
+      "9": 2
+    },
+    "lasting_two_or_more_slices": 9,
+    "events": {
+      "birth": 67,
+      "death": 47,
+      "continuation": 17,
+      "growth": 6,
+      "contraction": 4
+    },
+    "life_cycle_table": {
+      "earlier": {
+        "birth": 42,
+        "continuation": 0,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-22": {
+        "birth": 0,
+        "continuation": 2,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-23": {
+        "birth": 2,
+        "continuation": 2,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 39
+      },
+      "10-24": {
+        "birth": 0,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 1
+      },
+      "10-25": {
+        "birth": 2,
+        "continuation": 1,
+        "growth": 2,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 1
+      },
+      "10-26": {
+        "birth": 3,
+        "continuation": 2,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-27": {
+        "birth": 3,
+        "continuation": 4,
+        "growth": 1,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 1
+      },
+      "10-28": {
+        "birth": 7,
+        "continuation": 1,
+        "growth": 1,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 2
+      },
+      "10-29": {
+        "birth": 8,
+        "continuation": 4,
+        "growth": 2,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 3
+      }
+    }
+  },
+  "daily_theta_0.5": {
+    "dynamic_communities": 79,
+    "accounts": 315,
+    "lifetime_counts": {
+      "1": 71,
+      "2": 3,
+      "3": 2,
+      "4": 1,
+      "7": 2
+    },
+    "lasting_two_or_more_slices": 8,
+    "events": {
+      "birth": 79,
+      "death": 58,
+      "continuation": 11,
+      "growth": 3,
+      "contraction": 1
+    },
+    "life_cycle_table": {
+      "earlier": {
+        "birth": 42,
+        "continuation": 0,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-22": {
+        "birth": 2,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 0
+      },
+      "10-23": {
+        "birth": 3,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 41
+      },
+      "10-24": {
+        "birth": 0,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 1,
+        "merge": 0,
+        "split": 0,
+        "death": 1
+      },
+      "10-25": {
+        "birth": 4,
+        "continuation": 1,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 2
+      },
+      "10-26": {
+        "birth": 5,
+        "continuation": 0,
+        "growth": 1,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 1
+      },
+      "10-27": {
+        "birth": 6,
+        "continuation": 2,
+        "growth": 0,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 4
+      },
+      "10-28": {
+        "birth": 8,
+        "continuation": 1,
+        "growth": 1,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 4
+      },
+      "10-29": {
+        "birth": 9,
+        "continuation": 4,
+        "growth": 1,
+        "contraction": 0,
+        "merge": 0,
+        "split": 0,
+        "death": 5
+      }
+    }
+  },
+  "accounts_with_dynamic_features": 258
+}

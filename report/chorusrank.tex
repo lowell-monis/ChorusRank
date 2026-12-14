@@ -22,6 +22,19 @@
 \acmConference[CSE 881]{CSE 881 Data Mining}{Fall 2026}{Michigan State University}
 
 \usepackage{tikz}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{pgfplots}
+\newcommand{\runfig}[1]{\IfFileExists{../figures/#1}{\includegraphics[width=\linewidth]{../figures/#1}}{\fbox{\parbox[c][3cm][c]{0.94\linewidth}{\centering\small Placeholder: \texttt{\detokenize{#1}} is drawn by the notebook after the run.}}}}
+\makeatletter\def\verbatim@font{\footnotesize\ttfamily}\makeatother
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning, arrows.meta}
+
+%% Author names with the year, then the reference number, for example
+%% "Pacheco et al. (2021) [12]".
+\setlength{\emergencystretch}{3em}
+\newcommand{\citeay}[1]{\citeauthor{#1} (\citeyear{#1})~\cite{#1}}
 
 %%
 %% end of the preamble, start of the body of the document source.
@@ -76,11 +89,28 @@
 %% important and challenging, what was done to reach the goal, and a
 %% summary of the results.
 \begin{abstract}
-  A good abstract should include the following information. First, what
-  is the goal of the project? Second, why is it useful, important, and
-  challenging? What did you do to accomplish the goal of the project?
-  Give a summary of the results you have obtained. If the project
-  involves prototype development, provide the URL of the project website.
+  Coordinated inauthentic behaviour is the use of many accounts acting
+  together, while hiding who runs them, to make content look more
+  popular or trustworthy than it is. We study it on Bluesky, a
+  decentralised social network, through accounts that push
+  cryptocurrency scams. We collected 74,467 posts from 32,187 accounts
+  with 36 scam-related searches and checked every account's status
+  daily. ChorusRank finds near-duplicate posts with MinHash and
+  locality-sensitive hashing, links accounts that post the same text,
+  link or reply target within five minutes, finds communities with the
+  Louvain method, and tests whether groups post closer in time than
+  chance allows. It scores accounts with classifiers trained on
+  Bluesky's removals and spreads the scores over the co-activity graph.
+  Because removal is a noisy guide to coordination, every method is
+  also judged against a stratified gold set of 126 clusters and 597
+  accounts labelled by two annotators. Account behaviour predicts
+  removal about ten times better than chance (average precision 0.081
+  against 0.007), and propagation raises average precision among
+  accounts in the graph from 0.084 to 0.192. Groups that post together exist, but they cover few accounts.
+  Against the gold labels, the removal classifier ranks coordinated
+  accounts far above chance (weighted average precision 0.34 against
+  0.001), mostly because Bluesky removed most of them, while
+  propagation and the timing test add nothing there.
 \end{abstract}
 
 %%
@@ -101,130 +131,1610 @@
   University, a graduate-level course in data mining.}}
 
 \section{Introduction}
-Use this document as a template for writing your final project report.
-Feel free to modify the organization of the paper where necessary or
-ignore them if it is not applicable to your project.
+Coordinated inauthentic behaviour is the use of many accounts acting
+together, while hiding that they do, to make a message look more
+popular or more trusted than it is. Platforms such as Twitter have
+removed and published such networks since 2018, and research has shown that acting together sets these campaigns apart more than any one account's behaviour does~\cite{alizadeh2020content,pacheco2021uncovering}.
+Bluesky, a decentralised social network that grew from an
+invitation-only service to tens of millions of accounts in
+2024~\cite{kleppmann2024bluesky,balduf2024bluesky}, has fewer tools
+and less research on the problem. Cryptocurrency scams, which push
+fake giveaways, wallet recovery services and token presales, are a
+visible case.
 
-For introduction, you should try to include the following:
-\begin{enumerate}
-\item Start by providing a background description of the problem. For
-  example, explain the application domain and discuss how data mining can
-  help better understand the domain. Give a motivation for the project and
-  state the project goals clearly. Describe the challenges encountered in
-  mining the data.
-\item Explain briefly the method you use (e.g., we apply algorithm Y to
-  detect X in this project). You should also summarize the findings of
-  the project (e.g., we demonstrate that X can be detected with accuracy
-  around 85\%).
-\item Summarize the technical contributions of the project in bullets.
-  For example, you may say: The main contributions of this paper are as
-  follows: (1)\ldots{} (2)\ldots, etc. The more contribution you can think
-  of, the better it is.
-\item Provide a road map to the remainder of the paper. Example:
-  Section~2 provides a formal statement of the problem and related work.
-  Section~3\ldots
-\end{enumerate}
+Four things make this data hard to mine. There are no labels for
+coordination, only Bluesky's removals, which miss many accounts and
+include accounts that act alone. Removed accounts are under 1\% of the
+data. Most accounts leave one or two posts, so there is little
+behaviour to measure. And scam posts change small details, such as an
+amount, a link or an emoji, so exact matching misses most copies.
 
-The total length of the paper should be no less than four pages
-(double-column format).
+We ask three questions. Can an account's own behaviour predict which
+accounts Bluesky removes? Do accounts that act together, by posting
+near-identical text or sharing the same links within minutes, carry
+information beyond the single account? And how well do these signals agree with careful human judgement of coordination?
+
+To answer them we collected posts through Bluesky's search for 36
+scam-related queries and checked every account's status daily. We
+built near-duplicate search with MinHash and locality-sensitive
+hashing, a co-activity graph with Louvain communities, and a
+permutation test of posting in sync. We trained classifiers with
+splits that keep each campaign on one side, and propose ChorusRank,
+which spreads classifier scores along co-activity links. We compared
+these with three published detectors and judged all of them against a
+gold set: a stratified sample of near-duplicate clusters and accounts
+that two annotators labelled by hand, whose labels we treat as the
+ground truth.
+
+The main contributions are:
+\begin{itemize}
+  \item a Bluesky data set of 74,467 posts from 32,187 accounts with
+    daily status checks, and four label versions built from them;
+  \item near-duplicate search, the co-activity graph, Louvain and the
+    timing test written from scratch and checked against exact search
+    and reference libraries;
+  \item ChorusRank, which spreads classifier scores over co-activity
+    links, with eight variants that show what each step adds;
+  \item an evaluation with campaign-grouped splits, outlier detectors,
+    rules and three published methods rerun on the same data;
+  \item a stratified gold set of 126 clusters and 597 accounts with
+    agreement measures and population weights, used to judge every
+    method and to extend labels to all accounts.
+\end{itemize}
 
 \section{Related Work}
-You are expected to do a reasonably thorough literature search on the
-topic you are working on. If your project is application-oriented, give
-references related to the application domain, references related to
-previous analysis performed on the domain (if there is any), and
-references related to the data mining techniques you are planning to use.
+ChorusRank has five parts. First, we find near-duplicate posts, posts whose texts are nearly the same, with MinHash, a short signature that estimates how similar two texts are, and locality-sensitive hashing, which compares only posts whose signatures partly match. Second, we link two accounts when they share a near-duplicate post, a web link, or a reply or mention target within five minutes, and find communities, groups of accounts linked more densely to each other than to the rest, in this co-activity graph with the Louvain method. Third, we test whether each group posted closer together in time than chance allows. Fourth, we train classifiers on account features and spread their scores over the network with label propagation, which raises an account's score when the accounts it is linked to score high. Fifth, we evaluate every step against a gold set, a sample we labelled by hand, and use Bluesky's removals only as a rough guide.
 
-If your project is on algorithm development, please make sure that you
-provide enough references on (1) pioneer algorithms for solving the
-particular data mining task (e.g., Apriori algorithm for association
-analysis, statistics-based outlier algorithms for anomaly detection, C4.5
-paper for decision tree classification, etc.) (2) State-of-the-art
-algorithms developed for solving the data mining task.
+Figure~\ref{fig:taxonomy} groups the prior work each step draws on.
 
-A good survey of related work should try to organize the references into
-a taxonomy structure. For example, if you're doing classification, how
-would you organize the various classification methods? An example is
-shown in Figure~\ref{fig:taxonomy}. A good related work must not only
-list the references, but also describe the pros and cons of the previous
-work.
-
-\begin{figure}[h]
+\begin{figure*}[t]
   \centering
-  \begin{tikzpicture}[
-      every node/.style={draw, font=\tiny, align=center, inner sep=2pt},
-      level distance=8mm,
-      level 1/.style={sibling distance=36mm},
-      level 2/.style={sibling distance=20mm},
-      level 3/.style={sibling distance=10mm}]
-    \node {Prior information}
-      child {node {Complete}
-        child {node {Bayes Decision\\Theory}}}
-      child {node {Incomplete}
-        child {node {Parametric}
-          child {node {Optimal\\rules}}
-          child {node {Plug-in\\rules}}}
-        child {node {Nonparametric}
-          child {node {Density\\estimation}}
-          child {node {Geometric\\rules}}}};
+  \begin{tikzpicture}[x=1mm, y=1mm,
+      box/.style={draw, rounded corners, font=\scriptsize, align=center,
+        text width=21mm, inner sep=2pt, minimum height=7mm},
+      top/.style={box, text width=24mm},
+      ours/.style={box, fill=gray!25},
+      refs/.style={font=\tiny, align=center, text width=23mm, inner sep=1pt}]
+    \node[box, text width=36mm] (root) at (0,0)
+      {Detecting coordinated\\inauthentic accounts};
+    \node[top] (A) at (-62.5,-13) {Coordination\\networks};
+    \node[top] (B) at (-13.5,-13) {Single-account\\detection};
+    \node[top] (C) at (23,-13)    {Communities\\over time};
+    \node[top] (D) at (59.5,-13)  {Labels without\\ground truth};
+    \node[ours] (A1) at (-75,-28) {Unsupervised\\trace networks};
+    \node[box]  (A2) at (-50,-28) {Supervised from\\takedowns};
+    \node[box]  (B1) at (-26,-28) {Bot\\detection};
+    \node[ours] (B2) at (-1,-28)  {Sybil detection and\\trust propagation};
+    \node[box]  (C1) at (23,-28)  {Matching groups\\across time steps};
+    \node[ours] (D1) at (47,-28)  {Gold sets and\\agreement};
+    \node[box]  (D2) at (72,-28)  {Positive-unlabelled\\and weak labels};
+    \foreach \p in {A,B,C,D} \draw (root.south) -- (\p.north);
+    \foreach \p/\c in {A/A1,A/A2,B/B1,B/B2,C/C1,D/D1,D/D2}
+      \draw (\p.south) -- (\c.north);
+    \node[refs, below=1mm of A1]
+      {\cite{pacheco2021uncovering,giglietto2020village,nizzoli2021uk,magelinski2022synchronized,cao2014synchrotrap}};
+    \node[refs, below=1mm of A2]
+      {\cite{alizadeh2020content,vargas2020disinformation,luceri2024unmasking}};
+    \node[refs, below=1mm of B1]
+      {\cite{ferrara2016bots,varol2017bots,yang2020scalable}};
+    \node[refs, below=1mm of B2]
+      {\cite{mao2022sybilhunter,effendy2017strong,zhu2002propagation,zhou2004consistency}};
+    \node[refs, below=1mm of C1]
+      {\cite{greene2010tracking,rossetti2018dynamic,tardelli2024temporal}};
+    \node[refs, below=1mm of D1]
+      {\cite{cohen1960kappa,landis1977agreement,horvitz1952sampling}};
+    \node[refs, below=1mm of D2]
+      {\cite{elkan2008pu,bekker2020pu,ratner2017snorkel}};
   \end{tikzpicture}
-  \caption{Taxonomy of classification techniques}
+  \caption{Taxonomy of prior work on detecting coordinated inauthentic
+    accounts, with the main references under each leaf. ChorusRank
+    combines the three shaded leaves: trace networks, trust propagation
+    and a hand-labelled gold set.}
   \label{fig:taxonomy}
+\end{figure*}
+
+\subsection{Coordination networks}
+
+\subsubsection{Unsupervised trace networks}
+
+Unsupervised methods, which need no labels, dominate the field. They build trace networks, in which two accounts are linked when they post the same link, hashtag sequence, retweet or text within a short time. Weak links are then removed, and the groups that remain are candidate coordinated networks.
+
+\citeay{pacheco2021uncovering} describe the general method. They build a bipartite network, in which links only join an account to a post, and weight the links with TF-IDF, which lowers the weight of common posts. They then compare accounts by cosine similarity, the cosine of the angle between two accounts' vectors of post weights, and keep only the most similar pairs. One of their five Twitter case studies is a “pump and dump” cryptocurrency campaign, which hypes a coin to raise its price before selling it, found with posts grouped into 30-minute bins.
+\citeay{giglietto2020village} look for ‘coordinated link sharing’ on Facebook, when pages and groups post the same news link in quick succession. To find it they use a tool named CooRnet \cite{giglietto2021coornet}. CooRnet and CooRTweet \cite{righetti2026coortweet} are widely used in later work. \citeay{nizzoli2021uk} use coordinated link sharing to find communities of users in the network and rate
+how coordinated each is with the multiscale backbone of the network, a filter that keeps only links much heavier than expected for their nodes. \citeay{magelinski2022synchronized} link users whose hashtag, link and mention use is synchronised within a five-minute sliding window, and warn that coordination detection could reinforce power imbalances, for example between marginalised groups and government agencies. SynchroTrap \cite{cao2014synchrotrap}, a system deployed at Facebook and Instagram, clusters accounts whose actions are loosely synchronised over long periods.
+
+These methods need no training data, find groups rather than single accounts, and are easy to explain. But fan communities, news feeds and activist groups also post similar or identical text, so someone has to read samples to tell them apart from campaigns.
+
+We take the same approach with three traces: near-duplicate text, shared links, and shared reply or mention targets. Like \citeay{magelinski2022synchronized}, we link two accounts when they share a trace within a five-minute window. Shared links and targets are weighted by inverse document frequency, so rare traces count more. We check samples of the resulting groups by hand, and we reimplement CooRnet for comparison.
+
+\subsubsection{Supervised detection from platform takedowns}
+
+Since 2018, Twitter has released takedown sets, the accounts it removed for state-sponsored information operations, that is, organised campaigns to sway opinion, and researchers have trained models on them. \citeay{alizadeh2020content} found that content features can identify such operations when compared to normal users on both Twitter and other platforms over various countries and months. \citeay{vargas2020disinformation} use features of coordination networks in models tested on benign coordination networks. They note that the wide variety of techniques used in such operations can hide newer campaigns from detection. The most recent of these, \citeay{luceri2024unmasking}, builds similarity networks from five behavioural traces, kinds of shared action, and classifies accounts with a supervised model that uses how central each account is in these networks, instead of setting a threshold on link similarity.
+
+These models are only as good as Twitter's labels, and they need released takedown sets. Bluesky has released none. It does show which accounts it has removed, so every account carries a removal label. We train classifiers on removals, but removals are less reliable than takedown sets, so we evaluate the models against a hand-labelled gold set.
+\subsection{Single-account detection}
+
+\subsubsection{Bot detection}
+
+Bot detectors classify single accounts as automated or human. \citeay{cresci2020decade} review a decade of this work. \citeay{ferrara2016bots} define a social bot as an algorithm which produces and publishes content to interact with users. \citeay{varol2017bots} use more than a thousand features, while \citeay{yang2020scalable} show that a short list of profile features is enough to analyse the full stream of tweets. These tools measure whether an account is automated, not whether accounts work together to push a message, and one person can run many accounts to promote their own or others' messages. They were built and tested on Twitter, and we do not know whether they work on Bluesky.
+
+We do not use a bot detector. Some of the same profile fields, such as account age and the shape of the handle, are among our features, and our labels keep automated and coordinated accounts apart.
+
+\subsubsection{Sybil detection and trust propagation}
+In a sybil attack, one attacker creates many fake identities, called sybils. Graph-based methods find them by spreading trust from accounts known to be genuine, the seeds, through the social graph. This assumes that attack edges, links from attackers to honest accounts, are rare. \citeay{mao2022sybilhunter} note that attackers do not limit their attack edges. Their system, SybilHunter, first gives each user of Weibo, a Chinese social network, a trust score from a behavioural classifier. It then keeps only strong links, links whose two ends share many neighbours, as described by \citeay{effendy2017strong}. Weak links are assumed to be attack edges, and trust scores are propagated using a weighted random walk, in which score flows step by step along links in proportion to their weight, over the remaining links. Semi-supervised label propagation, which learns from a few labelled and many unlabelled items, spreads labels over a graph in a similar way \cite{zhu2002propagation}. In the rule of \citeay{zhou2004consistency}, each node's score mixes its own initial score with part of its neighbours' scores.
+
+Because these methods use the graph and not the content, they still work when attackers change their posts. In our reimplementation of SybilHunter, the social graph is the graph of replies, mentions and quotes, since the collection did not store follow lists, and the initial scores come from a classifier. Our propagation uses the rule of \citeay{zhou2004consistency}, and from SybilHunter we borrow strong links, which we call confirmed links: two accounts must act together at least twice or share a neighbour.
+\subsection{Communities over time}
+
+Most coordination studies build a single network for the whole study period, so a group that acted together once looks the same as a group that acts together every day. \citeay{palla2007evolution} were among the first to trace how groups grow, shrink, merge and split in a social network, and \citeay{greene2010tracking} turned this into a general method for tracking groups over time. To identify groups at each time step they use static community detection. Group changes (births, deaths, merges and splits) are recorded if the Jaccard similarity of group members, the number of shared members divided by the number in at least one of the two groups, exceeds a given threshold. \citeay{rossetti2018dynamic} survey dynamic community detection and note that finding communities independently at each step can break one community up between consecutive steps, creating births and deaths even when the network barely changes. \citeay{tardelli2024temporal} also apply dynamic community detection to examine coordinated Twitter users across two election periods, noting that some coordinated groups exist for a single step of the detection process while others last for several steps. They conclude that a single network for the whole period can be “scarcely representative of unstable communities”.
+
+Like \citeay{tardelli2024temporal}, we construct a network each day, discover Louvain communities in each network, and use the Jaccard similarity threshold of \citeay{greene2010tracking} to identify the same communities across networks. Because the threshold is set by hand, we repeat the matching at several thresholds and with windows longer than a day.
+\subsection{Bluesky and cryptocurrency scams}
+
+Bluesky is a decentralised social network built on the AT Protocol, an open protocol that lets many servers share posts and identities. \citeay{kleppmann2024bluesky} describe its architecture, which lets anyone take part in moderation. \citeay{balduf2024bluesky} present the first large-scale study of Bluesky. Moderation on Bluesky runs through labellers, services that attach labels to posts and accounts. \citeay{nogara2025longitudinal} found accounts that automatically mass-followed users to spread low-credibility news, some of which were suspended as spam after the public launch. \citeay{singh2026moderation} audit Bluesky's moderation service and find a precision, the share of its actions that were right, of 0.837 and a recall, the share of harmful content it acted on, of 0.222.
+
+The only study of coordination on Bluesky we found is by \citeay{rodriguez2025bluesky}. They flag any 3 users that share the same 4 posts within 20 minutes, and fit a mixture model to repost delays from the invitation-only period to decide whether activity is coordinated. The rule is fast and easy to follow, but it only looks at reposts.
+
+Fake accounts created to conduct cryptocurrency scams are common. \citeay{cola2024tweet} study a fake giveaway run on Twitter in 2020 by 143 accounts bought from an underground seller, and follow the stolen funds on the blockchain. This study and the pump and dump case of \citeay{pacheco2021uncovering} are the closest work on cryptocurrency scams we found.
+
+We treat removals as guidance, because \citeay{singh2026moderation} find that Bluesky's moderation is usually right when it acts but misses most harmful content. We rerun the rule of \citeay{rodriguez2025bluesky} for comparison, and link accounts by text, links and reply targets as well as reposts.
+
+\subsection{Data mining methods in the pipeline}
+
+Each step of ChorusRank rests on a standard algorithm.
+Figure~\ref{fig:pipeline} shows where each enters the pipeline.
+
+\begin{figure}[tb]
+  \centering
+  \begin{tikzpicture}[x=1mm, y=1mm,
+      stage/.style={draw, rounded corners, font=\scriptsize, align=center,
+        text width=62mm, inner sep=2pt, minimum height=7mm},
+      arr/.style={-{Latex[length=1.6mm]}}]
+    \node[stage] (s1) at (0,0)
+      {Collect posts by search; check account status daily
+       \cite{kleppmann2024bluesky}};
+    \node[stage] (s2) at (0,-10)
+      {Near-duplicate search: shingles, MinHash, LSH
+       \cite{broder1997resemblance,indyk1998lsh}};
+    \node[stage] (s3) at (0,-20)
+      {Co-activity graph, 5-minute window
+       \cite{pacheco2021uncovering,magelinski2022synchronized}};
+    \node[stage] (s4) at (0,-30)
+      {Louvain communities; timing test with false discovery rate
+       \cite{blondel2008louvain,benjamini1995fdr}};
+    \node[stage] (s5) at (0,-40)
+      {Account features and classifiers, grouped splits
+       \cite{breiman2001forests,cohen1995ripper,chawla2002smote,kaufman2011leakage}};
+    \node[stage] (s6) at (0,-50)
+      {Propagation over confirmed links
+       \cite{zhou2004consistency,mao2022sybilhunter}};
+    \node[stage, fill=gray!25] (s7) at (0,-60)
+      {Evaluation: removals as guidance, hand-labelled gold set
+       \cite{elkan2008pu,cohen1960kappa,horvitz1952sampling}};
+    \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s7}
+      \draw[arr] (\a) -- (\b);
+  \end{tikzpicture}
+  \caption{The ChorusRank pipeline, with the works each step draws on.
+    Every method is judged against the hand-labelled gold set
+    (shaded), not only against Bluesky's removals.}
+  \label{fig:pipeline}
 \end{figure}
 
+\emph{Near-duplicate search.} Scammers often take the same base post and change the link or the wallet address. Exact matching misses these near-copies. \citeay{broder1997resemblance} cuts text into shingles, sequences of characters or words, and compute Jaccard similarity between the sets of shingles to measure the amount of overlap. MinHash is a short random signature that estimates this Jaccard similarity. \citeay{indyk1998lsh} use locality sensitive hashing to restrict comparison of documents to only those most similar to the query document. Short posts are the hardest case, because a small edit changes a large share of their shingles.
+
+\emph{Community detection.} The Louvain method \cite{blondel2008louvain} finds groups of nodes that maximise modularity, which compares the weight of links inside groups with what random linking would give. It is fast and does not need the number of groups in advance.
+
+\emph{Testing synchrony.}  Copied text alone is not evidence of coordination, because news is copied all the time. We therefore compare the timing of each group with shuffled times of posts on the same topic and day, and control false positives with the method of \citeay{benjamini1995fdr}.
+
+\emph{Classification.}  We use random forests \cite{breiman2001forests}, which average many decision trees; gradient boosted decision trees \cite{friedman2001boosting}, which add trees one at a time to fix earlier errors; and RIPPER \cite{cohen1995ripper}, which learns a short list of if-then rules. Removed accounts are a very small share of the data, so we give them more weight, and compare this with SMOTE \cite{chawla2002smote}, which adds synthetic positives between real ones. A random split would put accounts of the same campaign in both the training and the test data. \citeay{kaufman2011leakage} call this leakage, information that “should not be legitimately available” to the model. We split the data by campaign group instead, so accounts joined by shared posts or co-activity stay on one side. Feature selection \cite{guyon2003selection} is done inside each training fold for the same reason. Classifier scores are turned into probabilities with Platt scaling \cite{platt1999probabilistic} or isotonic regression \cite{zadrozny2002multiclass}, since many classifiers rank well but are poorly calibrated, meaning their scores do not match observed frequencies \cite{niculescu2005calibration,zadrozny2001calibrated}, and several models are combined by stacking \cite{wolpert1992stacked}, a second model that learns how to weigh the first models' scores. Positives are rare, so we report average precision, the mean precision over all levels of recall \cite{davis2006prroc}.
+
+\emph{Anomaly detection.} As baselines that need no labels, we use isolation forest \cite{liu2008isolation}, which counts how few random splits set an account apart; local outlier factor \cite{breunig2000lof}, which compares an account's density with its neighbours'; and the distance to the nearest neighbours \cite{ramaswamy2000outliers}. \citeay{chandola2009anomaly} define an anomaly as a pattern that departs from normal behaviour. Members of a large campaign behave alike, so they may not look unusual.
+
+\emph{Clustering without labels.} As a second label-free view, accounts can be grouped by their features alone, with $k$-means \cite{lloyd1982kmeans}, which groups points around $k$ centres; DBSCAN \cite{ester1996dbscan}, which grows groups from dense regions and leaves sparse points as noise; or agglomerative clustering with Ward's criterion \cite{ward1963hierarchical}, which repeatedly merges the two groups whose union adds least spread. The number of groups can be chosen without labels from the silhouette \cite{rousseeuw1987silhouettes}, which compares each point's distance to its own group with that to the next group, and the groups compared with a labelling by the adjusted Rand index \cite{hubert1985partitions}, pair agreement corrected for chance, and normalised mutual information \cite{strehl2002ensembles}, how much one grouping tells about the other.
+%% 
+\subsection{Labels without ground truth}
+
+There is no ground truth for coordination, so labels have to be built. Researchers generally have two human annotators label a sample using written instructions, and then assess the quality of the labels using Cohen's kappa \cite{cohen1960kappa}, their agreement beyond what chance would give. We describe kappa values with the scale of \citeay{landis1977agreement}, from ‘slight’ to ‘almost perfect’. Sampling rare items with higher frequency and weighting them inversely with their sampling probability ensures estimates for the total population are unbiased \cite{horvitz1952sampling}; this is the Horvitz--Thompson weighting.
+
+Platform removals give a different kind of label: the platform marks some positives and leaves the rest unlabelled, a setting called positive-unlabelled learning. \citeay{elkan2008pu} show how to adjust a classifier trained on positive-unlabelled data, assuming the labelled positives were chosen at random from all positives. \citeay{bekker2020pu} review weaker assumptions about which positives get labelled. Weak supervision, as with Snorkel \cite{ratner2017snorkel}, by contrast, combines many noisy labelling functions into one probabilistic label.
+
+A gold set is the most trustworthy of these options, but it is small,
+slow to build, and agreement on a subtle concept is often only
+moderate. Removal labels are plentiful but reflect what moderators
+catch.
+
+We build a stratified gold set, sampled separately within predefined groups, of clusters and
+accounts. Two annotators label it with a written rubric, we report
+kappa, and a third pass settles disagreements. Results are weighted
+back to the population with the weights of \citeay{horvitz1952sampling}.
+Removals are treated as positive-unlabelled guidance. Moderators may
+catch some kinds of accounts more easily than others, so the
+``completely at random'' assumption is doubtful, which is one more
+reason to judge against the gold set.
+
+\subsection{Research gap and open problems}
+
+Table~\ref{tab:systems} lists previous systems and their limitations. The newest systems we found, by \citeay{luceri2024unmasking} and \citeay{tardelli2024temporal}, were built for Twitter. On Bluesky we found one study of coordination, and it covers reposts only \cite{rodriguez2025bluesky}, and an audit showing that moderation misses most harmful content \cite{singh2026moderation}. To our knowledge, this is the first study on Bluesky to combine near-duplicate search, score propagation over co-activity links, and a hand-labelled gold set.
+
+Each family in
+Figure~\ref{fig:taxonomy} solves only part of the problem. Trace networks work unsupervised to group similar accounts together; they cannot distinguish between fan bases and campaign efforts. Supervised models can, but label information is not provided by Bluesky. Bot detectors measure automation, not coordination. Sybil detectors rely on follow graphs and trusted seed nodes.
+Methods that follow communities over time have not been used to track scams.
+And the methods for learning from removals rest on assumptions that do not hold on social media. A study of scams on Bluesky has to address all of these.
+
+
+\begin{table*}[tb]
+  \caption{The closest prior systems, how each links accounts, where
+    its labels come from, and the question each leaves open.}
+  \label{tab:systems}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{35mm}>{\raggedright\arraybackslash}p{17mm}>{\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}p{25mm}>{\raggedright\arraybackslash}p{51mm}}
+    \toprule
+    Work & Platform & What links accounts & Labels & Left open \\
+    \midrule
+    Pacheco et al.\ 2021 \cite{pacheco2021uncovering} & Twitter
+      & Shared traces (hashtags, retweets, links, text), TF-IDF
+        weighted, cosine projection
+      & None; samples read by hand
+      & Traces and thresholds chosen per case; no labelled measure of
+        error \\
+    Giglietto et al.\ 2020 \cite{giglietto2020village} & Facebook
+      & Same news link within an interval estimated from the fastest
+        links
+      & None
+      & Links only; legitimate news pages also share links quickly \\
+    Nizzoli et al.\ 2021 \cite{nizzoli2021uk} & Twitter
+      & Retweet similarity, multiscale backbone
+      & None
+      & Graded coordination, but no line between campaign and
+        community \\
+    Magelinski et al.\ 2022 \cite{magelinski2022synchronized} & Twitter
+      & Same hashtag, link or mention in a sliding window
+      & None
+      & Can flag legitimate activists; window choice affects results \\
+    SynchroTrap 2014 \cite{cao2014synchrotrap} & Facebook, Instagram
+      & Loosely synchronised actions over a sustained period
+      & Platform's own checks
+      & Needs platform-internal action logs \\
+    Vargas et al.\ 2020 \cite{vargas2020disinformation} & Twitter
+      & Daily coordination networks as features
+      & Released operations
+      & Tactics vary within and across campaigns; better for forensics
+        than detection \\
+    Luceri et al.\ 2024 \cite{luceri2024unmasking} & Twitter
+      & Five traces, fused; nodes pruned by centrality
+      & Released operations
+      & Needs takedown sets that Bluesky lacks \\
+    SybilHunter 2022 \cite{mao2022sybilhunter} & Weibo
+      & Follow graph, strong links, weighted random walk
+      & Labelled sybils
+      & Follow graph, not shared activity; results tied to Weibo \\
+    Tardelli et al.\ 2024 \cite{tardelli2024temporal} & Twitter
+      & Several actions, followed over time
+      & None
+      & Not tested on Bluesky or on scams \\
+    Rodr{\'i}guez Farr{\'e}s et al.\ 2025 \cite{rodriguez2025bluesky}
+      & Bluesky
+      & Same four reposts by three users within 20 minutes; mixture
+        model of delays
+      & Human baseline from early repost delays
+      & Reposts only; no base rate for chance; no labelled
+        evaluation \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsubsection{Methods and labels built for other platforms}
+
+Almost all the methods reviewed here were built on Twitter, Facebook or Weibo. The most recent supervised method, by \citeay{luceri2024unmasking}, uses data sets Twitter released in 2018 on state-sponsored political campaigns. These hold no scam accounts, and Twitter hid the identity of users with very few followers, so those accounts cannot be linked to other operations. Features learned from such data sets transfer between platforms \cite{alizadeh2020content}, but only for the same kind of campaign. Twitter has bot classifiers such as Botometer \cite{varol2017bots} and the lighter model of \citeay{yang2020scalable}, but Bluesky has none.
+
+Bluesky differs from these platforms in ways that matter for each family. It is built on the AT Protocol, so anyone can run a service to view the feed, and anyone can moderate posts with a labelling service \cite{kleppmann2024bluesky}. It is young and growing fast \cite{balduf2024bluesky}, and it has released no takedown sets. \citeay{rodriguez2025bluesky} note that structural sybil defences ``may be less effective'' on open platforms like Bluesky, which lack established trust graphs.
+
+Results cannot be transferred across platforms. SybilHunter reaches an area under the ROC curve (AUC), the chance that a random positive is ranked above a random negative, of 0.945 on Weibo data \cite{mao2022sybilhunter}, but a score measured on one platform, with its own labels, says little about another, and what counts as sybil activity on one platform may look different on the next.
+
+Detectors for Bluesky must be built and tested on Bluesky data, and earlier detectors should be rerun on the same data, so that comparisons do not rest on other campaigns, platforms or label definitions.
+\subsubsection{Cryptocurrency scams as a target}
+
+Most coordination studies look at politics, particularly elections, state-sponsored
+propaganda and health misinformation
+\cite{nizzoli2021uk,alizadeh2020content,tardelli2024temporal}. Scams are a different target. They are run for money, so scam posts carry links, wallet addresses and instructions to the reader, and the accounts are often stolen or bought. Only two earlier coordination studies we found deal with cryptocurrency.
+\citeay{pacheco2021uncovering} include a cryptocurrency ``pump and dump'' case study in their study of five Twitter cases, and
+\citeay{cola2024tweet} track a fraudulent 2020 giveaway, run by 143
+purchased accounts, by following the stolen funds through the blockchain.
+Both study Twitter, and the second starts from a known scam. On
+Bluesky, \citeay{nogara2025longitudinal} find accounts that mass-follow users and a small
+number of accounts that share questionable content, some later suspended, but they do not study scams.
+
+Scam campaigns on Bluesky need their own study. Their main signals, shared links, wallet addresses, copied text and reused accounts, cannot be borrowed from studies of political campaigns.
+\subsubsection{More traces than reposts}
+
+The only Bluesky study of coordination \cite{rodriguez2025bluesky} links accounts
+through reposts alone. Scam campaigns also post their own copied text,
+share the same web links, and reply to or mention the same targets,
+as the cryptocurrency cases on Twitter show
+\cite{pacheco2021uncovering,cola2024tweet}. A repost-only rule cannot
+see a campaign that never reposts.
+
+Work on other platforms points the same way. Coordinated link sharing, described by \citeay{giglietto2020village}, is extended to other shared objects by CooRnet \cite{giglietto2021coornet} and CooRTweet \cite{righetti2026coortweet}. \citeay{luceri2024unmasking} find that fusing networks built from five kinds of trace separates operations better than any single network. \citeay{magelinski2022synchronized} build one network view for each action type (hashtags, links and mentions) and for each pair of them. They show that a fixed time window finds only half of the connections between users when behaviour is spread evenly over time, which is why they use a sliding window. Common traces are noisy, so rare shared traces carry more weight, which the TF-IDF weights of \citeay{pacheco2021uncovering} partly address.
+
+A Bluesky study should link accounts by several
+traces at once, at least near-duplicate text, shared links and shared
+reply or mention targets. It should weight each shared trace by how
+rare it is, and report how much each trace adds on its own.
+
+\subsubsection{Finding copied short posts}
+
+Scam posts are usually copies of one template with small changes, such as a different wallet address or an extra sentence, so exact hashing misses most of them, and searching for words such as ``airdrop'' returns too much. Shingles, MinHash and locality-sensitive hashing \cite{broder1997resemblance,indyk1998lsh} were designed for long documents, where a small change barely moves the share of shingles two texts have in common.
+
+Social media posts are short and have few shingles, so a single edit changes their similarity a lot. A post that changes one word of a template may fall below the threshold, while posts that share only a stock phrase may pass it. Most coordination studies do not report how many similar pairs their search misses, so the size of this problem is unknown.
+
+The recall of near-duplicate search on short
+posts should be measured directly, for example by drawing random post
+pairs, checking them exactly, and counting the similar pairs the
+hashing step missed. Shingle size and similarity threshold should be
+chosen with that measurement, not by default.
+
+\subsubsection{How much shared activity is enough}
+
+A single shared action is weak evidence. \citeay{rodriguez2025bluesky}
+test three cases. A group of users that reposted at least 30 of the same posts was judged coordinated, a case built to look like chance was judged mostly uncoordinated, and a case built around a single post, with very little data, was judged uncoordinated. Reliable evidence needs several shared actions. They do not say how often ordinary users reach the four-repost threshold by chance, although the same news is often reposted by many people.
+
+The same issue occurs with trace networks. Activists, fans and news
+feeds also post similar content from many accounts
+\cite{giglietto2020village,magelinski2022synchronized}. Most
+researchers set fixed values by hand, such as the minimum link weight
+and the time window, and check the results by hand
+\cite{pacheco2021uncovering}. \citeay{nizzoli2021uk} treat coordination
+as a matter of degree and use the multiscale backbone instead of a
+single cut, although a threshold is still needed to classify groups.
+\citeay{weber2021amplifying} check groups found with sliding windows
+against two labelled Twitter data sets, which shows the value of
+checking against labelled data.
+
+Moving from pairs to larger groups helps somewhat.
+The Louvain method \cite{blondel2008louvain} identifies
+groups of accounts that behave in similar ways by maximising the modularity
+of the graph. Louvain can still return groups of a single account. It is also randomised, so different runs on the same network can give different groups, and the groups may not be stable.
+
+Timing tests must allow for uneven activity. When a coin announces free tokens, many people post about it at about the same time, and a test that shuffles posts over the whole period would call these posts coordinated. With many groups tested, some pass by chance, so the false discovery rate must be controlled \cite{benjamini1995fdr}.
+
+Studies should measure how much co-activity
+chance alone produces, with a null model, a simulation of chance, that
+keeps daily and hourly volume, for example by shuffling times within
+the same topic and day. Accounts should be linked only by repeated
+shared actions. Studies must correct for the number of groups tested
+and check whether groups stay the same across runs. Timing tests should
+be read alongside a group's messages, links and account history, since
+timing alone may not tell a campaign from a news event.
+
+\subsubsection{Groups that change over time}
+
+The methods for following groups over time have been used on election
+campaigns~\cite{tardelli2024temporal}, but to our knowledge not on scam
+campaigns or on Bluesky. Scam groups may be even less stable than
+election campaigns, since their accounts are removed and replaced.
+
+Campaigns should be tracked as groups matched
+from one time step to the next. This separates lasting campaigns from
+short spikes, and shows campaigns that return with new accounts.
+Since the matching threshold is set by hand, the conclusions should be
+checked across several thresholds.
+
+\subsubsection{Coordination is not automation}
+
+Bot detection and coordination detection address different problems.
+\citeay{ferrara2016bots} describe a social bot as a software program that writes and shares posts and interacts with other users. Coordinated campaigns may be carried out by humans. Many bots are harmless and only post. A bot score therefore cannot show coordination. However, many of the simplest bot detection algorithms still rely on information in user profile fields such as account age, length and characters in handles, and frequency of posts \cite{yang2020scalable}.
+
+Labelling rules should separate the two ideas
+explicitly, so that a lone automated feed is not counted as
+coordinated. Profile features can be used as evidence, but should not
+stand in for coordination.
+
+\subsubsection{Whether network evidence adds to account features}
+
+Graph features have been used to detect bots, but the evidence that they help is weak. \citeay{bodin2022bots} embedded Twitter interaction graphs with Graph2Vec and reported 98.89\% accuracy with a random forest, but could build graphs for only 24,739 of the 66,303 labelled accounts, mostly because many accounts were inactive or had no recent posts. Low-activity accounts therefore cannot be classified from graphs alone and need other evidence.
+
+\citeay{luceri2024unmasking} found that fusing several behavioural
+networks beat any single one. \citeay{vargas2020disinformation}
+found coordination features useful, but noisier as detectors than as
+forensic tools, because tactics vary within and between campaigns.
+Neither asked whether network features add anything once account and
+content features are already in the model.
+
+Evaluation has its own pitfall. A random split puts accounts of one campaign in both the training and the test data, the leakage described by \citeay{kaufman2011leakage}. Splitting by campaign prevents this \cite{roberts2017crossvalidation}. Positives are rare, and the way class imbalance is handled, with class weights or SMOTE \cite{chawla2002smote,he2009imbalanced}, affects the predictions, so it should be part of the evaluation.
+
+Studies should compare models with and without
+network features on the same accounts, report results separately for
+low-activity accounts, and split data so that linked accounts stay in
+the same fold. The choice of imbalance method should be part of the
+comparison.
+
+\subsubsection{Spreading scores over co-activity links}
+
+Graph-based sybil detectors spread trust from known benign users and
+assume that sybils have few attack edges to benign accounts.
+\citeay{mao2022sybilhunter} point out that attack edges can outnumber links among benign accounts, so SybilHunter starts from classifier scores and spreads them only over strong links in a weighted random walk, following \citeay{effendy2017strong}, who showed that attack edges are usually weak. Semi-supervised label propagation \cite{zhu2002propagation,zhou2004consistency} works the same way: each node updates its value from its neighbours and its own starting score.
+
+None of these methods has been tested on graphs built from shared posting activity, where a link records a shared action, not a follow. In such graphs it is unknown whether an account's neighbours tell us about its behaviour, or whether propagation only spreads the errors of mislabelled accounts. Chance links can also spread scores to accounts that merely share the same content.
+
+Propagation should be tested on co-activity
+graphs by comparing each account's score before and after spreading,
+and with and without the strong-link filter. Changed scores should be
+checked two ways: against independent annotations of coordination, and
+against later moderation, by asking whether higher-scoring accounts
+were removed afterwards.
+
+\subsubsection{Labels from platform moderation}
+
+Platform removals are the only large source of labels on Bluesky, and they are far from complete. \citeay{singh2026moderation} evaluated the platform's own moderation system and found high precision (0.837) but low recall (0.222) against the authors' own labels. Bluesky is usually right when it acts, but much harmful content is never moderated, so many harmful accounts carry no label.
+
+This is a positive-unlabelled setting. \citeay{elkan2008pu} explain how to adjust a classifier trained on labelled and unlabelled data when the labelled positives are ‘selected completely at random’ from all positives. Here that assumption probably does not hold, because campaign accounts that post often are more likely to be seen and suspended than those that post rarely. \citeay{bekker2020pu} summarise weaker assumptions, in which the chance of a positive being labelled differs from one example to the next.
+Using them would need a model of which accounts moderators choose. Methods for noisy labels, such as co-teaching \cite{han2018coteaching}, in which two models pass each other the examples they fit most easily, could also help, but they assume that clean examples are easier to fit, which is untested here.
+
+Removals should serve as guidance, not ground
+truth. A study should state the assumption it makes about how removals
+are chosen, and test its conclusions against labels that do not come
+from the platform.
+
+\subsubsection{Building trustworthy labels}
+
+Because coordination has no ground truth, labels are built by hand: several annotators label a sample with a written rubric, and their agreement beyond chance is reported with Cohen's kappa \cite{cohen1960kappa}.
+\citeay{landis1977agreement} give a scale for reading kappa, from “slight” to “almost perfect” agreement.
+\citeay{artstein2008agreement} note that kappa behaves oddly when one class is much larger than the others, as it is here.
+Agreement on coordination is moderate at best, and a third annotator usually settles disagreements.
+
+A random sample would contain almost no coordinated accounts, so rare
+kinds of accounts must be drawn more often. Weighting each account by
+the inverse of its chance of being drawn keeps estimates unbiased for
+the whole population \cite{horvitz1952sampling}. Without that step, a
+gold set built from flagged accounts describes the flagged accounts
+only.
+
+Hand labels are slow, so cheaper sources are also used.
+Weak supervision, as in Snorkel \cite{ratner2017snorkel}, merges many noisy labels into one probabilistic label.
+\citeay{dawid1979em} estimate each labeller's error rate from how the labellers agree. Active learning \cite{settles2009active} picks the items the model is least sure about to label next. None of these techniques has been applied to labelling coordination on Bluesky, and each can carry over the biases of its rules or model.
+
+A study needs a gold set drawn by stratified
+sampling and labelled by at least two annotators with a written
+rubric. Estimates from the sample should then be weighted back to the
+population. Cheaper automated labels, from rules or language models,
+must be checked against the gold set before use.
+
+\subsubsection{Measuring performance when positives are rare}
+
+Rarity makes the choice of metric matter. \citeay{saito2015prc} show
+that with very rare positives, a low false positive rate can sit beside
+low precision, so ROC curves, which plot the share of positives found
+against the share of negatives wrongly flagged, look better than the
+model is. Average
+precision, a summary of the precision--recall curve
+\cite{davis2006prroc}, is more informative. Precision is easiest to
+check by reading the highest-ranked accounts, but recall and the share
+of accounts that carry a label decide whether two models can be fairly
+compared, especially when uncertain accounts are left out. Small gold
+sets also give wide uncertainty, which bootstrap intervals
+\cite{efron1993bootstrap}, built by resampling the data many times,
+make visible.
+
+Results should be reported with
+precision--recall measures, alongside recall, the labelled share of
+each evaluation set, and confidence intervals, so that differences
+between methods are not read into noise.
+
+\subsubsection{Baselines without labels}
+
+Anomaly detection offers a label-free baseline. \citeay{chandola2009anomaly}
+define an anomaly
+ as a pattern that does not conform to expected
+normal behaviour, and the isolation forest \cite{liu2008isolation} and
+the local outlier factor \cite{breunig2000lof} are standard detectors.
+A large coordinated campaign may look normal precisely because it has
+many similar members, so these methods may miss the campaigns that
+matter most.
+
+Label-free baselines should be included, so that
+gains from labels and graphs can be measured against them, but their
+expected weakness against large campaigns should be tested rather than
+assumed.
+
+\subsubsection{Responsible use}
+
+Tools that flag synchronised accounts can also flag legitimate
+activists and communities \cite{magelinski2022synchronized}. Data from
+an open platform include real handles and posts of people who are not
+part of any campaign.
+
+Studies should report how often ordinary groups
+are flagged, review flagged groups by hand before drawing conclusions,
+and publish no handles or full post texts.
+
+\subsubsection{Summary of what is needed}
+
+What is missing is a study on Bluesky that:
+\begin{itemize}
+  \item treats cryptocurrency scams as their own case;
+  \item links accounts by several traces, not reposts alone, with rare
+    traces weighted more;
+  \item measures what its near-duplicate search misses on short posts;
+  \item requires repeated shared actions, and tests group timing
+    against a null model that keeps topic and daily volume, with
+    correction for many tests;
+  \item follows groups over time;
+  \item keeps coordination and automation apart;
+  \item asks whether graph evidence and propagation add to account
+    features, under splits that keep campaigns together;
+  \item treats removals as guidance and judges every method, including
+    prior methods rerun on the same data and label-free baselines,
+    against a hand-labelled, population-weighted gold set, using
+    measures suited to rare positives.
+\end{itemize}
+
 \section{Problem Statement}
-This section is devoted to providing a formal statement of the problem.
-If your project is application-oriented, describe the problem domain, the
-type of data you have collected, and the type of data mining analysis you
-want to perform. Give a formal definition of the data mining task to be
-performed (e.g., what is classification, clustering, anomaly detection,
-association analysis, etc.). If your project also develops a new
-technique or extends a previous technique, give a brief overview of the
-previous technique.
+Let $V$ be the set of accounts in the collection and $D$ the set of
+their posts. Each post $d \in D$ has an author $a(d) \in V$, a time
+$t(d)$, a text, and the web links and target accounts it contains. For
+each account $u$ we observe a feature vector $x_u$ built from its
+profile and its posts before any label, and a removal label
+$y_u \in \{1, 0, \text{unknown}\}$ from Bluesky's moderation. The
+quantity we care about is a different label, $z_u = 1$ when $u$ takes
+part in coordinated inauthentic behaviour and $0$ otherwise, which is
+never observed for the whole collection.
+
+The project combines three data mining tasks.
+\begin{itemize}
+  \item \emph{Similarity search and group discovery (unsupervised).}
+    Find groups of posts whose texts have a Jaccard similarity of at
+    least $\tau = 0.6$, build the co-activity graph $G = (V, E, w)$
+    whose links join accounts that posted the same item within
+    $\Delta = 5$ minutes, partition $G$ into communities, and test
+    each group for posting closer in time than chance.
+  \item \emph{Ranking accounts (supervised, imbalanced).} Learn a score
+    $f(x_u)$ from the removal labels, where positives are under 1\% of
+    labelled accounts, and refine it over $G$ into a risk score $r_u$.
+    This is a classification task, but the output is a ranking, since
+    a moderator reviews accounts from the top.
+  \item \emph{Validation against coordination.} Estimate how well $f$
+    and $r$ rank accounts by $z$, using a stratified sample $S \subset
+    V$ in which $z$ is labelled by hand, with each item weighted by
+    the inverse of its chance of being sampled.
+\end{itemize}
+Removal labels are a noisy and incomplete guide to $z$: Bluesky
+removes accounts that act alone and misses accounts that act
+together. We therefore treat removals as training labels and as one
+signal, and treat the hand-labelled $z$ as the ground truth for
+judging every method.
 
 \section{Methodology}
-This section should present details of the methodology you have
-implemented for the project. If a new technique is proposed, present the
-details of the new technique. If the project is an empirical study,
-describe all the techniques you plan to investigate in the study. If it
-is an application or prototype development study, describe the
-preprocessing and data mining steps you have performed to carry out the
-project. For prototype development, list all the functionalities of the
-website that have been implemented.
+ChorusRank (Figure~\ref{fig:pipeline}) finds near-duplicate
+posts, links accounts that act together within five minutes, tests
+whether groups post closer in time than chance allows, scores accounts
+with classifiers trained on removals, spreads those scores over the
+links, and judges every step against a hand-labelled
+gold set.
+
+\subsection{Data and labels}
+Figure~\ref{fig:collection} shows how the data were collected. We
+searched Bluesky's public post search with 36 queries in three topic
+families: crypto promotion, wallet recovery, and giveaways with urgent
+calls to act (Appendix~\ref{app:queries}). Each query returned up to
+3,000 posts, paged back in time. We kept posts that are in English,
+carry enough text and contain a campaign keyword, extracted their
+links, domains, hashtags, mentions, replies and quotes, and fetched the
+profile of every author. From 30~October 2026 a scheduled GitHub
+Actions workflow checked every stored account once a day and recorded
+whether it was active, taken down, suspended or deactivated, and any
+moderation labels.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[node distance=3mm,
+      cstep/.style={draw, rounded corners, font=\scriptsize, align=center,
+        text width=0.8\linewidth, inner sep=3pt}, >=Stealth]
+    \node[cstep] (q) {36 search queries in three topic families
+      (Appendix~\ref{app:queries})};
+    \node[cstep, below=of q] (s) {Bluesky post search: up to 3,000 posts
+      per query, paged back in time};
+    \node[cstep, below=of s] (f) {Keep English posts with enough text and
+      a campaign keyword};
+    \node[cstep, below=of f] (e) {Extract links, domains, hashtags,
+      mentions, replies and quotes; fetch every author's profile};
+    \node[cstep, below=of e] (d) {Daily status check of every account by a
+      scheduled GitHub Actions workflow, from 30 October};
+    \node[cstep, below=of d] (r) {Repost times looked up separately};
+    \node[cstep, below=of r] (z) {Frozen snapshot of 6 December 2026, then
+      cleaning and labels};
+    \foreach \x/\y in {q/s,s/f,f/e,e/d,d/r,r/z} \draw[->] (\x) -- (\y);
+  \end{tikzpicture}
+  \caption{How the data were collected.}
+  \label{fig:collection}
+\end{figure}
+
+All results come from a frozen snapshot of the collection taken on
+6~December 2026. Posts, profiles and status checks after that date are
+left out, so every step reads the same data. The snapshot holds 74,467
+post records from 32,187 accounts. The posting app sets each post's
+time, so it can be wrong or faked. When that time was more than five
+minutes after Bluesky indexed the post, which cannot happen, or more
+than a day before it, we used the index time instead (286 posts:
+81 dated after indexing and 205 backdated). Search does not return
+repost times, so they were looked up separately (188 reposts).
+
+Each post has two cleaned forms. The display form only folds Unicode
+and collapses whitespace. The comparison form replaces links and
+mentions with placeholder tokens, removes emoji, folds case, strips
+punctuation and replaces every run of digits with 0. Two promotional
+posts that differ only in an amount, a date or a link therefore become
+identical or nearly so before any similarity is measured.
+
+Bluesky does not publish which accounts act in coordination, so labels
+come from moderation outcomes seen in repeated status checks. Under
+the main label, an account is positive when it was taken down or
+suspended at any check, even if the action was later reversed. An
+account is negative only when it was checked successfully at least
+three times over at least two days, was active at every check and
+carried no negative moderation label. All other accounts are unknown
+and left out of training and evaluation. The snapshot holds 241
+positive, 31,542 negative and 404 unknown accounts, so removed
+accounts are less than 1\% of the labelled data. Three other label
+versions are kept for checks: removals that were not reversed (121
+positives), the main label plus Bluesky moderation labels for spam,
+impersonation or inauthentic behaviour (291), and these plus accounts
+that ended deactivated or deleted and never returned (457).
+
+These labels record moderation, not coordination. Many coordinated
+accounts are never removed, and many removed accounts act alone. The
+models trained on removals therefore learn what removed accounts look
+like, and whether the accounts they rank highly are coordinated is
+judged separately against the gold set.
+
+\subsection{Finding near-duplicate posts}
+Following \citeay{broder1997resemblance}, each post in comparison form
+is cut into overlapping pieces of five characters, called shingles.
+Two posts are compared by the Jaccard similarity of their shingle
+sets: the number of shared shingles divided by the number of distinct
+shingles in either. Character shingles suit short posts, because one
+edited word changes a smaller share of five-character pieces than of
+word sequences.
+Two posts are near-duplicates when their similarity is at least 0.6.
+
+Comparing all 2.1 billion pairs of the 65,203 distinct texts exactly
+is too slow, so similarity is estimated with MinHash. Each shingle is
+hashed with BLAKE2b, a standard hash function, and 128 random hash functions give each post a
+signature of 128 minimum values. Two signatures agree in any one
+position with probability equal to the Jaccard similarity of the two
+posts. Locality-sensitive hashing then decides which pairs are
+compared at all~\cite{indyk1998lsh}. Each signature is cut into
+$b = 32$ bands of $r = 4$ values, and two posts become a candidate
+pair when all four values of at least one band match. A pair is then
+a candidate with probability $1-(1-J^{r})^{b}$: 98.8\% at $J = 0.6$,
+about 23\% at 0.3 and about 5\% at 0.2. Every candidate is checked
+with its exact Jaccard similarity, so the search can miss pairs but
+never reports a false one. Buckets, the groups of posts that share a
+band, would be skipped above 500 posts, and none was that large. The verified pairs are joined into
+near-duplicate clusters with union-find, a structure that merges two groups whenever a pair links them, so each cluster is a connected component of the pair graph. The steps are in Algorithm~\ref{alg:nd}, and the candidate chance in Figure~\ref{fig:lsh}. Shingling, MinHash and the index were written from scratch
+and checked against the \texttt{datasketch} library.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=\linewidth, height=4.2cm,
+        xlabel={Jaccard similarity of two posts},
+        ylabel={Chance of being a candidate},
+        xmin=0, xmax=1, ymin=0, ymax=1.02,
+        tick label style={font=\scriptsize}, label style={font=\small}]
+      \addplot[domain=0:1, samples=200, thick] {1-(1-x^4)^32};
+      \draw[dashed] (axis cs:0.6,0) -- (axis cs:0.6,1.02);
+      \node[font=\scriptsize, anchor=west] at (axis cs:0.61,0.25)
+        {threshold 0.6};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Chance that two posts become a candidate pair with 32 bands
+    of 4 rows, $1-(1-J^4)^{32}$. Pairs above the 0.6 threshold are
+    almost always checked, and dissimilar pairs rarely are.}
+  \label{fig:lsh}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{Near-duplicate clusters with MinHash and LSH}
+\label{alg:nd}
+\begin{algorithmic}[1]
+\Require texts $T$, shingle size $k=5$, hash functions $h_1,\dots,h_m$
+  with $m=128$, bands $b=32$, rows $r=4$, threshold $t=0.6$
+\Ensure near-duplicate clusters
+\For{each text $x \in T$}
+  \State $S(x) \gets$ set of $k$-character shingles of $x$
+  \State $\mathit{sig}(x) \gets \bigl(\min_{s \in S(x)} h_i(s)\bigr)_{i=1}^{m}$
+\EndFor
+\State $C \gets \emptyset$
+\For{$j = 1$ \textbf{to} $b$}
+  \State put each $x$ in a bucket keyed by $\mathit{sig}(x)[(j-1)r+1 .. jr]$
+  \State add every pair of texts that share a bucket to $C$
+\EndFor
+\State $E \gets \Bigl\{(x,y) \in C : \frac{|S(x)\cap S(y)|}{|S(x)\cup S(y)|} \ge t\Bigr\}$
+\State \Return connected components of $E$
+\end{algorithmic}
+\end{algorithm}
+
+We checked the band layout against exact search on a random sample of
+5,000 texts. Of its 12.5 million pairs, 574 are at or above the
+threshold. The 32$\times$4 layout found all 574 from 1,744 candidates,
+0.014\% of the pairs. Fewer, longer bands (16$\times$8) found only
+83\%. On the full data the search checked 336,616 candidates, kept
+96,925 pairs and formed 2,963 clusters, of which 1,242 contain posts
+that exact matching would not have grouped.
+
+\subsection{Co-activity graph and communities}
+Like \citeay{pacheco2021uncovering}, we link accounts through shared
+behaviour rather than direct interaction. Accounts are the nodes, and
+three kinds of item can link them: a near-duplicate cluster, a web
+link after cleaning (tracking parameters removed and link shorteners
+recorded), and a target account that is replied to, quoted or
+mentioned. Two accounts co-act when both post the same item within
+five minutes of each other. Each distinct item counts once per pair.
+Links and targets are weighted by inverse document frequency, the
+logarithm of the number of accounts divided by the number that used
+the item, so an item that many accounts share, such as a popular news
+site, counts little. The weight of a link is the sum of its weighted co-actions.
+
+The threshold and the window give candidates, not proof. A gap of 10
+seconds and a gap of 4 minutes count the same, as do similarities of
+0.61 and 0.99. Strength comes from repetition: two accounts that acted
+together on ten items get a much heavier link than two that coincided
+once. This follows \citeay{rodriguez2025bluesky}, who find that one
+shared post proves little while many are strong evidence. We also
+built graphs with windows of one minute, one hour and one day. Wider
+windows mostly add chance links: the one-hour graph has 14,495 links
+against 2,430 at five minutes.
+
+The five-minute graph has 1,435 accounts, 2,430 links and 405
+connected components. Communities are found with the Louvain
+method~\cite{blondel2008louvain}, written from scratch. Each pass moves
+every node to the neighbouring community that most increases
+modularity, then merges each community into one node and repeats until
+no move helps. The run with the highest modularity over ten random
+seeds is kept. It reaches the same modularity (0.90) as a reference
+implementation.
+
+\subsection{Timing test}
+Copied text alone is not evidence of coordination, because news and
+popular posts are copied all the time. For each near-duplicate cluster
+and each community we take the median time gap between different
+accounts' posts and compare it with 1,000 shuffles. Each shuffle swaps
+post times only among posts of the same topic and day, so daily and
+topical rhythms stay and only the fine timing is broken. The p-value
+is the share of shuffles whose median gap is as small as the real one.
+With many groups tested, some pass by chance. The Benjamini--Hochberg
+procedure~\cite{benjamini1995fdr} controls the false discovery rate,
+the expected share of false findings among the groups called in sync.
+It sorts the $m$ p-values, multiplies the $i$-th smallest by $\frac{m}{i}$,
+and takes the running minimum from the largest down, giving a q-value
+for each group. A group is in sync when $q \le 0.05$, so about 5\% of
+the groups called in sync are expected to be false. Of 1,152 clusters tested, 584 are in sync, and so are
+120 of 127 communities.
+
+\subsection{Account features}
+\citeay{luceri2024unmasking} found that combining behavioural networks
+improves the detection of influence-operation accounts. We ask whether
+similarity and graph features add to profile and content features that
+are already available. Each account has 65 features in five groups, listed in Appendix~\ref{app:features}.
+Profile features (17) cover followers, follows, account age and handle
+patterns such as long digit runs. Content features (19) cover the
+rates of links, link shorteners, Telegram links and cashtags. Timing
+features (11) cover gaps between posts, bursts and time of day.
+Similarity features (8) measure how much of an account's content falls
+in near-duplicate clusters shared with other accounts. Graph features
+(10) measure its degree, centrality and community size. A sixth,
+dynamic group describes how long the account's daily communities last
+(Section~\ref{sec:time}).
+
+Features use only posts made before an account's first sign of a
+label, and no moderation, deletion or engagement fields, so no feature
+can see the outcome it predicts~\cite{kaufman2011leakage}. Twenty-five
+accounts were labelled before any of their collected posts. Their
+empty features would reveal the label, so they are kept in label
+counts but left out of training and testing.
+
+\subsection{Models trained on removals}
+\label{sec:models}
+We compare logistic regression with class weights on standardised
+features, a random forest~\cite{breiman2001forests}, which averages 300
+decision trees each grown on a resample of the accounts with random
+feature choices, and histogram gradient
+boosting~\cite{friedman2001boosting,ke2017lightgbm}, which adds small
+trees one after another, each fitted to the errors of those before,
+and handles missing values itself. RIPPER~\cite{cohen1995ripper}
+learns a short list of readable if-then rules for the removed class.
+Each model is trained on profile features alone and on all five
+groups. Removed accounts get more weight so that the models do not
+ignore the rare class, and we compare this with
+SMOTE~\cite{chawla2002smote}, which creates synthetic positives
+between real neighbouring positives, with undersampling the negatives,
+and with tuning the decision cut-off~\cite{he2009imbalanced}. Feature selection~\cite{guyon2003selection} by filter methods, which
+rank features one at a time, wrapper methods, which test subsets of
+features with the model, and embedded methods, which select features
+while fitting, is done inside the training folds only.
+
+Four outlier detectors score how unusual an account is without
+labels. Isolation forest~\cite{liu2008isolation} counts how few random
+splits isolate an account. The nearest-neighbour
+score~\cite{ramaswamy2000outliers} is the distance to the $k$-th
+closest account. Local outlier factor~\cite{breunig2000lof} compares
+an account's local density with that of its neighbours. The
+reconstruction score~\cite{chandola2009anomaly} is how badly the main
+principal components, the few directions along which accounts vary
+most, rebuild the account's features. We also use a relaxed version of
+the rule of \citeay{rodriguez2025bluesky}, which we call the 20-minute
+rule: two accounts are tied when they shared at least four items
+within 20 minutes of each other, and an account is flagged when it
+forms a triangle with two tied accounts. Their faithful rule, three
+accounts sharing the same four items, is rerun separately below.
+
+Members of one campaign post nearly identical text, so a random split
+would put copies of a test account's posts in the training data and
+inflate every score~\cite{roberts2017crossvalidation}. We join
+accounts into campaign groups, the connected components formed by
+co-activity links and shared near-duplicate clusters, and keep each
+group on one side of every split. One 80/20 split by group is set
+aside once as the test set: 6,266 accounts with 44 removed. Settings
+are chosen by five-fold grouped cross-validation inside the remaining
+25,896 accounts, and every training account receives an out-of-fold
+score, meaning a score from a model fitted on the other four folds,
+which never saw its label.
+
+Removed accounts are less than 1\% of the data, so accuracy says
+little. Our main measure is average precision, which summarises how
+high the positives sit in the ranking, and for which random ordering
+scores the positive share~\cite{davis2006prroc}. We also report ROC
+AUC, the chance that a random positive is ranked above a random
+negative; precision among the top 50 accounts and its lift, which
+divides that precision by the positive share; and F1, the harmonic
+mean of precision and recall, at a cut-off chosen on training data. Intervals come from the bootstrap~\cite{efron1993bootstrap}: whole
+campaign groups are resampled with replacement 1,000 times, and the
+interval covers the middle 95\% of the resulting values.
+
+\subsection{ChorusRank propagation}
+A classifier scores each account from its own features, but
+coordination is a property of groups. ChorusRank spreads classifier
+scores along the co-activity graph, so an account tied to suspicious
+partners moves up the ranking. It follows the hybrid design of
+SybilHunter~\cite{mao2022sybilhunter} and the label propagation rule
+of \citeay{zhou2004consistency}.
+
+The prior score $s_u$ of account $u$ is its out-of-fold classifier
+score. Unlabelled accounts take the score of the model refit on all
+labelled training accounts, so no prior comes from a model trained on
+that account's own label. The graph is then cut to confirmed links: a
+link is kept when its two accounts share a neighbour, the filter
+SybilHunter uses, or co-acted at least twice. This drops one-off
+coincidences. The update is in Algorithm~\ref{alg:chorusrank}. $P$ is
+the averaging matrix whose row for $u$ holds $u$'s link weights
+divided by their sum, so $(Pr)_u$ is the weighted average risk of
+$u$'s partners. The parameter $\alpha$ sets how much partners count
+against the account's own prior. It is chosen from
+$\{0.5, 0.7, 0.85, 0.95\}$ by average precision on training accounts
+only. An account without confirmed links keeps its prior.
+
+\begin{algorithm}[t]
+\caption{ChorusRank propagation}
+\label{alg:chorusrank}
+\begin{algorithmic}[1]
+\Require out-of-fold scores $s$, co-activity links $E$ with weights $w$,
+  $\alpha \in [0,1)$, tolerance $\varepsilon = 10^{-8}$
+\Ensure risk scores $r$
+\State $E' \gets \{(u,v) \in E : N(u)\cap N(v) \ne \emptyset$ \textbf{or}
+  $\mathit{coactions}(u,v) \ge 2\}$
+\State $P_{uv} \gets \frac{w_{uv}}{\sum_{v'} w_{uv'}}$ for $(u,v) \in E'$
+\State $r \gets s$
+\Repeat
+  \State $r' \gets \alpha P r + (1-\alpha)\, s$
+  \State $r'_u \gets s_u$ for every $u$ without a link in $E'$
+  \State $\delta \gets \lVert r' - r \rVert_1$; \quad $r \gets r'$
+\Until{$\delta < \varepsilon$}
+\State \Return $r$
+\end{algorithmic}
+\end{algorithm}
+
+ChorusRank departs from SybilHunter in four ways. It spreads risk over
+a co-activity graph rather than trust over a follow graph, since
+Bluesky follow lists were not collected and coordination shows in what
+accounts post together. Link weights come from co-activity, with a
+variant that weights links with a classifier on account pairs as
+SybilHunter does. The restart term $(1-\alpha)s$, which pulls each account back toward
+its own prior, replaces stopping
+after a fixed number of rounds and gives one stable answer. And it is
+evaluated with out-of-fold priors, grouped splits and average
+precision.
+
+We run eight variants to see what each step adds: the classifier
+alone; the graph alone, where removed training accounts start at 1 and
+all others at 0; SybilHunter's walk without the restart; confirmed
+links without weights; all links with weights; confirmed links with
+weights; and confirmed links weighted by a pair classifier trained on
+removals or on the gold labels. Only 20 removed accounts lie in the
+graph, 3 of them in the test set, which limits what removals can show
+about propagation and is a main reason for the gold set.
+
+We also rerun three published methods on the same data: CooRnet's
+rule for coordinated link sharing~\cite{giglietto2020village}, the
+rule and mixture model of \citeay{rodriguez2025bluesky}, and the full
+SybilHunter. SybilHunter runs on the reply, mention and quote graph,
+because the collection has no follow lists.
+
+\subsection{Groups over time and clusters of accounts}
+\label{sec:time}
+A single graph treats a group that acted together once like one that
+acted together every day~\cite{tardelli2024temporal}. We therefore
+cut the co-activity graph into daily slices, find Louvain communities
+in each, and chain them from day to day into dynamic communities, as
+\citeay{greene2010tracking} do: a daily community joins a dynamic
+community when their Jaccard similarity is at least 0.3. Births, deaths, merges and splits follow their rules. Matching communities found separately each day can create false births and deaths when the network barely changes~\cite{rossetti2018dynamic}, so a dynamic community ends only after two days without a match. To check that the results do not hinge on the threshold, we repeat the matching at 0.2 and 0.5, and with three-day windows that move one day at a time. The dynamic feature group records how many days an account
+had links and how long and how stably its longest-lived community
+lasted.
+
+To ask whether accounts fall into natural groups without any label,
+we also cluster the account features with
+$k$-means~\cite{lloyd1982kmeans}, DBSCAN~\cite{ester1996dbscan} and
+agglomerative clustering with Ward's linkage~\cite{ward1963hierarchical}.
+The number of clusters is chosen by the
+silhouette~\cite{rousseeuw1987silhouettes}, which compares each
+account's distance to its own cluster with its distance to the
+nearest other cluster. Clusters are compared with
+each label by removal rate per cluster, by the adjusted Rand
+index~\cite{hubert1985partitions}, the share of account pairs on which
+two groupings agree corrected for chance, and by normalised mutual
+information~\cite{strehl2002ensembles}, how much knowing the cluster
+tells about the label, scaled to lie between 0 and 1.
+
+\subsection{Gold set}
+A gold set is a sample whose labels are checked carefully enough to be
+treated as the ground truth. Removals cannot show whether flagged
+accounts are coordinated, so every method is also judged against a
+gold set of near-duplicate clusters and accounts labelled by hand,
+drawn by stratified random sampling, which samples separately within
+fixed groups, in five batches (Figure~\ref{fig:gold}).
+
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[node distance=3.5mm,
+      gstep/.style={draw, rounded corners, font=\scriptsize, align=center,
+        text width=0.8\linewidth, inner sep=3pt}, >=Stealth]
+    \node[gstep] (a) {Stratified sample: clusters by size and timing test,
+      accounts from five pools, each with its chance of being drawn};
+    \node[gstep, below=of a] (b) {Evidence packs: posts, times, links and
+      profile, with no scores, pools or removal status};
+    \node[gstep, below=of b] (c) {Two annotators label every item with the
+      written rubric};
+    \node[gstep, below=of c] (d) {Agreement: Cohen's kappa with a bootstrap
+      interval};
+    \node[gstep, below=of d] (e) {Adjudication: disagreements settled
+      against the rubric};
+    \node[gstep, below=of e] (f) {Inverse-probability weights: shares and
+      rankings for the whole population};
+    \node[gstep, below=of f] (g) {Evaluation of every method, calibration
+      and extended labels};
+    \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[->] (\x) -- (\y);
+  \end{tikzpicture}
+  \caption{How the gold set is built and used.}
+  \label{fig:gold}
+\end{figure}
+ Clusters are stratified by
+size (2--3, 4--9, and 10 or more accounts) and by whether they passed
+the timing test. Each batch draws accounts from five pools, assigned
+in order: accounts in the co-activity graph (35), accounts removed by
+Bluesky (25), the top 1\% of isolation forest scores among the rest
+(15), other accounts with at least three posts (25), and the remaining
+light accounts (20). This over-samples rare but informative accounts.
+The gold set holds 126 clusters and 597 labelled accounts. The two
+strata of large clusters were drawn in full, so their results carry no
+sampling error.
+
+Each item is labelled from an evidence pack with its posts, times,
+links and profile. The packs show no model scores, sampling pools or
+removal status. Clusters are labelled coordinated, not coordinated or
+uncertain, and accounts inauthentic and coordinated, organic, or
+uncertain, following a written rubric. The rubric separates
+coordination from automation. A lone news feed, a brand's posting tool
+or one organisation's accounts sharing its own content is organic. A
+lone scam account with no sign of partners is uncertain. Shared text
+alone is not enough for a coordinated label. Two annotators label every
+item independently after calibrating together on the first 5 clusters
+and 10 accounts. Agreement is measured with Cohen's
+kappa~\cite{cohen1960kappa}, the agreement beyond what chance would
+give, scaled so that 1 is perfect and 0 is chance, with a bootstrap
+interval, and
+disagreements are settled by discussion against the rubric. Uncertain
+items are left out of the binary measures.
+
+Pools were sampled at different rates, so every estimate weights each
+item by the inverse of its chance of being drawn~\cite{horvitz1952sampling},
+in the ratio (H\'ajek) form that divides the weighted count by the
+summed weights. Shares then
+describe all accounts and clusters, not the sample. The gold set
+answers four questions: how far the annotators agree, what share of
+in-sync clusters are coordinated compared with other clusters, what
+share of coordinated accounts Bluesky removed, and how well each model
+and variant ranks gold accounts, measured by weighted average
+precision.
+
+\subsection{Learning from the gold set and without it}
+Scores are not probabilities, so each model's score is calibrated on
+the gold labels with Platt scaling~\cite{platt1999probabilistic},
+which fits a logistic curve to the scores, or isotonic
+regression~\cite{zadrozny2002multiclass,niculescu2005calibration},
+which fits any increasing step function.
+Stacking~\cite{wolpert1992stacked} fits a second model, here a
+penalised logistic regression, on the calibrated scores to learn how
+far to trust each one. Gold accounts are split into five folds by campaign
+group, and each account's combined probability comes from models
+fitted on the other folds only. The accounts nearest a probability of
+0.5 are the next to be labelled by hand~\cite{settles2009active}, as
+their own stratum. Cutting the combined probability at a threshold
+chosen on held-out gold labels gives an extended label for every
+account. The final models are judged in two ways: against held-out
+human gold labels, which is the main measure, and on extended labels
+after removing every feature used to build them. Each final model is
+trained with and without Bluesky's removal as an input. The version
+without it is the main one, since it can flag an account before
+Bluesky acts.
+
+
+Two routes need no hand labels. Positive-unlabelled
+learning~\cite{elkan2008pu,bekker2020pu} treats removed accounts as
+known positives and all others as unlabelled rather than negative. If
+removed accounts are a random sample of coordinated accounts, a
+classifier of removal equals the share $c$ of coordinated accounts that
+were removed times the true probability, so dividing by $c$ corrects
+it. A label
+model~\cite{dawid1979em,ratner2017snorkel} treats each rule as a noisy
+voter, learns how often each rule is right from where the rules agree
+and disagree, and combines their votes into one probability per
+account. The rules are removal, Bluesky moderation
+labels, CooRnet membership, the triad rule, the timing test, a shared
+near-duplicate post and RIPPER's rules. Both routes are judged only
+against the gold labels.
 
 \section{Experimental Evaluation}
-This section describes the experimental setup and results you obtain.
 
 \subsection{Experimental Setup}
-This section should include:
-\begin{enumerate}
-\item Characteristics of the data set (before and after preprocessing).
-  How many data instances? How many attributes?
-\item Evaluation measures you have used
-\item Computing platform (operating system and hardware)
-\item Software used to generate the results
-\end{enumerate}
+\paragraph{Data.} We searched Bluesky with 36 queries in three topic
+families: crypto promotion, wallet recovery, and giveaways with
+urgent calls to act (Appendix~\ref{app:queries}). We also checked every account's status daily
+from 30~October 2026. All results come from the snapshot of
+6~December 2026. Table~\ref{tab:data} gives the main counts before and
+after preprocessing. Search returns the newest posts first, so
+activity piles up in the last week of October
+(Figure~\ref{fig:records}), and it returns few reposts.
+
+\begin{table}[t]
+  \caption{The data set before and after preprocessing.}
+  \label{tab:data}
+  \small
+  \begin{tabular}{lr}
+    \toprule
+    Item & Count \\
+    \midrule
+    Post records (posts, replies, quotes, reposts) & 74,467 \\
+    Accounts & 32,187 \\
+    Records with no usable time & 124 \\
+    Times corrected from the index time & 286 \\
+    Posts used for similarity & 74,103 \\
+    Distinct texts & 65,203 \\
+    Removed accounts (main label) & 241 \\
+    \quad not reversed by the last check & 121 \\
+    \quad plus moderation labels & 291 \\
+    \quad plus any disappearance & 457 \\
+    Accounts with unknown label & 404 \\
+    Posts in near-duplicate clusters & 17,041 \\
+    Near-duplicate clusters & 2,963 \\
+    Accounts in the co-activity graph & 1,435 \\
+    Links in the co-activity graph & 2,430 \\
+    Features per account & 65 \\
+    Gold clusters labelled & 126 \\
+    Gold accounts labelled & 597 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \runfig{records_per_day.png}
+  \caption{Records per day. Most of the collection falls in the last
+    week of October, because search returns the newest posts first.}
+  \label{fig:records}
+\end{figure}
+
+\paragraph{Protocol.} The test set is one split by campaign group,
+used once: 6,266 accounts, 44 of them removed. The other 25,896
+accounts (193 removed) are used for training and for five-fold
+grouped cross-validation, which chooses every setting. No campaign
+group is in both. All random seeds are fixed at 881. The model is
+chosen by validation average precision, not by its test score.
+
+\paragraph{Baselines.} A random ordering, whose average precision is
+the positive share (0.007); a classifier on profile features only;
+the four outlier detectors; flagging every account that shares a
+near-duplicate post; the 20-minute rule, our relaxed version of the
+rule of \citeay{rodriguez2025bluesky} (Section~\ref{sec:models}); CooRnet~\cite{giglietto2020village};
+and SybilHunter~\cite{mao2022sybilhunter}.
+
+\paragraph{Measures.} Average precision with group-bootstrap
+intervals, ROC AUC, precision and lift among the top 50 accounts, and
+precision, recall and F1 at the cut-off chosen on training data. On
+the gold set the same measures are weighted by the inverse chance of
+being sampled, and agreement is measured with Cohen's kappa.
+
+\paragraph{Platform.} Windows 11 on a laptop, Python 3.10 with
+scikit-learn~\cite{pedregosa2011sklearn}, pandas, NumPy and SciPy, and
+\texttt{wittgenstein} 0.3.5 for RIPPER. MinHash, LSH, the co-activity
+graph, Louvain, the timing test, propagation, the comparison methods
+and the label model are our own code. One command reruns every step
+from the snapshot, and Appendix~\ref{app:running} explains how.
 
 \subsection{Experimental Results}
-This section should include:
-\begin{enumerate}
-\item The URL of your web site (if you do prototype development).
-\item The experiments you had conducted and the results you had obtained
-\end{enumerate}
+
+\paragraph{The similarity search finds what exact search finds.} On 5,000 texts,
+the 32$\times$4 layout found all 574 pairs that exact search finds,
+while checking only 0.014\% of pairs. On the full data, near-duplicate
+clusters group 17,041 posts, against 11,084 for exact matching, and
+1,242 clusters hold posts exact matching would not group. Figure~\ref{fig:exact} compares the two, and Figure~\ref{fig:bands} the band layouts.
+
+\begin{figure}[t]
+  \centering
+  \runfig{exact_vs_near_duplicate.png}
+  \caption{Posts grouped by exact matching and by near-duplicate search. Near-duplicate search groups many more posts.}
+  \label{fig:exact}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{lsh_band_layouts.png}
+  \caption{Recall and candidates for four band layouts on 5,000 texts. 32 bands of 4 rows keep full recall with few candidates.}
+  \label{fig:bands}
+\end{figure}
+
+
+\paragraph{Groups in sync are removed more often, but cover few
+accounts.} The timing test finds 584 of 1,152 near-duplicate clusters
+and 120 of 127 communities in sync. Their accounts are removed at 2.4
+to 2.5 times the base rate (Table~\ref{tab:routes},
+Figure~\ref{fig:evidence}). The published methods are stricter: CooRnet
+flags 12 accounts, 5 of them removed (42\%, 57 times the base rate),
+and the triad rule of \citeay{rodriguez2025bluesky} flags 11 on texts
+and links, 3 removed. On reposts it finds nothing, because only 188
+reposts have a usable time. Figure~\ref{fig:pvalues} shows the p-values, Figure~\ref{fig:shuffled} real against shuffled gaps, and Figure~\ref{fig:timinggroup} the removal rate by timing result. Wider windows mostly add chance links (Figure~\ref{fig:windows}), and most communities are small (Figure~\ref{fig:sizes}).
+
+\begin{figure}[t]
+  \centering
+  \runfig{timing_p_values.png}
+  \caption{Timing test p-values for near-duplicate clusters. The pile near zero is far above the 5\% expected by chance.}
+  \label{fig:pvalues}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{timing_observed_vs_shuffled.png}
+  \caption{Median gap between accounts' posts, real against shuffled. In-sync clusters post much closer together than their shuffles.}
+  \label{fig:shuffled}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{removal_rate_by_timing_group.png}
+  \caption{Removal rate of accounts by the timing result of their groups.}
+  \label{fig:timinggroup}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{graph_by_window.png}
+  \caption{Size of the co-activity graph for windows of one minute to one day. Wider windows add many links between accounts that only coincide.}
+  \label{fig:windows}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{community_sizes.png}
+  \caption{Sizes of the Louvain communities in the co-activity graph.}
+  \label{fig:sizes}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{network_overview.png}
+  \caption{The larger communities of the co-activity graph.}
+  \label{fig:network}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Groups found without labels and how often their accounts
+    were removed. Lift is the removed share divided by the base rate.}
+  \label{tab:routes}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Route & Groups & Accounts & Removed & Lift \\
+    \midrule
+    CooRnet, links & 4 & 12 & 5 & 56.5 \\
+    CooRnet, texts and links & 9 & 25 & 6 & 32.6 \\
+    Triad rule, texts and links & 4 & 11 & 3 & 37.0 \\
+    Near-duplicate clusters in sync & 584 & 713 & 13 & 2.4 \\
+    Communities in sync & 120 & 841 & 16 & 2.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \runfig{removal_rate_by_evidence.png}
+  \caption{Removal rate by the strength of coordination evidence.
+    Stronger evidence goes with more removals, but each stronger
+    level holds fewer accounts.}
+  \label{fig:evidence}
+\end{figure}
+
+\paragraph{Account behaviour predicts removal about ten times better
+than chance.} Table~\ref{tab:models} gives the test results. The
+random forest on all five feature groups was chosen on validation. It
+reaches an average precision of 0.081, against 0.007 for a random
+ordering, and 16\% of its top 50 accounts were removed, a lift of 23.
+Boosting scores slightly higher on the test set (0.085), but choosing
+it for that reason would tune the model on the test set. At the
+training cut-off the forest flags 78 accounts with precision 0.10,
+recall 0.18 and F1 0.13. RIPPER and the outlier detectors are close
+to random, and SybilHunter, without the follow graph it was designed
+for, reaches 0.019. Figure~\ref{fig:baselines} gives precision, recall and F1 at the training cut-off, Figure~\ref{fig:importance} the features the forest relies on most, and Figure~\ref{fig:pr} the precision--recall curves.
+
+\begin{figure}[t]
+  \centering
+  \runfig{baselines.png}
+  \caption{Precision, recall and F1 at the cut-off chosen on training accounts, for the forest and the baselines. The 20-minute rule is our relaxed version of the rule of \citeay{rodriguez2025bluesky}: it flags an account that forms a triangle with two accounts with which it shared at least four items within 20 minutes.}
+  \label{fig:baselines}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{feature_importance.png}
+  \caption{The 15 features whose shuffling lowers the forest's test average precision most, with the spread over repeated shuffles. Account age at first post matters most, and every feature shown is a profile or content feature.}
+  \label{fig:importance}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Test set results on the main removal label (6,266
+    accounts, 44 removed). AP is average precision with its 95\%
+    group-bootstrap interval; P@50 is precision among the top 50. ``All''
+    means all five feature groups and ``profile'' profile features
+    only. ``Chosen'' marks the main model, selected by validation
+    average precision before the test set was scored. The
+    20-minute rule is defined in Section~\ref{sec:models}.}
+  \label{tab:models}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccc}
+    \toprule
+    Method & AP & ROC AUC & P@50 \\
+    \midrule
+    Random forest, all (chosen) & 0.081 (0.034--0.177) & 0.798 & 0.16 \\
+    Boosting, all & 0.085 (0.024--0.168) & 0.770 & 0.12 \\
+    Logistic regression, all & 0.028 (0.015--0.070) & 0.752 & 0.04 \\
+    Random forest, profile & 0.043 (0.015--0.119) & 0.715 & 0.10 \\
+    RIPPER, all & 0.010 (0.006--0.026) & 0.521 & 0.04 \\
+    Isolation forest & 0.024 (0.010--0.084) & 0.651 & 0.06 \\
+    Nearest neighbour & 0.020 (0.009--0.049) & 0.650 & 0.10 \\
+    SybilHunter & 0.019 & 0.598 & 0.08 \\
+    Near-duplicate member & 0.008 & 0.520 & 0.00 \\
+    20-minute rule & 0.007 & 0.500 & 0.00 \\
+    Random ordering & 0.007 & 0.500 & 0.007 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \runfig{precision_recall.png}
+  \caption{Precision against recall on the test set. The forest and
+    boosting stay above the random line, which sits at the removed
+    share of 0.007.}
+  \label{fig:pr}
+\end{figure}
+
+\paragraph{Profile and content carry most of the signal.} Profile
+features alone reach 0.043, and content alone 0.044. Timing,
+similarity and graph features alone are near random (0.011 to 0.012).
+Profile and content together reach 0.096, and adding timing,
+similarity and graph features gives 0.069 to 0.081, a change within
+the intervals. The forest's most important features agree
+(Figure~\ref{fig:importance}). Shuffling an account's age at its first
+post lowers test average precision by about 0.05, far more than any
+other feature. Removed accounts are younger when they first post, a
+median of 345 days against 702 for other labelled accounts. The next features each lower it by 0.02 or less: posts on
+the profile, the share of capital letters, how rare the linked
+websites are, the ratio of followers to follows, and the share of
+digits in the handle. All 15 most important features are profile or
+content features.
+
+\begin{figure}[t]
+  \centering
+  \runfig{feature_groups.png}
+  \caption{Test average precision by feature group. Profile and content carry most of the signal, and the coordination groups alone are near random.}
+  \label{fig:groups}
+\end{figure}
+
+\paragraph{Grouped splits matter.} Over the same five folds, plain
+cross-validation gives a mean average precision of 0.106, and
+cross-validation by campaign group gives 0.073. A plain split would
+overstate the result by about a third, because the model recognises
+campaigns it has already seen.
+
+\begin{figure}[t]
+  \centering
+  \runfig{grouped_vs_plain_cv.png}
+  \caption{Average precision per fold under plain and campaign-grouped cross-validation. Plain splits overstate the result.}
+  \label{fig:grouped}
+\end{figure}
+
+\paragraph{Propagation helps inside the graph, not on the test set.}
+Every variant that starts from the classifier scores 0.080 to 0.081 on
+the test set, because only 3 of the 44 removed test accounts are in
+the graph. Among the 1,435 graph accounts (20 removed), propagation
+raises average precision from 0.084 to 0.192 on confirmed links, to
+0.196 with the gold-trained pair model, and to 0.285 on all weighted
+links. SybilHunter's walk reaches 0.150. The graph alone, with no
+classifier, is at chance on the test set (0.007). The training search chose
+$\alpha = 0.95$, but all four values gave the same training score, so
+the data barely constrain $\alpha$. Figure~\ref{fig:proptest} shows the
+test-set results.
+
+\begin{figure}[t]
+  \centering
+  \runfig{propagation_test_set.png}
+  \caption{Propagation variants on the test set. Every variant that starts from the classifier matches it.}
+  \label{fig:proptest}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \runfig{propagation_variants.png}
+  \caption{Average precision of each propagation variant on the test set and among graph accounts. Propagation helps only inside the graph.}
+  \label{fig:propagation}
+\end{figure}
+
+\paragraph{Groups over time.} The daily graphs form 151 dynamic
+communities with 852 accounts. Of these, 141 appear on one day only and 10 last two days or more. The thresholds 0.2 and 0.5 give 143 and 156 dynamic communities, with 11 and 9 lasting two days or more, so the picture does not depend on the threshold. Adding the dynamic features lowers the
+forest's test average precision from 0.081 to 0.057. Figure~\ref{fig:lifetimes} shows the lifetimes.
+
+\begin{figure}[t]
+  \centering
+  \runfig{dynamic_community_lifetimes.png}
+  \caption{Dynamic communities by the number of days from first to last appearance (log scale).}
+  \label{fig:lifetimes}
+\end{figure}
+
+
+\paragraph{Clusters of account features do not separate removed
+accounts.} $k$-means and Ward's method both choose two clusters
+(silhouette 0.46). The smaller cluster of 1,423 accounts is removed at
+1.9 times the base rate, but the adjusted Rand index (0.011) and
+normalised mutual information (0.001) are near zero. Figure~\ref{fig:clusterchoice} shows how the number of clusters was chosen.
+
+\begin{figure}[t]
+  \centering
+  \runfig{feature_clustering_choice.png}
+  \caption{Choosing the number of clusters without labels: silhouette for $k$-means and Ward's method, and the $k$-means within-cluster sum of squares.}
+  \label{fig:clusterchoice}
+\end{figure}
+
+
+\paragraph{The gold set.} Annotators agreed moderately: kappa is 0.44
+(0.28--0.59) for clusters and 0.48 (0.39--0.56) for accounts, ranging
+by batch from 0.25 to 0.79 for clusters and 0.25 to 0.87 for accounts.
+After adjudication, 19 of 126 clusters and 11 of 597 accounts are
+coordinated, and 2 clusters and 74 accounts are uncertain. Weighted to
+the population, 8.8\% (3.7--15.3\%) of the 1,154 near-duplicate
+clusters with two or more accounts are coordinated, and 0.11\%
+(0.04--0.21\%) of all accounts. Bluesky removed 8 of the 11
+coordinated accounts. Coordinated accounts that were never removed are
+an estimated 0.068\% of accounts. Figure~\ref{fig:goldtiming} compares in-sync and other gold clusters.
+
+\begin{figure}[t]
+  \centering
+  \runfig{gold_cluster_timing.png}
+  \caption{Weighted share of gold clusters judged coordinated, for the 59 clusters that passed the timing test and the 65 that failed it.}
+  \label{fig:goldtiming}
+\end{figure}
+
+The timing test does not pick out coordinated clusters: 10 of the 59
+gold clusters that passed it are coordinated (weighted share 8.6\%),
+against 9 of the 65 that failed it (9.1\%). Cluster size separates them better:
+clusters of 4 to 9 accounts have a weighted share of 28\%, against 6\%
+for clusters of 2 or 3 and 12\% for clusters of 10 or more.
+
+\paragraph{Ranking accounts against the gold labels.} The 523 gold
+accounts with a settled label hold 11 coordinated accounts, so a
+random ranking has a weighted average precision of 0.001
+(Figure~\ref{fig:goldscores}). The removal classifier reaches 0.34
+(ROC AUC 0.96). Every propagation variant scores the same, 0.34,
+because few gold accounts are in the graph, and the isolation forest
+reaches 0.083. The classifier does well here mostly because 8 of the
+11 coordinated accounts were removed. Among accounts in the removed
+pool, 9.1\% are coordinated, against at most 1.8\% in every other pool.
+As flags, removal itself has a weighted precision of 0.078 and recall
+of 0.41. Membership of the co-activity graph has a recall of 0.47 at a
+precision of 0.012, and the 20-minute rule flags 8 gold accounts, none
+coordinated. Membership of any dynamic community gives a recall of
+0.47 at a precision of 0.019, and none of the 6 gold accounts in
+communities lasting two days or more is coordinated.
+
+\paragraph{Calibration.} The selected forest is not calibrated for
+removal: its Brier score on the test set, the mean squared gap between
+score and outcome, is 0.011, worse than the 0.007 of always predicting
+the base rate (Figure~\ref{fig:calibration}). Against the gold labels,
+after Platt scaling inside each fold, most single scores reach Brier
+scores of 0.0009 to 0.0015 and the stacked combination 0.0010, against
+0.0011 for the base rate alone. These differences are small, and with only 11 coordinated accounts
+they are uncertain.
+
+\paragraph{Extended labels.} Applying the combination's cut-off to
+held-out gold folds flags 3 of the 523 gold accounts, all coordinated
+(precision 1.0, recall 0.22, kappa 0.36 with interval 0 to 0.74).
+Across all accounts it labels 149 as coordinated, of which 25 were
+also removed. A further 45 accounts fall between probabilities 0.25
+and 0.75 and form the list for the next round of hand review.
+
+\paragraph{Final models.} Trained on the extended labels and scored on
+held-out gold accounts, the final models rank poorly: gradient
+boosting reaches a weighted average precision of 0.064 (ROC AUC 0.82),
+and the forest, logistic regression and RIPPER stay at or below 0.013.
+Feature selection (0.002 to 0.004) and undersampling, SMOTE or a moved
+cut-off (0.002) do not help. The extension's own probability reaches
+0.145 and the gold-trained stacked model 0.122. Adding removal as a
+feature lowers boosting to 0.054. On a grouped test split of the
+extended labels themselves (6,244 accounts, 26 positive), the same
+models score much higher, from 0.19 for RIPPER to 0.83 with SMOTE
+resampling. These labels come partly from the same features, so this
+measures agreement with the extension rather than coordination.
+
+\paragraph{Routes without hand labels.} Against the gold labels, a
+classifier of removal against all other accounts reaches an average
+precision of 0.093, and the same classifier retrained with the
+weights of \citeay{elkan2008pu} reaches 0.16. Dividing its scores by
+$c$, which is only 0.027, pushes many of them to the cap of 1 and ties
+them, so the corrected score falls to 0.011. The label model reaches
+0.026. The positive-unlabelled correction estimates that 26\% of
+accounts are coordinated, against 0.11\% in the gold set, so its
+random-selection assumption fails here. The label model estimates
+3.9\%.
+
+\paragraph{Prospective test.} Between the snapshot and the 10 December
+check, Bluesky removed 32 more of the 31,925 accounts. The frozen
+classifier ranks them with a ROC AUC of 0.79 and an average precision
+of 0.009, against 0.001 at random, with 3 of them among its top 100
+accounts (Figure~\ref{fig:prospective}). Propagation does not change
+this, and the isolation forest (0.50) and the 20-minute rule (0.52)
+are at chance.
+
+\begin{figure}[t]
+  \centering
+  \runfig{gold_account_scores.png}
+  \caption{Weighted average precision of each score against the 523 settled gold accounts, 11 of them coordinated. The dashed line is a random ranking.}
+  \label{fig:goldscores}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \runfig{calibration.png}
+  \caption{Calibration of the selected forest on the removal test set: share removed against mean score, in groups of accounts.}
+  \label{fig:calibration}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \runfig{prospective_removals.png}
+  \caption{ROC AUC of the frozen scores for the 32 accounts removed between the snapshot and the 10 December check.}
+  \label{fig:prospective}
+\end{figure}
 
 \subsection{Discussion}
-This section should discuss about the significance of the results or any
-new unexpected insights revealed by the results.
+
+Removed accounts are only 0.76\% of labelled
+accounts, so even a good ranking gives mostly false alarms at any
+cut-off. We report every result against the random baseline and as
+lift, use class weights, and compare undersampling, SMOTE and cut-off
+tuning in the final models, none of which helped on held-out gold
+accounts.
+
+The removal labels are also noisy: Bluesky reversed 120 of its 241 removals. Leaving
+the 22 reversed removals out of the test set raises the forest's
+average precision from 0.081 to 0.104, so part of the error is in the
+labels, not the model (Figure~\ref{fig:noise}). Removals are therefore
+used as guidance, with the gold set as the reference.
+
+\begin{figure}[t]
+  \centering
+  \runfig{label_noise.png}
+  \caption{Test average precision with and without the removals Bluesky later reversed.}
+  \label{fig:noise}
+\end{figure}
+
+Most accounts leave too little behaviour to measure. Of the 6,266 test accounts,
+4,932 have a single record. Coordination features need repeated
+actions, and a single post gives little to measure. A longer
+collection would help more than a better algorithm. Figure~\ref{fig:records2} shows average precision by records per account.
+
+\begin{figure}[t]
+  \centering
+  \runfig{accuracy_by_records.png}
+  \caption{Average precision by the number of records per test account, against the random level for each group.}
+  \label{fig:records2}
+\end{figure}
+
+
+Coordination evidence is sparse. Only 1,435 accounts and 20
+removed accounts are in the co-activity graph. Much of the synchrony
+in this data is harmless, such as news-summary feeds. The coordination
+features add little on the test set, and propagation helps only inside
+the graph. Most links occur on a single day, so the groups followed
+over time are a small core, and groups that seem to be born late may be
+older groups whose earlier posts search never returned.
+Figure~\ref{fig:closeup} shows one dense network, and
+Figure~\ref{fig:largest} the largest communities.
+
+\begin{figure}[t]
+  \centering
+  \runfig{network_close_up.png}
+  \caption{A close-up of one dense network in the co-activity graph.}
+  \label{fig:closeup}
+\end{figure}
+
+
+\begin{figure}[t]
+  \centering
+  \runfig{largest_communities.png}
+  \caption{The largest co-activity communities by size and removal rate.}
+  \label{fig:largest}
+\end{figure}
+
+Coordination is also hard to label by hand. Agreement is moderate, and most disagreements
+were about lone automated or scam accounts. The rubric counts these as
+coordinated only when they act with partners, and adjudication
+followed that rule.
 
 \section{Conclusions}
-Summarize the overall contributions and provide suggestions for future
-work.
+Account behaviour predicts Bluesky's removals about ten times better
+than chance, and profile and content features carry most of that
+signal. Groups that post together exist but cover few accounts: groups
+that post in sync are removed about 2.5 times as often as the base
+rate, but only 1,435 of 32,187 accounts are in the co-activity graph.
+Published coordination detectors are precise but flag a handful of
+accounts. ChorusRank's propagation helps inside the graph and leaves
+the rest unchanged. Removal is a noisy guide to coordination, which is
+why every method is also judged against a hand-labelled, population-weighted
+gold set.
+ Against the gold labels, the removal classifier ranks coordinated
+accounts well, mostly because Bluesky removed most of them, while the
+timing test and propagation add nothing. Models trained on the
+extended labels do not rank held-out gold accounts better than the
+removal classifier, and with 11 coordinated gold accounts every
+calibration result is uncertain.
+
+Future work should collect the real-time stream, follow lists and
+reposts, which would let SybilHunter and the repost rule work as
+designed, and follow accounts for longer, since most accounts here
+leave one post. A larger gold set would narrow the intervals, and a
+hand-checked sample of the groups CooRnet flags would test the
+published methods directly.
 
 %%
 %% The next two lines define the bibliography style to be used, and
 %% the bibliography file. At least five references are required.
-\renewcommand{\refname}{References (at least 5 references)}
-\nocite{*}
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 
@@ -251,8 +1761,8 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 \end{verbatim}
 \item Windows (PowerShell):
 \begin{verbatim}
-powershell -ExecutionPolicy ByPass -c
-  "irm https://astral.sh/uv/install.ps1 | iex"
+powershell -ExecutionPolicy ByPass `
+  -c "irm https://astral.sh/uv/install.ps1 | iex"
 \end{verbatim}
 \end{itemize}
 Then download the code and install its packages:
@@ -279,8 +1789,10 @@ The sample is made from the full data by
 \item Domains and hashtags used by at least 20 accounts are kept. The rest
   of every link and every other hashtag is hashed.
 \item Bios, display names and websites are not copied.
-\item Counts, times, status checks and the gold labels are kept, so every
-  step can run.
+\item Counts, times and status checks are kept, so every step can run.
+  The hand-labelled gold set is only in the full data, so the guided
+  notebook skips the gold steps on the sample. The gold results of the full
+  run are in \texttt{notebooks/report\_analysis.ipynb}.
 \end{itemize}
 After writing the sample, the code searches it for any original account
 identifier, handle, or post word of seven letters or more.
@@ -290,15 +1802,16 @@ its cells:
 \begin{verbatim}
 uv run jupyter lab notebooks/reproduce.ipynb
 \end{verbatim}
-The notebook reads and writes only inside \texttt{sample\_data}. It shows a
-short check after each step. Results on the sample differ from those in
+The notebook runs on the sample by default and then reads and writes only
+inside \texttt{sample\_data}. It shows a short check after each step. Results on the sample differ from those in
 this report, because the sample is small and its text is scrambled.
 
 To run the whole pipeline on the sample in one command instead:
 \begin{itemize}
 \item Mac:
 \begin{verbatim}
-CHORUSRANK_DATA=sample_data uv run python -m chorusrank.reproduce
+CHORUSRANK_DATA=sample_data \
+  uv run python -m chorusrank.reproduce
 \end{verbatim}
 \item Windows (PowerShell):
 \begin{verbatim}
@@ -310,14 +1823,36 @@ uv run python -m chorusrank.reproduce
 \subsection{The Full Data}
 The compressed file provided holds the Bluesky snapshot of 6 December
 2026, the recovered repost times, the gold set, and the later export of
-account status checks.
-From the \texttt{ChorusRank} folder, unpack it into \texttt{data}:
+account status checks. The full data takes a long time to run, many
+hours on a laptop.
+
+The same guided notebook runs it. In its first code cell, change two
+lines, giving the path of the zip file:
 \begin{verbatim}
-uv run python -m chorusrank.archive unpack
-  --file path/to/the/zip
+DATA = "full"
+ARCHIVE = "path/to/the/zip"
 \end{verbatim}
+Then run all cells. The notebook checks the file's checksum, unpacks it
+into \texttt{data} the first time, and runs every step, including the
+gold set, the label extension and the final models. To go back to the
+sample, set \texttt{DATA = "sample"} again.
+
+To do the same from the command line instead, from the
+\texttt{ChorusRank} folder, unpack the file into \texttt{data}:
+\begin{itemize}
+\item Mac:
+\begin{verbatim}
+uv run python -m chorusrank.archive \
+  unpack --file path/to/the/zip
+\end{verbatim}
+\item Windows (PowerShell):
+\begin{verbatim}
+uv run python -m chorusrank.archive `
+  unpack --file path/to/the/zip
+\end{verbatim}
+\end{itemize}
 The command checks the file's checksum before writing anything. Then rerun
-every step. This takes about two hours.
+every step.
 \begin{itemize}
 \item Mac:
 \begin{verbatim}
@@ -341,8 +1876,6 @@ Inside \texttt{data} (and with the same layout inside
   checks.
 \item \texttt{followup}: a later status export, used only to test the
   scores on accounts removed after the snapshot.
-\item \texttt{export}: CSV copies of the main tables with a data
-  dictionary.
 \item \texttt{processed}: the output of each step in its own folder:
   cleaning, repost times, near-duplicates, the co-activity graph, the
   timing test, the daily graph, features, models, published detectors,
@@ -352,7 +1885,126 @@ Inside \texttt{data} (and with the same layout inside
 The code was tested on Windows 11 with Python 3.10 (Intel Core i7-12800HX,
 16 GB of memory).
 
+\section{Account Features}
+\label{app:features}
+Every model uses the 65 features below, in five groups, computed only from activity before an account's first label evidence. Counts that vary over orders of magnitude are stored as $\log(1+x)$. The six dynamic features are added only when testing whether they help (Section~\ref{sec:time}).
+
+\subsection{Profile (17)}
+\begin{description}
+  \item[\texttt{p\_followers}] Followers, as $\log(1+\mathit{count})$.
+  \item[\texttt{p\_follows}] Accounts followed, as $\log(1+\mathit{count})$.
+  \item[\texttt{p\_follow\_ratio}] Followers divided by (follows + 1).
+  \item[\texttt{p\_profile\_posts}] Posts on the profile, as $\log(1+\mathit{count})$.
+  \item[\texttt{p\_age\_days\_at\_first\_post}] Account age in days at its first collected post, as $\log(1+\mathit{days})$.
+  \item[\texttt{p\_has\_avatar}] 1 when the profile has a picture.
+  \item[\texttt{p\_has\_banner}] 1 when the profile has a banner.
+  \item[\texttt{p\_description\_len}] Bio length, as $\log(1+\mathit{characters})$.
+  \item[\texttt{p\_display\_name\_len}] Display name length in characters.
+  \item[\texttt{p\_handle\_len}] Handle length in characters.
+  \item[\texttt{p\_handle\_digit\_share}] Share of the handle's characters that are digits.
+  \item[\texttt{p\_handle\_entropy}] Character entropy of the handle's first part in bits. Randomly generated handles score high.
+  \item[\texttt{p\_custom\_domain}] 1 when the handle is a domain the owner controls rather than .bsky.social.
+  \item[\texttt{p\_self\_declared\_bot}] 1 when the account labels itself a bot.
+  \item[\texttt{p\_has\_website}] 1 when the profile lists a website.
+  \item[\texttt{p\_starter\_pack}] 1 when the account joined through a starter pack.
+  \item[\texttt{p\_name\_digit\_run}] 1 when the handle contains three or more digits in a row.
+\end{description}
+\subsection{Content (19)}
+\begin{description}
+  \item[\texttt{c\_upper\_share}] Average share of capital letters among letters.
+  \item[\texttt{c\_mean\_chars}] Average post length, as $\log(1+\mathit{characters})$.
+  \item[\texttt{c\_cashtags\_per\_post}] Average cashtags (such as \$ETH) per post.
+  \item[\texttt{c\_reply\_rate}] Share of records that are replies.
+  \item[\texttt{c\_quote\_rate}] Share of records that are quote posts.
+  \item[\texttt{c\_repost\_rate}] Share of records that are reposts.
+  \item[\texttt{c\_backdated\_rate}] Share of records with a posting time more than a day before the server's time.
+  \item[\texttt{c\_media\_rate}] Share of records with images or video.
+  \item[\texttt{c\_link\_card\_rate}] Share of records with a link preview card.
+  \item[\texttt{c\_word\_variety}] Distinct words divided by all words over the account's posts. Accounts repeating one template score low.
+  \item[\texttt{c\_urls\_per\_post}] Links per record.
+  \item[\texttt{c\_hashtags\_per\_post}] Hashtags per record.
+  \item[\texttt{c\_mentions\_per\_post}] Mentions per record.
+  \item[\texttt{c\_emojis\_per\_post}] Emoji per record.
+  \item[\texttt{c\_shortener\_rate}] Share of linked domains that are link shorteners.
+  \item[\texttt{c\_telegram\_rate}] Share of linked domains that are t.me (Telegram).
+  \item[\texttt{c\_domain\_rarity}] Average rarity of the linked domains, the log of all accounts divided by accounts linking to the domain.
+  \item[\texttt{c\_distinct\_domains}] Distinct domains linked, as $\log(1+\mathit{count})$.
+  \item[\texttt{c\_self\_reply\_share}] Share of the account's replies that reply to itself.
+\end{description}
+\subsection{Timing (11)}
+\begin{description}
+  \item[\texttt{t\_records}] Records collected, as $\log(1+\mathit{count})$.
+  \item[\texttt{t\_active\_days}] Distinct days with a record, as $\log(1+\mathit{days})$.
+  \item[\texttt{t\_hour\_entropy}] Entropy of the hour of day of its records in bits. Accounts posting at all hours score high.
+  \item[\texttt{t\_records\_per\_active\_day}] Records per active day, as $\log(1+\mathit{value})$.
+  \item[\texttt{t\_single\_record}] 1 when the account has a single record, so gap features are missing.
+  \item[\texttt{t\_gap\_median\_s}] Median gap between consecutive records, as $\log(1+\mathit{seconds})$.
+  \item[\texttt{t\_gap\_min\_s}] Shortest gap between consecutive records, as $\log(1+\mathit{seconds})$.
+  \item[\texttt{t\_gap\_cv}] Standard deviation of the gaps divided by their mean.
+  \item[\texttt{t\_burstiness}] (standard deviation minus mean) divided by (standard deviation plus mean) of the gaps, -1 for perfectly regular posting, about 0 for random, near 1 for bursts.
+  \item[\texttt{t\_gap\_under\_60s}] Share of gaps between consecutive records shorter than 60 seconds.
+  \item[\texttt{t\_gap\_autocorr}] Correlation between each gap and the next. High when long and short gaps come in runs.
+\end{description}
+\subsection{Similarity (8)}
+\begin{description}
+  \item[\texttt{s\_shared\_post\_share}] Share of the account's posts in a near-duplicate cluster with another account.
+  \item[\texttt{s\_max\_cluster\_accounts}] Largest number of accounts in any of its near-duplicate clusters.
+  \item[\texttt{s\_self\_copy\_share}] Share of its posts that are near-copies of its own other posts.
+  \item[\texttt{s\_copy\_partners}] Distinct accounts it shares a near-duplicate cluster with.
+  \item[\texttt{s\_exact\_copy\_share}] Share of its posts whose exact normalised text another account also posted.
+  \item[\texttt{s\_min\_cluster\_p}] Smallest timing p-value among its clusters, 1 when none was tested.
+  \item[\texttt{s\_min\_cluster\_q}] Smallest corrected timing q-value among its clusters, 1 when none was tested.
+  \item[\texttt{s\_sync\_rule}] 1 when the 20-minute rule flags the account.
+\end{description}
+\subsection{Graph (10)}
+\begin{description}
+  \item[\texttt{g\_in\_graph}] 1 when the account has at least one co-activity link.
+  \item[\texttt{g\_degree}] Number of accounts it is linked to in the co-activity graph.
+  \item[\texttt{g\_weighted\_degree}] Sum of the weights of its co-activity links.
+  \item[\texttt{g\_clustering}] Share of pairs of its neighbours that are linked to each other, weighted.
+  \item[\texttt{g\_pagerank}] PageRank in the co-activity graph, the long-run share of time a random walk spends on the account, multiplied by the number of accounts so 1 is average.
+  \item[\texttt{g\_community\_size}] Size of its Louvain community.
+  \item[\texttt{g\_community\_density}] Share of possible pairs in its community that are linked.
+  \item[\texttt{g\_targets\_out}] Distinct accounts it replied to, quoted, reposted or mentioned.
+  \item[\texttt{g\_targeted\_in}] Distinct collected accounts that replied to, quoted, reposted or mentioned it.
+  \item[\texttt{g\_reciprocity}] Share of the accounts it acted toward that also acted toward it.
+\end{description}
+\subsection{Dynamic (6)}
+\begin{description}
+  \item[\texttt{d\_days\_with\_link}] Days on which the account has at least one co-activity link.
+  \item[\texttt{d\_recurring\_partner\_share}] Share of its link partners it is linked to on two or more days.
+  \item[\texttt{d\_longest\_link\_days}] Most days on which any one of its links was active.
+  \item[\texttt{d\_community\_lifetime}] Days its longest-lived dynamic community lasted.
+  \item[\texttt{d\_community\_stability}] Mean Jaccard similarity of consecutive days of that dynamic community.
+  \item[\texttt{d\_merge\_split\_events}] Merges and splits that dynamic community went through.
+\end{description}
+
+\section{Search Queries}
+\label{app:queries}
+The collection searched Bluesky with the 36 queries below, grouped into
+the three topic families used for topic slices and for the timing
+test's shuffles. A query with a dollar sign searches for a cashtag.
+
+\begin{description}
+  \item[Crypto promotion (17).] \texttt{\$ETH}, \texttt{\$SOL},
+    \texttt{\$XRP}, crypto, binance, coinbase, dyor, wagmi, safu,
+    x gem, white paper, presale, presale event, presale whitelist,
+    whitelist, airdrop, airdrop free.
+  \item[Wallet recovery (9).] recover, recovery, wallet, wallet
+    recovery, metamask, metamask wallet, yoroi, drop address, coinbase
+    recover.
+  \item[Giveaways and urgency (10).] giveaway, crypto giveaway, binance
+    giveaway, Mr Beast (also searched as ``mr.\ beast''), limited time,
+    limited time only, urgent update, telegram, telegram gem, t.me (a
+    Telegram link).
+\end{description}
+Some are slang: \emph{dyor} is ``do your own research'', \emph{wagmi}
+``we're all gonna make it'', \emph{safu} ``funds are safe'', and a
+\emph{gem} is a little-known token tipped to rise. Yoroi and MetaMask
+are cryptocurrency wallets, and Binance and Coinbase are exchanges.
+
 \end{document}
+
 \endinput
 %%
 %% End of file `chorusrank.tex'.

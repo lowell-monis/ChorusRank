@@ -10,7 +10,7 @@
       "accounts": 12,
       "removed": 5,
       "removed_share": 0.4166666666666667,
-      "times_base_rate": 55.64834024896266
+      "times_base_rate": 56.543600562587905
     },
     "match": {
       "groups": 4,
@@ -27,7 +27,7 @@
       "accounts": 25,
       "removed": 6,
       "removed_share": 0.24,
-      "times_base_rate": 32.05344398340249
+      "times_base_rate": 32.56911392405063
     },
     "match": {
       "groups": 9,
@@ -52,46 +52,46 @@
       "accounts": 11,
       "removed": 3,
       "removed_share": 0.2727272727272727,
-      "times_base_rate": 36.42436816295737
+      "times_base_rate": 37.01035673187572
     },
     "removal_pi_above_half": {
       "accounts": 11,
       "removed": 3,
       "removed_share": 0.2727272727272727,
-      "times_base_rate": 36.42436816295737
+      "times_base_rate": 37.01035673187572
     }
   },
   "sybilhunter": {
     "test": {
-      "accounts": 6631,
-      "positives": 38,
-      "positive_share": 0.0057306590257879654,
-      "average_precision": 0.008983268434947862,
-      "roc_auc": 0.5229868999816392,
-      "precision_at_50": 0.02,
-      "lift_at_50": 3.49,
-      "precision_at_100": 0.02,
-      "lift_at_100": 3.49,
-      "precision_at_200": 0.01,
-      "lift_at_200": 1.745,
+      "accounts": 6266,
+      "positives": 44,
+      "positive_share": 0.007022023619533993,
+      "average_precision": 0.019214310547726866,
+      "roc_auc": 0.5977762192805587,
+      "precision_at_50": 0.08,
+      "lift_at_50": 11.392727272727273,
+      "precision_at_100": 0.04,
+      "lift_at_100": 5.696363636363636,
+      "precision_at_200": 0.025,
+      "lift_at_200": 3.560227272727273,
       "average_precision_interval": [
-        0.004659888736961255,
-        0.02369405429588066
+        0.008790757729581327,
+        0.048330723356263545
       ]
     },
     "user_classifier_only_test": {
-      "accounts": 6631,
-      "positives": 38,
-      "positive_share": 0.0057306590257879654,
-      "average_precision": 0.009354484454764573,
-      "roc_auc": 0.5432955207676403,
-      "precision_at_50": 0.02,
-      "lift_at_50": 3.49,
-      "precision_at_100": 0.02,
-      "lift_at_100": 3.49,
-      "precision_at_200": 0.01,
-      "lift_at_200": 1.745
+      "accounts": 6266,
+      "positives": 44,
+      "positive_share": 0.007022023619533993,
+      "average_precision": 0.019691948295365615,
+      "roc_auc": 0.6123487770667134,
+      "precision_at_50": 0.08,
+      "lift_at_50": 11.392727272727273,
+      "precision_at_100": 0.04,
+      "lift_at_100": 5.696363636363636,
+      "precision_at_200": 0.025,
+      "lift_at_200": 3.560227272727273
     },
-    "graph_accounts_in_test": 429
+    "graph_accounts_in_test": 205
   }
 }

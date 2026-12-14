@@ -34,7 +34,7 @@ def classify_status_and_labels(
     raw_labels: List[dict] = []
     label_values: List[str] = []
 
-    # 1. Active Account (HTTP 200)
+    # the account is active and the request returned 200
     if status_code == 200 and data:
         raw_labels = data.get("labels", []) or []
         label_values = [
@@ -92,7 +92,7 @@ def classify_status_and_labels(
             "label_category": cat,
         }
 
-    # 2. Inactive / Error Cases
+    # the account is inactive or the request failed
     lower_name = err_name.lower()
     lower_msg = err_msg.lower()
 

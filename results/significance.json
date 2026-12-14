@@ -1,7 +1,7 @@
 {
   "snapshot": "2026-12-06",
-  "similarity": "char5_t0.6",
-  "graph": "w300_all_nd-link-target",
+  "similarity": null,
+  "graph": null,
   "perms": 1000,
   "max_pairs": 2000,
   "alpha": 0.05,
@@ -17,9 +17,9 @@
       "F2": 128
     },
     "accounts_tested": {
-      "accounts": 1855,
+      "accounts": 1852,
       "y_strict_positive": 23,
-      "positive_share": 0.012398921832884097
+      "positive_share": 0.012419006479481642
     },
     "accounts_significant": {
       "accounts": 713,
@@ -55,8 +55,8 @@
     "positive_share": 0.15
   },
   "all_accounts": {
-    "accounts": 32091,
-    "y_strict_positive": 240,
-    "positive_share": 0.00747873235486585
+    "accounts": 32067,
+    "y_strict_positive": 237,
+    "positive_share": 0.007390775563663579
   }
 }

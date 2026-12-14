@@ -1,0 +1,83 @@
+{
+  "by_records_and_lifetime": {
+    "1": {
+      "none": {
+        "accounts": 24972,
+        "removed": 138,
+        "removed_share": 0.005526189332051898
+      },
+      "one day": {
+        "accounts": 496,
+        "removed": 5,
+        "removed_share": 0.010080645161290322
+      },
+      "three or more days": {
+        "accounts": 1,
+        "removed": 0,
+        "removed_share": 0.0
+      }
+    },
+    "2 to 5": {
+      "none": {
+        "accounts": 6306,
+        "removed": 84,
+        "removed_share": 0.013320647002854425
+      },
+      "one day": {
+        "accounts": 306,
+        "removed": 4,
+        "removed_share": 0.013071895424836602
+      },
+      "two days": {
+        "accounts": 10,
+        "removed": 0,
+        "removed_share": 0.0
+      },
+      "three or more days": {
+        "accounts": 35,
+        "removed": 6,
+        "removed_share": 0.17142857142857143
+      }
+    },
+    "6 or more": {
+      "none": {
+        "accounts": 32,
+        "removed": 0,
+        "removed_share": 0.0
+      },
+      "one day": {
+        "accounts": 1,
+        "removed": 0,
+        "removed_share": 0.0
+      },
+      "two days": {
+        "accounts": 1,
+        "removed": 0,
+        "removed_share": 0.0
+      },
+      "three or more days": {
+        "accounts": 2,
+        "removed": 0,
+        "removed_share": 0.0
+      }
+    }
+  },
+  "logistic": {
+    "lifetime_per_day": 0.427944776800181,
+    "lifetime_interval": [
+      0.2606397024960678,
+      0.5952498511042942
+    ],
+    "odds_ratio_per_day": 1.5341013606423561,
+    "odds_ratio_interval": [
+      1.2977600015004316,
+      1.8134839893383368
+    ],
+    "log_records": 1.4483168749031081,
+    "log_records_interval": [
+      0.9685703012273176,
+      1.9280634485788988
+    ]
+  },
+  "lifetime_effect_survives_control": true
+}

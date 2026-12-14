@@ -1,0 +1,105 @@
+{
+  "classifier": "forest",
+  "test_positives": 44,
+  "pctsg": {
+    "validation_average_precision": 0.04680893123928004,
+    "test": {
+      "accounts": 6266,
+      "positives": 44,
+      "positive_share": 0.007022023619533993,
+      "average_precision": 0.08068339932529264,
+      "roc_auc": 0.7979055258467024,
+      "precision_at_50": 0.16,
+      "lift_at_50": 22.785454545454545,
+      "precision_at_100": 0.1,
+      "lift_at_100": 14.240909090909092,
+      "precision_at_200": 0.075,
+      "lift_at_200": 10.680681818181817,
+      "at_validation_threshold": {
+        "flagged": 78,
+        "precision": 0.10256410256410256,
+        "recall": 0.18181818181818182,
+        "f1": 0.13114754098360654
+      },
+      "average_precision_interval": [
+        0.03379606590357088,
+        0.1774818260044131
+      ]
+    }
+  },
+  "pctsgd": {
+    "validation_average_precision": 0.04920819513691913,
+    "test": {
+      "accounts": 6266,
+      "positives": 44,
+      "positive_share": 0.007022023619533993,
+      "average_precision": 0.05701287855037021,
+      "roc_auc": 0.7756896350194324,
+      "precision_at_50": 0.12,
+      "lift_at_50": 17.089090909090906,
+      "precision_at_100": 0.07,
+      "lift_at_100": 9.968636363636364,
+      "precision_at_200": 0.07,
+      "lift_at_200": 9.968636363636364,
+      "at_validation_threshold": {
+        "flagged": 30,
+        "precision": 0.2,
+        "recall": 0.13636363636363635,
+        "f1": 0.16216216216216214
+      },
+      "average_precision_interval": [
+        0.025741326631468598,
+        0.12534045462685348
+      ]
+    }
+  },
+  "d": {
+    "validation_average_precision": 0.00736785518009868,
+    "test": {
+      "accounts": 6266,
+      "positives": 44,
+      "positive_share": 0.007022023619533993,
+      "average_precision": 0.007805117665555617,
+      "roc_auc": 0.5222524181058414,
+      "precision_at_50": 0.02,
+      "lift_at_50": 2.848181818181818,
+      "precision_at_100": 0.02,
+      "lift_at_100": 2.848181818181818,
+      "precision_at_200": 0.015,
+      "lift_at_200": 2.1361363636363633,
+      "at_validation_threshold": {
+        "flagged": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "average_precision_interval": [
+        0.005296005209899887,
+        0.013551812695059636
+      ]
+    }
+  },
+  "removal_by_lifetime": {
+    "no dynamic community": {
+      "accounts": 31310,
+      "removed": 222,
+      "removed_share": 0.007090386458000639
+    },
+    "one slice": {
+      "accounts": 803,
+      "removed": 9,
+      "removed_share": 0.0112079701120797
+    },
+    "two slices": {
+      "accounts": 11,
+      "removed": 0,
+      "removed_share": 0.0
+    },
+    "three or more slices": {
+      "accounts": 38,
+      "removed": 6,
+      "removed_share": 0.15789473684210525
+    }
+  },
+  "base_rate": 0.007368944717368323
+}

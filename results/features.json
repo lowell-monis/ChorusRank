@@ -13,5 +13,12 @@
     "y_sustained": 121,
     "y_coord": 291,
     "y_broad": 457
+  },
+  "no_activity_before_label": 25,
+  "positives_left_out_of_modelling": {
+    "y_strict": 4,
+    "y_sustained": 4,
+    "y_coord": 25,
+    "y_broad": 25
   }
 }

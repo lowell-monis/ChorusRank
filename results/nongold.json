@@ -1,0 +1,112 @@
+{
+  "pu_c": 0.02682129816865993,
+  "pu_c_by_fold": [
+    0.026021394125756804,
+    0.0225660158927384,
+    0.033811812470487534,
+    0.030445825771043187,
+    0.02126144258327372
+  ],
+  "removed": 237,
+  "accounts": 32187,
+  "pu_estimated_positives": 8224.361689081989,
+  "pu_estimated_share": 0.2555181187772078,
+  "label_model_prior": 0.03886680858489769,
+  "label_model_estimated_share": 0.0388573609093885,
+  "label_model_positive_at_half": 1196,
+  "functions": {
+    "removal": {
+      "positive_votes": 241.0,
+      "negative_votes": 31542.0,
+      "coverage": 0.987448348712213,
+      "overlap": 0.07611768726504489,
+      "conflict": 0.0747196072948706
+    },
+    "moderation_label": {
+      "positive_votes": 53.0,
+      "negative_votes": 0.0,
+      "coverage": 0.0016466275204275018,
+      "overlap": 0.00031068443781650975,
+      "conflict": 0.0
+    },
+    "coornet": {
+      "positive_votes": 25.0,
+      "negative_votes": 0.0,
+      "coverage": 0.0007767110945412745,
+      "overlap": 0.0007767110945412745,
+      "conflict": 0.0005592319880697176
+    },
+    "farres_triad": {
+      "positive_votes": 11.0,
+      "negative_votes": 0.0,
+      "coverage": 0.00034175288159816076,
+      "overlap": 0.00034175288159816076,
+      "conflict": 0.0002485475502532078
+    },
+    "timing_test": {
+      "positive_votes": 713.0,
+      "negative_votes": 483.0,
+      "coverage": 0.037157858762854566,
+      "overlap": 0.037157858762854566,
+      "conflict": 0.03669183210612981
+    },
+    "near_duplicate": {
+      "positive_votes": 1855.0,
+      "negative_votes": 0.0,
+      "coverage": 0.05763196321496256,
+      "overlap": 0.057445552552272655,
+      "conflict": 0.05669990990151303
+    },
+    "ripper_rules": {
+      "positive_votes": 707.0,
+      "negative_votes": 0.0,
+      "coverage": 0.021965389753627242,
+      "overlap": 0.02165470531581073,
+      "conflict": 0.02062944667101625
+    }
+  },
+  "function_accuracies": {
+    "removal": {
+      "positive_vote_if_coordinated": 0.015942352959885844,
+      "positive_vote_if_not": 0.007207997584358218,
+      "negative_vote_if_coordinated": 0.9790420273712501,
+      "negative_vote_if_not": 0.9798726947423487
+    },
+    "moderation_label": {
+      "positive_vote_if_coordinated": 0.0008728356094294474,
+      "positive_vote_if_not": 0.0017423145329448924,
+      "negative_vote_if_coordinated": 0.0007974443707452905,
+      "negative_vote_if_not": 3.232167144683584e-05
+    },
+    "coornet": {
+      "positive_vote_if_coordinated": 0.020733553077326713,
+      "positive_vote_if_not": 3.2321694227629326e-05,
+      "negative_vote_if_coordinated": 0.0007974443707452817,
+      "negative_vote_if_not": 3.232167144683587e-05
+    },
+    "farres_triad": {
+      "positive_vote_if_coordinated": 0.009569332352002833,
+      "positive_vote_if_not": 3.232167537599142e-05,
+      "negative_vote_if_coordinated": 0.0007974443707452881,
+      "negative_vote_if_not": 3.232167144683587e-05
+    },
+    "timing_test": {
+      "positive_vote_if_coordinated": 0.5693594401248679,
+      "positive_vote_if_not": 3.29637152907388e-05,
+      "negative_vote_if_coordinated": 0.38594623403065836,
+      "negative_vote_if_not": 3.3004280211893156e-05
+    },
+    "near_duplicate": {
+      "positive_vote_if_coordinated": 0.9983689186084028,
+      "positive_vote_if_not": 0.01955588527700891,
+      "negative_vote_if_coordinated": 0.000797444370744915,
+      "negative_vote_if_not": 3.2321671446835196e-05
+    },
+    "ripper_rules": {
+      "positive_vote_if_coordinated": 0.05539849695636216,
+      "positive_vote_if_not": 0.020670677060154026,
+      "negative_vote_if_coordinated": 0.0007974443707452674,
+      "negative_vote_if_not": 3.232167144683549e-05
+    }
+  }
+}

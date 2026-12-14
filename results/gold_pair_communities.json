@@ -7,44 +7,44 @@
     "modularity": 0.9038791688660543,
     "by_label": {
       "not_coordinated": {
-        "kept": 0.5569160997732426,
-        "cohesion": 0.8033163265306122
+        "kept": 0.46229749631811484,
+        "cohesion": 0.8184311224489795
       },
       "coordinated": {
-        "kept": 0.28645833333333337,
-        "cohesion": 0.8166666666666667
+        "kept": 0.4252164502164502,
+        "cohesion": 0.9444444444444443
       }
     }
   },
   "pair_weighted": {
     "accounts": 1435,
-    "communities": 409,
-    "communities_size_3_plus": 125,
-    "modularity": 0.9010255413830237,
+    "communities": 408,
+    "communities_size_3_plus": 124,
+    "modularity": 0.7953257378990493,
     "by_label": {
       "not_coordinated": {
-        "kept": 0.5569160997732426,
-        "cohesion": 0.8033163265306122
+        "kept": 0.46229749631811484,
+        "cohesion": 0.8184311224489795
       },
       "coordinated": {
-        "kept": 0.28645833333333337,
-        "cohesion": 0.8166666666666667
+        "kept": 0.4252164502164502,
+        "cohesion": 0.9444444444444443
       }
     }
   },
   "pair_filtered": {
-    "accounts": 280,
-    "communities": 78,
-    "communities_size_3_plus": 28,
-    "modularity": 0.871615707722104,
+    "accounts": 257,
+    "communities": 72,
+    "communities_size_3_plus": 24,
+    "modularity": 0.7857328200192505,
     "by_label": {
       "not_coordinated": {
-        "kept": 0.18968253968253967,
-        "cohesion": 0.8666666666666666
+        "kept": 0.1690230731467845,
+        "cohesion": 0.9166666666666666
       },
       "coordinated": {
-        "kept": 0.23735119047619047,
-        "cohesion": 0.8541666666666666
+        "kept": 0.22067099567099566,
+        "cohesion": 1.0
       }
     }
   }

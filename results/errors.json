@@ -1,49 +1,49 @@
 {
   "model": "forest_pctsg",
-  "test_accounts": 6631,
-  "removed": 38,
-  "brier_score": 0.00990434533826079,
-  "brier_score_of_base_rate": 0.005697818572918122,
+  "test_accounts": 6266,
+  "removed": 44,
+  "brier_score": 0.010889707305204433,
+  "brier_score_of_base_rate": 0.0069727148038207,
   "calibration_bins": [
     {
-      "mean_score": 0.004788837168052101,
-      "removal_rate": 0.004518072289156626
+      "mean_score": 0.0062864161649578915,
+      "removal_rate": 0.001594896331738437
     },
     {
-      "mean_score": 0.011940398651243692,
-      "removal_rate": 0.0015082956259426848
+      "mean_score": 0.013548807584708519,
+      "removal_rate": 0.001594896331738437
     },
     {
-      "mean_score": 0.018441601585945173,
+      "mean_score": 0.020141209971887813,
+      "removal_rate": 0.003194888178913738
+    },
+    {
+      "mean_score": 0.027176183039520258,
       "removal_rate": 0.0
     },
     {
-      "mean_score": 0.02592965526230699,
-      "removal_rate": 0.006033182503770739
+      "mean_score": 0.0360462697520571,
+      "removal_rate": 0.006389776357827476
     },
     {
-      "mean_score": 0.034445073022053276,
+      "mean_score": 0.045551051455842574,
       "removal_rate": 0.0
     },
     {
-      "mean_score": 0.04508973573938324,
-      "removal_rate": 0.0030165912518853697
+      "mean_score": 0.058385112660904834,
+      "removal_rate": 0.003194888178913738
     },
     {
-      "mean_score": 0.05774668524534025,
-      "removal_rate": 0.0030165912518853697
+      "mean_score": 0.07610534665955553,
+      "removal_rate": 0.007974481658692184
     },
     {
-      "mean_score": 0.07443386884080218,
-      "removal_rate": 0.006033182503770739
+      "mean_score": 0.10173026810113925,
+      "removal_rate": 0.009584664536741214
     },
     {
-      "mean_score": 0.09883452822475863,
-      "removal_rate": 0.006033182503770739
-    },
-    {
-      "mean_score": 0.1730135927673752,
-      "removal_rate": 0.027149321266968326
+      "mean_score": 0.1794287978972275,
+      "removal_rate": 0.03668261562998405
     }
   ],
   "cases": {

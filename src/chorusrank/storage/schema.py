@@ -55,7 +55,7 @@ class RawEventRecord(BaseModel):
     stratum: str = "targeted"  # "targeted" (search queries) or "baseline" (sampled firehose)
     query_tag: Optional[str] = None
     matched_queries: Optional[List[str]] = Field(default_factory=list)
-    post_uri: Optional[str] = None  # Full AT-URI (at://did/app.bsky.feed.post/rkey)
+    post_uri: Optional[str] = None  # full post address in the form at://did/app.bsky.feed.post/rkey
     
     # Engagement & Lifecycle metrics
     like_count: Optional[int] = 0
@@ -124,12 +124,12 @@ class AccountStatusRecord(BaseModel):
     raw_labels: Optional[List[dict]] = Field(default_factory=list)
     label_values: Optional[List[str]] = Field(default_factory=list)
     
-    # Multi-column recoded alternatives for flexible experimental evaluation:
-    # 1. Strict official platform moderation action
+    # alternative labels, one column each
+    # Bluesky's own moderation action
     label_strict_takedown: bool = False
-    # 2. Broad inauthentic proxy (takedown + deactivation + suspend/spam labels)
+    # a broad proxy covering takedown, deactivation and suspension or spam labels
     label_broad_inauthentic: bool = False
-    # 3. Voluntary churn (self-deactivations)
+    # accounts that deactivated themselves
     label_churn: bool = False
     is_self_declared_bot: bool = False
     is_bot_labeled: bool = False

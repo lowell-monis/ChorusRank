@@ -1,0 +1,37 @@
+{
+  "settled_batches": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gold_accounts": 523,
+  "gold_coordinated": 11,
+  "in_any_dynamic_community": {
+    "items": 523,
+    "flagged": 105,
+    "precision": 0.019047619047619046,
+    "recall": 0.4736598890942699
+  },
+  "community_lasting_two_or_more_slices": {
+    "items": 523,
+    "flagged": 6,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "by_lifetime": {
+    "none": {
+      "accounts": 418,
+      "coordinated": 9
+    },
+    "one slice": {
+      "accounts": 99,
+      "coordinated": 2
+    },
+    "two or more": {
+      "accounts": 6,
+      "coordinated": 0
+    }
+  }
+}

@@ -3,93 +3,93 @@
   "label": "y_strict",
   "model": "forest_pctsg",
   "overlap": {
-    "base_rate": 0.007487494951377885,
+    "base_rate": 0.007368944717368323,
     "shared_near_duplicate": {
-      "accounts": 1855,
+      "accounts": 1852,
       "removed": 23,
-      "removed_share": 0.012398921832884097,
-      "times_base_rate": 1.6559506101039023,
-      "share_of_all_removed": 0.0954356846473029
+      "removed_share": 0.012419006479481642,
+      "times_base_rate": 1.6853168202240023,
+      "share_of_all_removed": 0.0970464135021097
     },
     "co_activity_graph": {
       "accounts": 1435,
       "removed": 20,
       "removed_share": 0.013937282229965157,
-      "times_base_rate": 1.861407896829413,
-      "share_of_all_removed": 0.08298755186721991
+      "times_base_rate": 1.89135388641409,
+      "share_of_all_removed": 0.08438818565400844
     },
     "cluster_passed_timing_test": {
       "accounts": 713,
       "removed": 13,
       "removed_share": 0.0182328190743338,
-      "times_base_rate": 2.435102686911129,
-      "share_of_all_removed": 0.05394190871369295
+      "times_base_rate": 2.4742781732857537,
+      "share_of_all_removed": 0.05485232067510549
     },
     "rule_20_minutes": {
       "accounts": 60,
       "removed": 9,
       "removed_share": 0.15,
-      "times_base_rate": 20.033402489626557,
-      "share_of_all_removed": 0.03734439834024896
+      "times_base_rate": 20.355696202531643,
+      "share_of_all_removed": 0.0379746835443038
     }
   },
   "by_records": {
     "1": {
-      "accounts": 5139,
-      "removed": 28,
-      "random_average_precision": 0.005448530842576377,
-      "average_precision": 0.03344189453309268
+      "accounts": 4932,
+      "removed": 23,
+      "random_average_precision": 0.004663422546634225,
+      "average_precision": 0.1497125975450691
     },
     "2": {
-      "accounts": 749,
-      "removed": 5,
-      "random_average_precision": 0.006675567423230975,
-      "average_precision": 0.10983875338135446
+      "accounts": 728,
+      "removed": 9,
+      "random_average_precision": 0.012362637362637362,
+      "average_precision": 0.023187022219202512
     },
     "3-5": {
-      "accounts": 426,
-      "removed": 3,
-      "random_average_precision": 0.007042253521126761,
-      "average_precision": 0.09496124031007752
+      "accounts": 394,
+      "removed": 7,
+      "random_average_precision": 0.017766497461928935,
+      "average_precision": 0.177407602879301
     },
     "6+": {
-      "accounts": 317,
-      "removed": 2,
-      "random_average_precision": 0.006309148264984227,
-      "average_precision": 0.625
+      "accounts": 212,
+      "removed": 5,
+      "random_average_precision": 0.02358490566037736,
+      "average_precision": 0.16746448087431698
     }
   },
   "leakage": {
     "plain_folds": [
-      0.07579251553464432,
-      0.1171321649132471,
-      0.1184584422129281,
-      0.09400180872825976,
-      0.06657060148903703
+      0.16360782258607648,
+      0.04847700736715968,
+      0.08852363458051098,
+      0.13172090149639973,
+      0.09961523638219687
     ],
     "grouped_folds": [
-      0.06750602687055579,
-      0.0710754509640166,
-      0.07961571065051404,
-      0.09450783843173481,
-      0.04276209927040609
+      0.08068339932529264,
+      0.10594319285601111,
+      0.07151586240137203,
+      0.03473914204820294,
+      0.07453195343638903
     ],
-    "plain_mean": 0.09439110657562326,
-    "grouped_mean": 0.07109342523744547
+    "plain_mean": 0.10638892048246873,
+    "grouped_mean": 0.07348271001345355
   },
   "label_noise": {
     "with_reinstated": {
-      "removed": 38,
-      "average_precision": 0.06750602687055579
+      "removed": 44,
+      "average_precision": 0.08068339932529264
     },
     "without_reinstated": {
-      "removed": 20,
-      "average_precision": 0.09689477595088611
+      "removed": 22,
+      "average_precision": 0.1037696805699328
     },
-    "reinstated_in_test": 18
+    "reinstated_in_test": 22
   },
   "takedowns": {
-    "strict_positives": 241,
+    "strict_positives": 237,
     "active_again": 120
   }
 }

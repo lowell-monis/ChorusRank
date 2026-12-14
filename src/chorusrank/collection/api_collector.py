@@ -74,14 +74,14 @@ def is_english_post(text: str, langs: Optional[List[str]] = None) -> bool:
     :param langs: list of str or None, language tags from the post record
     :returns: bool, True when the post counts as English
     """
-    # 1. Use explicit metadata tag if provided by AT Protocol client
+    # use the language tag when the post carries one
     if langs:
         if any(l.lower().startswith("en") for l in langs):
             return True
-        # Explicit non-English tag (e.g. ja, ru, ar, es) -> exclude
+        # a non-English tag such as ja, ru, ar or es excludes the post
         return False
 
-    # 2. Heuristic check if metadata tag was omitted
+    # without a tag, guess from the text
     if not text:
         return False
     # Check ASCII character ratio (excludes non-Latin scripts like Cyrillic, Arabic, Chinese)
@@ -118,13 +118,13 @@ def is_text_heavy_and_valid(
     if len(words) < min_words or len(text) < min_chars:
         return False
 
-    # Rule 2: Strip hashtags and check remaining substantive words
+    # drop hashtags and count the words that remain
     text_without_hashtags = re.sub(r"#\S+", "", text).strip()
     words_without_hashtags = text_without_hashtags.split()
     if len(words_without_hashtags) < 4:
         return False
 
-    # Rule 3: Avoid posts that are primarily images with minimal caption
+    # skip posts that are mostly an image with a short caption
     if embed:
         embed_type = embed.get("$type", "")
         if "app.bsky.embed.images" in embed_type or "app.bsky.embed.recordWithMedia" in embed_type:
@@ -170,11 +170,11 @@ def extract_entities_and_edges(
     quote_uri: Optional[str] = None
     quote_did: Optional[str] = None
 
-    # 1. Parse Facets (rich text links, mentions, tags)
+    # read the links, mentions and tags marked in the text
     facets = record_content.get("facets", []) or []
     for facet in facets:
         for feat in facet.get("features", []):
-            # Links (captures ANY domain: t.me, bit.ly, discord.gg, exchange sites, etc.)
+            # links to any domain, such as t.me, bit.ly, discord.gg or exchange sites
             u = feat.get("uri")
             if u:
                 urls.append(u)
@@ -188,14 +188,14 @@ def extract_entities_and_edges(
             mentioned_did = feat.get("did")
             if mentioned_did:
                 mentions.append(mentioned_did)
-            # Tags / Hashtags
+            # hashtags
             tag = feat.get("tag")
             if tag:
                 tags.append(tag.lower())
 
-    # 2. Parse Embeds (external preview cards and quotes)
+    # read embedded link cards and quoted posts
     if embed:
-        # External URL cards
+        # link cards
         ext_uri = embed.get("external", {}).get("uri")
         if ext_uri:
             urls.append(ext_uri)
@@ -354,17 +354,17 @@ class BlueskyAPICollector:
                 embed = p.get("embed")
                 langs = record_content.get("langs", [])
 
-                # 1. Filter: Restrict to English
+                # keep English posts
                 if self.require_english and not is_english_post(post_text, langs):
                     filtered_out += 1
                     continue
 
-                # 2. Filter: Restrict to text-heavy and reject hashtag-only / image-only posts
+                # keep posts with enough text, not only hashtags or an image
                 if self.require_text_heavy and not is_text_heavy_and_valid(post_text, embed):
                     filtered_out += 1
                     continue
 
-                # 3. Filter: Keyword verification
+                # check that the post contains a search keyword
                 if not contains_target_keywords(post_text):
                     filtered_out += 1
                     continue

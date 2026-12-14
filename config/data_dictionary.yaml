@@ -1,4 +1,4 @@
-# Descriptions of every column in the CSV copies written by `python -m chorusrank.archive export-csv`.
+# Descriptions of every column in the main tables, used to name features in readable rules.
 # A column with the same name means the same thing in every table, so each is described once.
 # An account is identified by its DID (decentralized identifier), a permanent id such as did:plc:abc...,
 # because handles can change. Times are in Coordinated Universal Time (UTC).

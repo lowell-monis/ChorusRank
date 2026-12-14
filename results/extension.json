@@ -1,0 +1,85 @@
+{
+  "gold_accounts": 523,
+  "gold_coordinated": 11,
+  "folds": 5,
+  "calibration_method": "platt",
+  "combiner_penalty_by_fold": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "brier_by_model": {
+    "logistic_p": 0.001146472761403974,
+    "forest_p": 0.0009604306312095604,
+    "boosting_p": 0.0011478810627777642,
+    "ripper_p": 0.001492311601101165,
+    "logistic_pctsg": 0.00114551892804841,
+    "forest_pctsg": 0.0011006750237113434,
+    "boosting_pctsg": 0.0011308965693840815,
+    "ripper_pctsg": 0.0011015216452527202,
+    "isolation_forest": 0.0011434887641733487,
+    "local_outlier": 0.0011708730713772303,
+    "nearest_neighbour": 0.0011524163510715792,
+    "reconstruction": 0.0012514346901074086,
+    "sync_rule_20min": 0.0011465359687520072,
+    "near_duplicate_member": 0.0011471934145755283,
+    "sybilhunter_walk": 0.0008865708929677335,
+    "confirmed_links_unweighted": 0.0008864672392046578,
+    "all_links_weighted": 0.0008871645660732073,
+    "confirmed_links_weighted": 0.0008861438890451777,
+    "confirmed_links_pair_model_removals": 0.0008863681010917177,
+    "coornet_links": 0.0011465105120564323,
+    "coornet_texts_and_links": 0.0011465102661613654,
+    "farres_pi": 0.0011465098978819322,
+    "sybil_score": 0.00545606932664229
+  },
+  "brier_combined": 0.0009624986754686698,
+  "brier_base_rate_only": 0.0011451209361349368,
+  "threshold": 0.014581193986593138,
+  "fold_thresholds": [
+    0.3343452528783579,
+    0.04879422779950324,
+    0.4103345651205319,
+    0.2132672586677036,
+    0.41686268814333705
+  ],
+  "held_out_agreement": {
+    "kappa": 0.36034161847557067,
+    "precision": 1.0,
+    "recall": 0.21996303142329018,
+    "kappa_interval": [
+      0.0,
+      0.7415682289132234
+    ],
+    "precision_interval": [
+      1.0,
+      1.0
+    ],
+    "recall_interval": [
+      0.0,
+      0.5894736842105263
+    ],
+    "accounts": 523,
+    "gold_positive": 11,
+    "flagged": 3
+  },
+  "review_band": {
+    "low": 0.25,
+    "high": 0.75,
+    "accounts_in_band": 45,
+    "review_batch_size": 50
+  },
+  "settled_batches": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "extended_positive": 149,
+  "accounts": 32187,
+  "removal_positive": 241,
+  "overlap_with_removal": 25
+}

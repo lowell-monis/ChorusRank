@@ -1,0 +1,1081 @@
+{
+  "accounts": 32187,
+  "features": 65,
+  "kmeans_choice": {
+    "2": {
+      "silhouette": 0.46427004957652135,
+      "inertia": 1854076.3633782435
+    },
+    "3": {
+      "silhouette": 0.2525973087027289,
+      "inertia": 1693711.5557844632
+    },
+    "4": {
+      "silhouette": 0.24718059644050622,
+      "inertia": 1606990.2834822377
+    },
+    "5": {
+      "silhouette": 0.0985702932606242,
+      "inertia": 1536127.201686092
+    },
+    "6": {
+      "silhouette": 0.11630699241397051,
+      "inertia": 1490539.2717679467
+    },
+    "7": {
+      "silhouette": 0.12035598436060828,
+      "inertia": 1428977.613979968
+    },
+    "8": {
+      "silhouette": 0.059521414274653885,
+      "inertia": 1403469.3477467406
+    },
+    "9": {
+      "silhouette": 0.07013905922742644,
+      "inertia": 1349301.9002740132
+    },
+    "10": {
+      "silhouette": 0.11894985985959275,
+      "inertia": 1338602.2072272447
+    }
+  },
+  "dbscan_choice": {
+    "eps": 6.31022499238406,
+    "min_samples": 10,
+    "kth_distance_quantiles": {
+      "0.5": 3.001841863920483,
+      "0.9": 6.380550510571243,
+      "0.99": 10.65912517450221
+    },
+    "noise_accounts": 2090
+  },
+  "agglomerative_choice": {
+    "2": {
+      "silhouette": 0.4629236113497495
+    },
+    "3": {
+      "silhouette": 0.2438865647130754
+    },
+    "4": {
+      "silhouette": 0.2407554515201307
+    },
+    "5": {
+      "silhouette": 0.0960242597527037
+    },
+    "6": {
+      "silhouette": 0.10209443625057778
+    },
+    "7": {
+      "silhouette": 0.10826311709688241
+    },
+    "8": {
+      "silhouette": 0.1164361147760724
+    },
+    "9": {
+      "silhouette": 0.12087264501437048
+    },
+    "10": {
+      "silhouette": 0.12766041647187482
+    }
+  },
+  "against_removal": {
+    "kmeans": {
+      "y_strict": {
+        "base_rate": 0.007457755121306523,
+        "accounts_with_known_label": 31779,
+        "adjusted_rand_index": 0.010840267955025169,
+        "normalised_mutual_information": 0.0009758333964793612,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 1423,
+            "positive": 20,
+            "rate": 0.014054813773717497,
+            "lift": 1.8845904089239172
+          },
+          {
+            "cluster": 1,
+            "accounts": 30356,
+            "positive": 217,
+            "rate": 0.007148504414283832,
+            "lift": 0.9585330032975776
+          }
+        ]
+      },
+      "y_sustained": {
+        "base_rate": 0.0036956315739600115,
+        "accounts_with_known_label": 31659,
+        "adjusted_rand_index": 0.009692083946558624,
+        "normalised_mutual_information": 0.0013305383176718925,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 1416,
+            "positive": 13,
+            "rate": 0.009180790960451978,
+            "lift": 2.4842278719397366
+          },
+          {
+            "cluster": 1,
+            "accounts": 30243,
+            "positive": 104,
+            "rate": 0.003438812287140826,
+            "lift": 0.9305073350306958
+          }
+        ]
+      },
+      "y_coord": {
+        "base_rate": 0.008362676056338027,
+        "accounts_with_known_label": 31808,
+        "adjusted_rand_index": 0.010315468000931189,
+        "normalised_mutual_information": 0.0008205627831071377,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 1424,
+            "positive": 21,
+            "rate": 0.014747191011235955,
+            "lift": 1.7634535777646365
+          },
+          {
+            "cluster": 1,
+            "accounts": 30384,
+            "positive": 245,
+            "rate": 0.008063454449710374,
+            "lift": 0.9642193952495774
+          }
+        ]
+      },
+      "y_broad": {
+        "base_rate": 0.013510977669356352,
+        "accounts_with_known_label": 31974,
+        "adjusted_rand_index": 0.008929533283727378,
+        "normalised_mutual_information": 0.0004483112808622817,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 1431,
+            "positive": 28,
+            "rate": 0.019566736547868623,
+            "lift": 1.4482102647721096
+          },
+          {
+            "cluster": 1,
+            "accounts": 30543,
+            "positive": 404,
+            "rate": 0.013227253380479979,
+            "lift": 0.979000462008025
+          }
+        ]
+      }
+    },
+    "dbscan": {
+      "y_strict": {
+        "base_rate": 0.007457755121306523,
+        "accounts_with_known_label": 31779,
+        "adjusted_rand_index": 0.007106713841862804,
+        "normalised_mutual_information": 0.0022261272561771416,
+        "clusters": [
+          {
+            "cluster": -1,
+            "accounts": 2065,
+            "positive": 39,
+            "rate": 0.018886198547215495,
+            "lift": 2.5324240659576422
+          },
+          {
+            "cluster": 0,
+            "accounts": 26172,
+            "positive": 171,
+            "rate": 0.006533700137551582,
+            "lift": 0.8760947538871381
+          },
+          {
+            "cluster": 1,
+            "accounts": 255,
+            "positive": 1,
+            "rate": 0.00392156862745098,
+            "lift": 0.5258376768428891
+          },
+          {
+            "cluster": 2,
+            "accounts": 256,
+            "positive": 2,
+            "rate": 0.0078125,
+            "lift": 1.0475672468354431
+          },
+          {
+            "cluster": 3,
+            "accounts": 284,
+            "positive": 2,
+            "rate": 0.007042253521126761,
+            "lift": 0.9442859689784275
+          },
+          {
+            "cluster": 4,
+            "accounts": 197,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 5,
+            "accounts": 52,
+            "positive": 2,
+            "rate": 0.038461538461538464,
+            "lift": 5.157254138266797
+          },
+          {
+            "cluster": 6,
+            "accounts": 736,
+            "positive": 5,
+            "rate": 0.006793478260869565,
+            "lift": 0.9109280407264723
+          },
+          {
+            "cluster": 7,
+            "accounts": 119,
+            "positive": 2,
+            "rate": 0.01680672268907563,
+            "lift": 2.2535900436123817
+          },
+          {
+            "cluster": 8,
+            "accounts": 187,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 9,
+            "accounts": 324,
+            "positive": 4,
+            "rate": 0.012345679012345678,
+            "lift": 1.6554149085794656
+          },
+          {
+            "cluster": 10,
+            "accounts": 163,
+            "positive": 2,
+            "rate": 0.012269938650306749,
+            "lift": 1.645258988894929
+          },
+          {
+            "cluster": 11,
+            "accounts": 282,
+            "positive": 1,
+            "rate": 0.0035460992907801418,
+            "lift": 0.4754915162941018
+          },
+          {
+            "cluster": 12,
+            "accounts": 194,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 13,
+            "accounts": 165,
+            "positive": 1,
+            "rate": 0.006060606060606061,
+            "lift": 0.8126582278481013
+          },
+          {
+            "cluster": 14,
+            "accounts": 56,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 15,
+            "accounts": 121,
+            "positive": 1,
+            "rate": 0.008264462809917356,
+            "lift": 1.1081703107019563
+          },
+          {
+            "cluster": 16,
+            "accounts": 23,
+            "positive": 4,
+            "rate": 0.17391304347826086,
+            "lift": 23.31975784259769
+          },
+          {
+            "cluster": 17,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 18,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 19,
+            "accounts": 12,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 20,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 21,
+            "accounts": 26,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 22,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 23,
+            "accounts": 13,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 24,
+            "accounts": 9,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 25,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 26,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          }
+        ]
+      },
+      "y_sustained": {
+        "base_rate": 0.0036956315739600115,
+        "accounts_with_known_label": 31659,
+        "adjusted_rand_index": 0.0076761058686020504,
+        "normalised_mutual_information": 0.0031207412813401923,
+        "clusters": [
+          {
+            "cluster": -1,
+            "accounts": 2055,
+            "positive": 29,
+            "rate": 0.014111922141119221,
+            "lift": 3.8185413937238755
+          },
+          {
+            "cluster": 0,
+            "accounts": 26072,
+            "positive": 71,
+            "rate": 0.0027232279840441855,
+            "lift": 0.7368775619389305
+          },
+          {
+            "cluster": 1,
+            "accounts": 255,
+            "positive": 1,
+            "rate": 0.00392156862745098,
+            "lift": 1.0611362493715435
+          },
+          {
+            "cluster": 2,
+            "accounts": 254,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 3,
+            "accounts": 282,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 4,
+            "accounts": 197,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 5,
+            "accounts": 52,
+            "positive": 2,
+            "rate": 0.038461538461538464,
+            "lift": 10.407297830374754
+          },
+          {
+            "cluster": 6,
+            "accounts": 734,
+            "positive": 3,
+            "rate": 0.004087193460490463,
+            "lift": 1.1059526304757912
+          },
+          {
+            "cluster": 7,
+            "accounts": 119,
+            "positive": 2,
+            "rate": 0.01680672268907563,
+            "lift": 4.5477267830209005
+          },
+          {
+            "cluster": 8,
+            "accounts": 187,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 9,
+            "accounts": 321,
+            "positive": 1,
+            "rate": 0.003115264797507788,
+            "lift": 0.8429587027717869
+          },
+          {
+            "cluster": 10,
+            "accounts": 163,
+            "positive": 2,
+            "rate": 0.012269938650306749,
+            "lift": 3.3201195532483876
+          },
+          {
+            "cluster": 11,
+            "accounts": 281,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 12,
+            "accounts": 194,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 13,
+            "accounts": 165,
+            "positive": 1,
+            "rate": 0.006060606060606061,
+            "lift": 1.63993783993784
+          },
+          {
+            "cluster": 14,
+            "accounts": 56,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 15,
+            "accounts": 121,
+            "positive": 1,
+            "rate": 0.008264462809917356,
+            "lift": 2.236278872642509
+          },
+          {
+            "cluster": 16,
+            "accounts": 23,
+            "positive": 4,
+            "rate": 0.17391304347826086,
+            "lift": 47.05908584169453
+          },
+          {
+            "cluster": 17,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 18,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 19,
+            "accounts": 12,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 20,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 21,
+            "accounts": 26,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 22,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 23,
+            "accounts": 13,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 24,
+            "accounts": 9,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 25,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 26,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          }
+        ]
+      },
+      "y_coord": {
+        "base_rate": 0.008362676056338027,
+        "accounts_with_known_label": 31808,
+        "adjusted_rand_index": 0.008470424515086231,
+        "normalised_mutual_information": 0.002357974955378357,
+        "clusters": [
+          {
+            "cluster": -1,
+            "accounts": 2072,
+            "positive": 46,
+            "rate": 0.0222007722007722,
+            "lift": 2.6547449705344444
+          },
+          {
+            "cluster": 0,
+            "accounts": 26191,
+            "positive": 190,
+            "rate": 0.007254400366538124,
+            "lift": 0.8674735596197168
+          },
+          {
+            "cluster": 1,
+            "accounts": 255,
+            "positive": 1,
+            "rate": 0.00392156862745098,
+            "lift": 0.468937048503612
+          },
+          {
+            "cluster": 2,
+            "accounts": 256,
+            "positive": 2,
+            "rate": 0.0078125,
+            "lift": 0.9342105263157896
+          },
+          {
+            "cluster": 3,
+            "accounts": 284,
+            "positive": 2,
+            "rate": 0.007042253521126761,
+            "lift": 0.8421052631578948
+          },
+          {
+            "cluster": 4,
+            "accounts": 198,
+            "positive": 1,
+            "rate": 0.005050505050505051,
+            "lift": 0.6039340776182882
+          },
+          {
+            "cluster": 5,
+            "accounts": 52,
+            "positive": 2,
+            "rate": 0.038461538461538464,
+            "lift": 4.5991902834008105
+          },
+          {
+            "cluster": 6,
+            "accounts": 737,
+            "positive": 6,
+            "rate": 0.008141112618724558,
+            "lift": 0.9735056773548525
+          },
+          {
+            "cluster": 7,
+            "accounts": 119,
+            "positive": 2,
+            "rate": 0.01680672268907563,
+            "lift": 2.009730207872623
+          },
+          {
+            "cluster": 8,
+            "accounts": 187,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 9,
+            "accounts": 324,
+            "positive": 4,
+            "rate": 0.012345679012345678,
+            "lift": 1.4762833008447045
+          },
+          {
+            "cluster": 10,
+            "accounts": 163,
+            "positive": 2,
+            "rate": 0.012269938650306749,
+            "lift": 1.4672263480787862
+          },
+          {
+            "cluster": 11,
+            "accounts": 283,
+            "positive": 2,
+            "rate": 0.007067137809187279,
+            "lift": 0.8450809001301842
+          },
+          {
+            "cluster": 12,
+            "accounts": 194,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 13,
+            "accounts": 165,
+            "positive": 1,
+            "rate": 0.006060606060606061,
+            "lift": 0.7247208931419459
+          },
+          {
+            "cluster": 14,
+            "accounts": 56,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 15,
+            "accounts": 121,
+            "positive": 1,
+            "rate": 0.008264462809917356,
+            "lift": 0.9882557633753807
+          },
+          {
+            "cluster": 16,
+            "accounts": 23,
+            "positive": 4,
+            "rate": 0.17391304347826086,
+            "lift": 20.79633867276888
+          },
+          {
+            "cluster": 17,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 18,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 19,
+            "accounts": 12,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 20,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 21,
+            "accounts": 26,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 22,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 23,
+            "accounts": 13,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 24,
+            "accounts": 9,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 25,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 26,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          }
+        ]
+      },
+      "y_broad": {
+        "base_rate": 0.013510977669356352,
+        "accounts_with_known_label": 31974,
+        "adjusted_rand_index": 0.006132583942628429,
+        "normalised_mutual_information": 0.0014664067126899528,
+        "clusters": [
+          {
+            "cluster": -1,
+            "accounts": 2079,
+            "positive": 53,
+            "rate": 0.025493025493025494,
+            "lift": 1.886837956282401
+          },
+          {
+            "cluster": 0,
+            "accounts": 26335,
+            "positive": 334,
+            "rate": 0.012682741598632998,
+            "lift": 0.9386990274877117
+          },
+          {
+            "cluster": 1,
+            "accounts": 257,
+            "positive": 3,
+            "rate": 0.011673151750972763,
+            "lift": 0.8639753566796369
+          },
+          {
+            "cluster": 2,
+            "accounts": 258,
+            "positive": 4,
+            "rate": 0.015503875968992248,
+            "lift": 1.1475021533161067
+          },
+          {
+            "cluster": 3,
+            "accounts": 285,
+            "positive": 3,
+            "rate": 0.010526315789473684,
+            "lift": 0.779093567251462
+          },
+          {
+            "cluster": 4,
+            "accounts": 198,
+            "positive": 1,
+            "rate": 0.005050505050505051,
+            "lift": 0.373807519640853
+          },
+          {
+            "cluster": 5,
+            "accounts": 52,
+            "positive": 2,
+            "rate": 0.038461538461538464,
+            "lift": 2.8466880341880345
+          },
+          {
+            "cluster": 6,
+            "accounts": 740,
+            "positive": 9,
+            "rate": 0.012162162162162163,
+            "lift": 0.9001689189189189
+          },
+          {
+            "cluster": 7,
+            "accounts": 119,
+            "positive": 2,
+            "rate": 0.01680672268907563,
+            "lift": 1.2439309056956116
+          },
+          {
+            "cluster": 8,
+            "accounts": 189,
+            "positive": 2,
+            "rate": 0.010582010582010581,
+            "lift": 0.7832157554379776
+          },
+          {
+            "cluster": 9,
+            "accounts": 326,
+            "positive": 6,
+            "rate": 0.018404907975460124,
+            "lift": 1.3622188139059306
+          },
+          {
+            "cluster": 10,
+            "accounts": 163,
+            "positive": 2,
+            "rate": 0.012269938650306749,
+            "lift": 0.908145875937287
+          },
+          {
+            "cluster": 11,
+            "accounts": 283,
+            "positive": 2,
+            "rate": 0.007067137809187279,
+            "lift": 0.5230663525716529
+          },
+          {
+            "cluster": 12,
+            "accounts": 195,
+            "positive": 1,
+            "rate": 0.005128205128205128,
+            "lift": 0.37955840455840456
+          },
+          {
+            "cluster": 13,
+            "accounts": 166,
+            "positive": 2,
+            "rate": 0.012048192771084338,
+            "lift": 0.8917336010709506
+          },
+          {
+            "cluster": 14,
+            "accounts": 56,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 15,
+            "accounts": 122,
+            "positive": 2,
+            "rate": 0.01639344262295082,
+            "lift": 1.2133424408014573
+          },
+          {
+            "cluster": 16,
+            "accounts": 23,
+            "positive": 4,
+            "rate": 0.17391304347826086,
+            "lift": 12.871980676328501
+          },
+          {
+            "cluster": 17,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 18,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 19,
+            "accounts": 12,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 20,
+            "accounts": 14,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 21,
+            "accounts": 26,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 22,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 23,
+            "accounts": 13,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 24,
+            "accounts": 9,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 25,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          },
+          {
+            "cluster": 26,
+            "accounts": 10,
+            "positive": 0,
+            "rate": 0.0,
+            "lift": 0.0
+          }
+        ]
+      }
+    },
+    "agglomerative": {
+      "y_strict": {
+        "base_rate": 0.007457755121306523,
+        "accounts_with_known_label": 31779,
+        "adjusted_rand_index": 0.011138847393934686,
+        "normalised_mutual_information": 0.0010214120825322408,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 30375,
+            "positive": 217,
+            "rate": 0.0071440329218107,
+            "lift": 0.9579334270979841
+          },
+          {
+            "cluster": 1,
+            "accounts": 1404,
+            "positive": 20,
+            "rate": 0.014245014245014245,
+            "lift": 1.910094125283999
+          }
+        ]
+      },
+      "y_sustained": {
+        "base_rate": 0.0036956315739600115,
+        "accounts_with_known_label": 31659,
+        "adjusted_rand_index": 0.009909268660274166,
+        "normalised_mutual_information": 0.0013766458474740305,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 30262,
+            "positive": 104,
+            "rate": 0.0034366532284713504,
+            "lift": 0.9299231158989272
+          },
+          {
+            "cluster": 1,
+            "accounts": 1397,
+            "positive": 13,
+            "rate": 0.009305654974946313,
+            "lift": 2.5180147936053445
+          }
+        ]
+      },
+      "y_coord": {
+        "base_rate": 0.008362676056338027,
+        "accounts_with_known_label": 31808,
+        "adjusted_rand_index": 0.010622250535977724,
+        "normalised_mutual_information": 0.0008628796431030023,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 30403,
+            "positive": 245,
+            "rate": 0.008058415287965004,
+            "lift": 0.9636168175924469
+          },
+          {
+            "cluster": 1,
+            "accounts": 1405,
+            "positive": 21,
+            "rate": 0.01494661921708185,
+            "lift": 1.7873009926952614
+          }
+        ]
+      },
+      "y_broad": {
+        "base_rate": 0.013510977669356352,
+        "accounts_with_known_label": 31974,
+        "adjusted_rand_index": 0.009294818944936526,
+        "normalised_mutual_information": 0.00048252978069301646,
+        "clusters": [
+          {
+            "cluster": 0,
+            "accounts": 30562,
+            "positive": 404,
+            "rate": 0.01321903016818271,
+            "lift": 0.9783918300867454
+          },
+          {
+            "cluster": 1,
+            "accounts": 1412,
+            "positive": 28,
+            "rate": 0.019830028328611898,
+            "lift": 1.4676975133774
+          }
+        ]
+      }
+    }
+  }
+}

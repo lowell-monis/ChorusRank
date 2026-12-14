@@ -1,0 +1,26 @@
+{
+  "posts": {
+    "records": 74467,
+    "after_label": 88,
+    "accounts": 27
+  },
+  "posts_in_shared_near_duplicate_clusters": {
+    "records": 4397,
+    "after_label": 6,
+    "accounts": 3,
+    "clusters": 6
+  },
+  "posts_by_co_activity_community_accounts": {
+    "records": 6759,
+    "after_label": 0,
+    "accounts": 0
+  },
+  "links_and_tags": {
+    "records": 190457,
+    "after_label": 320
+  },
+  "interactions": {
+    "records": 25291,
+    "after_label": 6
+  }
+}

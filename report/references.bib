@@ -1,231 +1,310 @@
-%% ChorusRank report references.
-%%
-%% Part one holds the works in the report guide's reference list, checked
-%% against Crossref, the publisher's page or the paper in December 2026.
-%% Part two holds the three papers the second reviewer suggested, checked
-%% against their PDFs on 13 December 2026.
-%% Part three holds standard methods the code uses. These are typed from
-%% memory as placeholders. Replace each with the publisher's BibTeX before
-%% submission.
-
 %% ---------------------------------------------------------------------
 %% Part one. Checked works from the report guide.
 %% ---------------------------------------------------------------------
 
-@article{alizadeh2020content,
-  author  = {Alizadeh, M. and Shapiro, J. N. and Buntain, C. and Tucker, J. A.},
-  title   = {Content-based features predict social media influence operations},
-  journal = {Science Advances},
-  volume  = {6},
-  number  = {30},
-  pages   = {eabb5824},
-  year    = {2020},
-  doi     = {10.1126/sciadv.abb5824}
-}
+@article{
+alizadeh2020content,
+author = {Meysam Alizadeh  and Jacob N. Shapiro  and Cody Buntain  and Joshua A. Tucker },
+title = {Content-based features predict social media influence operations},
+journal = {Science Advances},
+volume = {6},
+number = {30},
+pages = {eabb5824},
+year = {2020},
+doi = {10.1126/sciadv.abb5824},
+url = {https://www.science.org/doi/abs/10.1126/sciadv.abb5824},
+abstract = {Coordinated political influence operations leave a distinct signature in content that machine learning can detect. We study how easy it is to distinguish influence operations from organic social media activity by assessing the performance of a platform-agnostic machine learning approach. Our method uses public activity to detect content that is part of coordinated influence operations based on human-interpretable features derived solely from content. We test this method on publicly available Twitter data on Chinese, Russian, and Venezuelan troll activity targeting the United States, as well as the Reddit dataset of Russian influence efforts. To assess how well content-based features distinguish these influence operations from random samples of general and political American users, we train and test classifiers on a monthly basis for each campaign across five prediction tasks. Content-based features perform well across period, country, platform, and prediction task. Industrialized production of influence campaign content leaves a distinctive signal in user-generated content that allows tracking of campaigns from month to month and across different accounts.}}
+
 
 @article{artstein2008agreement,
-  author  = {Artstein, R. and Poesio, M.},
-  title   = {Inter-coder agreement for computational linguistics},
-  journal = {Computational Linguistics},
-  volume  = {34},
-  number  = {4},
-  pages   = {555--596},
-  year    = {2008},
-  doi     = {10.1162/coli.07-034-R2}
+author = {Artstein, Ron and Poesio, Massimo},
+title = {Inter-coder agreement for computational linguistics},
+year = {2008},
+issue_date = {December 2008},
+publisher = {MIT Press},
+address = {Cambridge, MA, USA},
+volume = {34},
+number = {4},
+issn = {0891-2017},
+url = {https://doi.org/10.1162/coli.07-034-R2},
+doi = {10.1162/coli.07-034-R2},
+abstract = {This article is a survey of methods for measuring agreement among corpus annotators. It exposes the mathematics and underlying assumptions of agreement coefficients, covering Krippendorff's alpha as well as Scott's pi and Cohen's kappa; discusses the use of coefficients in several annotation tasks; and argues that weighted, alpha-like coefficients, traditionally less used than kappa-like measures in computational linguistics, may be more appropriate for many corpus annotation tasks---but that their use makes the interpretation of the value of the coefficient even harder.},
+journal = {Comput. Linguist.},
+month = dec,
+pages = {555–596},
+numpages = {42}
 }
 
 @inproceedings{balduf2024bluesky,
-  author    = {Balduf, L. and Sokoto, S. and Ascigil, O. and Tyson, G. and Scheuermann, B. and Korczy{\'n}ski, M. and Castro, I. and Kr{\'o}l, M.},
-  title     = {Looking {AT} the blue skies of {Bluesky}},
-  booktitle = {Proceedings of the 2024 ACM Internet Measurement Conference (IMC '24)},
-  pages     = {76--91},
-  year      = {2024},
-  doi       = {10.1145/3646547.3688407}
+author = {Balduf, Leonhard and Sokoto, Saidu and Ascigil, Onur and Tyson, Gareth and Scheuermann, Bj{\"o}rn and Korczy{\'n}ski, Maciej and Castro, Ignacio and Kr{\'o}l, Micha{\l}},
+title = {Looking AT the Blue Skies of Bluesky},
+year = {2024},
+isbn = {9798400705922},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3646547.3688407},
+doi = {10.1145/3646547.3688407},
+abstract = {The pitfalls of centralized social networks, such as Facebook and Twitter/X, have led to concerns about control, transparency, and accountability. Decentralized social networks have emerged as a result with the goal of empowering users. These decentralized approaches come with their own trade-offs, and therefore multiple architectures exist. In this paper, we conduct the first large-scale analysis of Bluesky, a prominent decentralized microblogging platform. In contrast to alternative approaches (e.g. Mastodon), Bluesky decomposes and opens the key functions of the platform into subcomponents that can be provided by third party stakeholders. We collect a comprehensive dataset covering all the key elements of Bluesky, study user activity and assess the diversity of providers for each sub-components.},
+booktitle = {Proceedings of the 2024 ACM on Internet Measurement Conference},
+pages = {76–91},
+numpages = {16},
+keywords = {bluesky, decentralized social networks, social network analysis},
+location = {Madrid, Spain},
+series = {IMC '24}
 }
 
 @article{bekker2020pu,
-  author  = {Bekker, J. and Davis, J.},
-  title   = {Learning from positive and unlabeled data: a survey},
-  journal = {Machine Learning},
-  volume  = {109},
-  number  = {4},
-  pages   = {719--760},
-  year    = {2020},
-  doi     = {10.1007/s10994-020-05877-5}
+  author    = {Bekker, Jessa and Davis, Jesse},
+  title     = {Learning from positive and unlabeled data: a survey},
+  journal   = {Machine Learning},
+  year      = {2020},
+  month     = apr,
+  volume    = {109},
+  number    = {4},
+  pages     = {719--760},
+  issn      = {1573-0565},
+  doi       = {10.1007/s10994-020-05877-5},
+  url       = {https://doi.org/10.1007/s10994-020-05877-5}
 }
 
 @article{benjamini1995fdr,
-  author  = {Benjamini, Y. and Hochberg, Y.},
-  title   = {Controlling the false discovery rate: a practical and powerful approach to multiple testing},
-  journal = {Journal of the Royal Statistical Society: Series B},
-  volume  = {57},
-  number  = {1},
-  pages   = {289--300},
-  year    = {1995},
-  doi     = {10.1111/j.2517-6161.1995.tb02031.x}
+    author = {Benjamini, Yoav and Hochberg, Yosef},
+    title = {Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing},
+    journal = {Journal of the Royal Statistical Society: Series B (Methodological)},
+    volume = {57},
+    number = {1},
+    pages = {289-300},
+    year = {1995},
+    month = {01},
+    abstract = {The common approach to the multiplicity problem calls for controlling the familywise error rate (FWER). This approach, though, has faults, and we point out a few. A different approach to problems of multiple significance testing is presented. It calls for controlling the expected proportion of falsely rejected hypotheses — the false discovery rate. This error rate is equivalent to the FWER when all hypotheses are true but is smaller otherwise. Therefore, in problems where the control of the false discovery rate rather than that of the FWER is desired, there is potential for a gain in power. A simple sequential Bonferronitype procedure is proved to control the false discovery rate for independent test statistics, and a simulation study shows that the gain in power is substantial. The use of the new procedure and the appropriateness of the criterion are illustrated with examples.},
+    issn = {0035-9246},
+    doi = {10.1111/j.2517-6161.1995.tb02031.x},
+    url = {https://doi.org/10.1111/j.2517-6161.1995.tb02031.x},
 }
+
 
 @article{blondel2008louvain,
-  author  = {Blondel, V. D. and Guillaume, J.-L. and Lambiotte, R. and Lefebvre, E.},
-  title   = {Fast unfolding of communities in large networks},
-  journal = {Journal of Statistical Mechanics: Theory and Experiment},
-  volume  = {2008},
-  number  = {10},
-  pages   = {P10008},
-  year    = {2008},
-  doi     = {10.1088/1742-5468/2008/10/P10008}
+  doi = {10.1088/1742-5468/2008/10/P10008},
+url = {https://doi.org/10.1088/1742-5468/2008/10/P10008},
+year = {2008},
+month = {oct},
+publisher = {},
+volume = {2008},
+number = {10},
+pages = {P10008},
+author = {Blondel, Vincent D and Guillaume, Jean-Loup and Lambiotte, Renaud and Lefebvre, Etienne},
+title = {Fast unfolding of communities in large networks},
+journal = {Journal of Statistical Mechanics: Theory and Experiment},
+abstract = {We propose a simple method to extract the community structure of large networks. Our method is a heuristic method that is based on modularity optimization. It is shown to outperform all other known community detection methods in terms of computation time. Moreover, the quality of the communities detected is very good, as measured by the so-called modularity. This is shown first by identifying language communities in a Belgian mobile phone network of 2 million customers and by analysing a web graph of 118 million nodes and more than one billion links. The accuracy of our algorithm is also verified on ad hoc modular networks.}
 }
 
+
 @inproceedings{breunig2000lof,
-  author    = {Breunig, M. M. and Kriegel, H.-P. and Ng, R. T. and Sander, J.},
-  title     = {{LOF}: identifying density-based local outliers},
-  booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
-  pages     = {93--104},
-  year      = {2000},
-  doi       = {10.1145/335191.335388}
+author = {Breunig, Markus M. and Kriegel, Hans-Peter and Ng, Raymond T. and Sander, J{\"o}rg},
+title = {LOF: identifying density-based local outliers},
+year = {2000},
+isbn = {1581132174},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/342009.335388},
+doi = {10.1145/342009.335388},
+abstract = {For many KDD applications, such as detecting criminal activities in E-commerce, finding the rare instances or the outliers, can be more interesting than finding the common patterns. Existing work in outlier detection regards being an outlier as a binary property. In this paper, we contend that for many scenarios, it is more meaningful to assign to each object a degree of being an outlier. This degree is called the local outlier factor (LOF) of an object. It is local in that the degree depends on how isolated the object is with respect to the surrounding neighborhood. We give a detailed formal analysis showing that LOF enjoys many desirable properties. Using real-world datasets, we demonstrate that LOF can be used to find outliers which appear to be meaningful, but can otherwise not be identified with existing approaches. Finally, a careful performance evaluation of our algorithm confirms we show that our approach of finding local outliers can be practical.},
+booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
+pages = {93–104},
+numpages = {12},
+keywords = {database mining, outlier detection},
+location = {Dallas, Texas, USA},
+series = {SIGMOD '00}
 }
 
 @inproceedings{broder1997resemblance,
-  author    = {Broder, A. Z.},
+  author    = {Broder, Andrei Z.},
   title     = {On the resemblance and containment of documents},
-  booktitle = {Proceedings of Compression and Complexity of SEQUENCES 1997},
+  booktitle = {Proceedings of Compression and Complexity of {SEQUENCES} 1997},
   publisher = {IEEE},
-  pages     = {21--29},
+  address   = {Salerno, Italy},
   year      = {1997},
+  month     = jun,
+  pages     = {21--29},
   doi       = {10.1109/SEQUEN.1997.666900}
 }
 
 @inproceedings{cao2014synchrotrap,
-  author    = {Cao, Q. and Yang, X. and Yu, J. and Palow, C.},
+  author    = {Cao, Qiang and Yang, Xiaowei and Yu, Jieqi and Palow, Christopher},
   title     = {Uncovering large groups of active malicious accounts in online social networks},
   booktitle = {Proceedings of the 2014 ACM SIGSAC Conference on Computer and Communications Security (CCS '14)},
-  pages     = {477--488},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
   year      = {2014},
+  month     = nov,
+  pages     = {477--488},
   doi       = {10.1145/2660267.2660269}
 }
 
 @article{chandola2009anomaly,
-  author  = {Chandola, V. and Banerjee, A. and Kumar, V.},
-  title   = {Anomaly detection: a survey},
-  journal = {ACM Computing Surveys},
-  volume  = {41},
-  number  = {3},
-  pages   = {15:1--15:58},
-  year    = {2009},
-  doi     = {10.1145/1541880.1541882}
+author = {Chandola, Varun and Banerjee, Arindam and Kumar, Vipin},
+title = {Anomaly detection: A survey},
+year = {2009},
+issue_date = {July 2009},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {41},
+number = {3},
+issn = {0360-0300},
+url = {https://doi.org/10.1145/1541880.1541882},
+doi = {10.1145/1541880.1541882},
+abstract = {Anomaly detection is an important problem that has been researched within diverse research areas and application domains. Many anomaly detection techniques have been specifically developed for certain application domains, while others are more generic. This survey tries to provide a structured and comprehensive overview of the research on anomaly detection. We have grouped existing techniques into different categories based on the underlying approach adopted by each technique. For each category we have identified key assumptions, which are used by the techniques to differentiate between normal and anomalous behavior. When applying a given technique to a particular domain, these assumptions can be used as guidelines to assess the effectiveness of the technique in that domain. For each category, we provide a basic anomaly detection technique, and then show how the different existing techniques in that category are variants of the basic technique. This template provides an easier and more succinct understanding of the techniques belonging to each category. Further, for each category, we identify the advantages and disadvantages of the techniques in that category. We also provide a discussion on the computational complexity of the techniques since it is an important issue in real application domains. We hope that this survey will provide a better understanding of the different directions in which research has been done on this topic, and how techniques developed in one area can be applied in domains for which they were not intended to begin with.},
+journal = {ACM Comput. Surv.},
+month = jul,
+articleno = {15},
+numpages = {58},
+keywords = {Anomaly detection, outlier detection}
 }
 
 @article{chawla2002smote,
-  author  = {Chawla, N. V. and Bowyer, K. W. and Hall, L. O. and Kegelmeyer, W. P.},
-  title   = {{SMOTE}: synthetic minority over-sampling technique},
-  journal = {Journal of Artificial Intelligence Research},
-  volume  = {16},
-  pages   = {321--357},
-  year    = {2002},
-  doi     = {10.1613/jair.953}
+author = {Chawla, Nitesh V. and Bowyer, Kevin W. and Hall, Lawrence O. and Kegelmeyer, W. Philip},
+title = {SMOTE: synthetic minority over-sampling technique},
+year = {2002},
+issue_date = {January 2002},
+publisher = {AI Access Foundation},
+address = {El Segundo, CA, USA},
+volume = {16},
+number = {1},
+issn = {1076-9757},
+abstract = {An approach to the construction of classifiers from imbalanced datasets is described. A dataset is imbalanced if the classification categories are not approximately equally represented. Often real-world data sets are predominately composed of "normal" examples with only a small percentage of "abnormal" or "interesting" examples. It is also the case that the cost of misclassifying an abnormal (interesting) example as a normal example is often much higher than the cost of the reverse error. Under-sampling of the majority (normal) class has been proposed as a good means of increasing the sensitivity of a classifier to the minority class. This paper shows that a combination of our method of oversampling the minority (abnormal)cla ss and under-sampling the majority (normal) class can achieve better classifier performance (in ROC space)tha n only under-sampling the majority class. This paper also shows that a combination of our method of over-sampling the minority class and under-sampling the majority class can achieve better classifier performance (in ROC space)t han varying the loss ratios in Ripper or class priors in Naive Bayes. Our method of over-sampling the minority class involves creating synthetic minority class examples. Experiments are performed using C4.5, Ripper and a Naive Bayes classifier. The method is evaluated using the area under the Receiver Operating Characteristic curve (AUC)and the ROC convex hull strategy.},
+journal = {J. Artif. Int. Res.},
+month = jun,
+pages = {321–357},
+numpages = {37}
 }
+
 
 @article{cohen1960kappa,
-  author  = {Cohen, J.},
-  title   = {A coefficient of agreement for nominal scales},
-  journal = {Educational and Psychological Measurement},
-  volume  = {20},
-  number  = {1},
-  pages   = {37--46},
-  year    = {1960},
-  doi     = {10.1177/001316446002000104}
-}
+author = {Jacob Cohen},
+title ={A Coefficient of Agreement for Nominal Scales},
+
+journal = {Educational and Psychological Measurement},
+volume = {20},
+number = {1},
+pages = {37-46},
+year = {1960},
+doi = {10.1177/001316446002000104},
+
+url = {https://doi.org/10.1177/001316446002000104},}
 
 @inproceedings{cohen1995ripper,
-  author    = {Cohen, W. W.},
-  title     = {Fast effective rule induction},
-  booktitle = {Machine Learning: Proceedings of the Twelfth International Conference (ICML 1995)},
-  publisher = {Morgan Kaufmann},
-  pages     = {115--123},
-  year      = {1995},
-  doi       = {10.1016/B978-1-55860-377-6.50023-2}
+  author = {Cohen, William W.},
+title = {Fast effective rule induction},
+year = {1995},
+isbn = {1558603778},
+publisher = {Morgan Kaufmann Publishers Inc.},
+address = {San Francisco, CA, USA},
+booktitle = {Proceedings of the Twelfth International Conference on International Conference on Machine Learning},
+pages = {115–123},
+numpages = {9},
+location = {Tahoe City, California, USA},
+series = {ICML'95}
 }
 
 @article{dawid1979em,
-  author  = {Dawid, A. P. and Skene, A. M.},
-  title   = {Maximum likelihood estimation of observer error-rates using the {EM} algorithm},
-  journal = {Journal of the Royal Statistical Society: Series C (Applied Statistics)},
-  volume  = {28},
-  number  = {1},
-  pages   = {20--28},
-  year    = {1979},
-  doi     = {10.2307/2346806}
+    author = {Dawid, A. P. and Skene, A. M.},
+    title = {Maximum Likelihood Estimation of Observer Error-Rates Using the EM Algorithm},
+    journal = {Journal of the Royal Statistical Society Series C: Applied Statistics},
+    volume = {28},
+    number = {1},
+    pages = {20-28},
+    year = {1979},
+    month = {03},
+    abstract = {In compiling a patient record many facets are subject to errors of measurement. A model is presented which allows individual error-rates to be estimated for polytomous facets even when the patient’s “true” response is not available. The EM algorithm is shown to provide a slow but sure way of obtaining maximum likelihood estimates of the parameters of interest. Some preliminary experience is reported and the limitations of the method are described.},
+    issn = {0035-9254},
+    doi = {10.2307/2346806},
+    url = {https://doi.org/10.2307/2346806},
 }
 
 @inproceedings{elkan2008pu,
-  author    = {Elkan, C. and Noto, K.},
-  title     = {Learning classifiers from only positive and unlabeled data},
-  booktitle = {Proceedings of the 14th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD '08)},
-  pages     = {213--220},
-  year      = {2008},
-  doi       = {10.1145/1401890.1401920}
+author = {Elkan, Charles and Noto, Keith},
+title = {Learning classifiers from only positive and unlabeled data},
+year = {2008},
+isbn = {9781605581934},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/1401890.1401920},
+doi = {10.1145/1401890.1401920},
+abstract = {The input to an algorithm that learns a binary classifier normally consists of two sets of examples, where one set consists of positive examples of the concept to be learned, and the other set consists of negative examples. However, it is often the case that the available training data are an incomplete set of positive examples, and a set of unlabeled examples, some of which are positive and some of which are negative. The problem solved in this paper is how to learn a standard binary classifier given a nontraditional training set of this nature.Under the assumption that the labeled examples are selected randomly from the positive examples, we show that a classifier trained on positive and unlabeled examples predicts probabilities that differ by only a constant factor from the true conditional probabilities of being positive. We show how to use this result in two different ways to learn a classifier from a nontraditional training set. We then apply these two new methods to solve a real-world problem: identifying protein records that should be included in an incomplete specialized molecular biology database. Our experiments in this domain show that models trained using the new methods perform better than the current state-of-the-art biased SVM method for learning from positive and unlabeled examples.},
+booktitle = {Proceedings of the 14th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+pages = {213–220},
+numpages = {8},
+keywords = {unlabeled examples, text mining, supervised learning, bioinformatics},
+location = {Las Vegas, Nevada, USA},
+series = {KDD '08}
 }
 
 @inproceedings{ester1996dbscan,
-  author    = {Ester, M. and Kriegel, H.-P. and Sander, J. and Xu, X.},
+  author    = {Ester, Martin and Kriegel, Hans-Peter and Sander, J{\"o}rg and Xu, Xiaowei},
   title     = {A density-based algorithm for discovering clusters in large spatial databases with noise},
   booktitle = {Proceedings of the Second International Conference on Knowledge Discovery and Data Mining (KDD-96)},
-  editor    = {Simoudis, E. and Han, J. and Fayyad, U. M.},
   publisher = {AAAI Press},
-  pages     = {226--231},
-  year      = {1996}
+  address   = {Portland, OR, USA},
+  year      = {1996},
+  pages     = {226--231}
 }
 
 @article{ferrara2016bots,
-  author  = {Ferrara, E. and Varol, O. and Davis, C. and Menczer, F. and Flammini, A.},
-  title   = {The rise of social bots},
-  journal = {Communications of the ACM},
-  volume  = {59},
-  number  = {7},
-  pages   = {96--104},
-  year    = {2016},
-  doi     = {10.1145/2818717}
+author = {Ferrara, Emilio and Varol, Onur and Davis, Clayton and Menczer, Filippo and Flammini, Alessandro},
+title = {The rise of social bots},
+year = {2016},
+issue_date = {July 2016},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {59},
+number = {7},
+issn = {0001-0782},
+url = {https://doi.org/10.1145/2818717},
+doi = {10.1145/2818717},
+abstract = {Today's social bots are sophisticated and sometimes menacing. Indeed, their presence can endanger online ecosystems as well as our society.},
+journal = {Commun. ACM},
+month = jun,
+pages = {96–104},
+numpages = {9}
 }
 
 @article{giglietto2020village,
-  author  = {Giglietto, F. and Righetti, N. and Rossi, L. and Marino, G.},
-  title   = {It takes a village to manipulate the media: coordinated link sharing behavior during 2018 and 2019 {Italian} elections},
-  journal = {Information, Communication \& Society},
-  volume  = {23},
-  number  = {6},
-  pages   = {867--891},
-  year    = {2020},
-  doi     = {10.1080/1369118X.2020.1739732}
-}
+author = {Giglietto, Fabio and Righetti, Nicola and Rossi, Luca and Marino, Giada},
+title = {It takes a village to manipulate the media: coordinated link sharing behavior during 2018 and 2019 Italian elections},
+journal = {Information, Communication \& Society},
+volume = {23},
+number = {6},
+pages = {867--891},
+year = {2020},
+publisher = {Routledge},
+doi = {10.1080/1369118X.2020.1739732},
+
+
+url = {https://doi.org/10.1080/1369118X.2020.1739732},}
 
 @article{giglietto2021coornet,
-  author  = {Giglietto, F. and Righetti, N. and Rossi, L. and Marino, G.},
-  title   = {{CooRnet}: an integrated approach to surface problematic content, malicious actors, and coordinated networks},
-  journal = {AoIR Selected Papers of Internet Research},
-  volume  = {2021},
-  year    = {2021},
-  doi     = {10.5210/spir.v2021i0.12170}
+  author   = {Giglietto, Fabio and Righetti, Nicola and Rossi, Luca and Marino, Giada},
+  title    = {{CooRnet}: an integrated approach to surface problematic content, malicious actors, and coordinated networks},
+  journal  = {AoIR Selected Papers of Internet Research},
+  volume   = {2021},
+  year     = {2021},
+  month    = sep,
+  doi      = {10.5210/spir.v2021i0.12170},
+  url      = {https://spir.aoir.org/ojs/index.php/spir/article/view/12170},
+  abstract = {As much as the field of mis/disinformation studies flourished during the last few years, the efforts to measure its prevalence and effects are often hindered or significantly limited by the fuzziness of the phenomenon under study. Differently from approaches based on sole content or actors detection, the authors implement an integrated approach to understand the interplay between manipulative actors, deceptive behavior, and harmful content. To do so, the authors present a study on patterns of coordinated activity on Facebook (named “Coordinated Link Sharing Behavior”) during the first and second waves of the COVID-19 pandemic in Italy. Coordinated Link Sharing Behavior” (CLSB) refers to the coordinated shares of the same news article in a very short timeframe by networks of pages, groups, and verified public profiles. CLSB is a strategy used to boost the reach of content by gaming algorithms that govern the distribution of posts. Additionally, this coordinated activity has been proven to be consistently associated with the spread of problematic information before the 2018 and 2019 Italian elections. In this paper, the authors devote specific attention to discuss the methodology and tool employed in the context of existing literature on mis/disinformation as well as to present the results of the case study.}
 }
 
-@article{gilardi2023chatgpt,
-  author  = {Gilardi, F. and Alizadeh, M. and Kubli, M.},
-  title   = {{ChatGPT} outperforms crowd workers for text-annotation tasks},
-  journal = {Proceedings of the National Academy of Sciences},
-  volume  = {120},
-  number  = {30},
-  pages   = {e2305016120},
-  year    = {2023},
-  doi     = {10.1073/pnas.2305016120}
-}
 
 @inproceedings{greene2010tracking,
-  author    = {Greene, D. and Doyle, D. and Cunningham, P.},
-  title     = {Tracking the evolution of communities in dynamic social networks},
-  booktitle = {2010 International Conference on Advances in Social Networks Analysis and Mining (ASONAM)},
+  author={Greene, Derek and Doyle, Dónal and Cunningham, Pádraig},
+  booktitle={2010 International Conference on Advances in Social Networks Analysis and Mining}, 
+  title={Tracking the Evolution of Communities in Dynamic Social Networks}, 
+  year={2010},
+  pages={176-183},
+  keywords={Communities;Heuristic algorithms;Benchmark testing;Social network services;Partitioning algorithms;Merging;Mobile communication;social network analysis;community finding;dynamic networks},
+  doi={10.1109/ASONAM.2010.17},
   publisher = {IEEE},
-  pages     = {176--183},
-  year      = {2010},
-  doi       = {10.1109/ASONAM.2010.17}
+  address   = {Piscataway, NJ, USA}
 }
 
 @article{guyon2003selection,
@@ -238,172 +317,268 @@
 }
 
 @inproceedings{han2018coteaching,
-  author    = {Han, B. and Yao, Q. and Yu, X. and Niu, G. and Xu, M. and Hu, W. and Tsang, I. and Sugiyama, M.},
-  title     = {Co-teaching: robust training of deep neural networks with extremely noisy labels},
-  booktitle = {Advances in Neural Information Processing Systems 31 (NeurIPS 2018)},
-  year      = {2018}
+author = {Han, Bo and Yao, Quanming and Yu, Xingrui and Niu, Gang and Xu, Miao and Hu, Weihua and Tsang, Ivor W. and Sugiyama, Masashi},
+title = {Co-teaching: robust training of deep neural networks with extremely noisy labels},
+year = {2018},
+publisher = {Curran Associates Inc.},
+address = {Red Hook, NY, USA},
+abstract = {Deep learning with noisy labels is practically challenging, as the capacity of deep models is so high that they can totally memorize these noisy labels sooner or later during training. Nonetheless, recent studies on the memorization effects of deep neural networks show that they would first memorize training data of clean labels and then those of noisy labels. Therefore in this paper, we propose a new deep learning paradigm called "Co-teaching" for combating with noisy labels. Namely, we train two deep neural networks simultaneously, and let them teach each other given every mini-batch: firstly, each network feeds forward all data and selects some data of possibly clean labels; secondly, two networks communicate with each other what data in this mini-batch should be used for training; finally, each network back propagates the data selected by its peer network and updates itself. Empirical results on noisy versions of MNIST, CIFAR-10 and CIFAR-100 demonstrate that Co-teaching is much superior to the state-of-the-art methods in the robustness of trained deep models.},
+booktitle = {Proceedings of the 32nd International Conference on Neural Information Processing Systems},
+pages = {8536–8546},
+numpages = {11},
+location = {Montr{\'e}al, Canada},
+series = {NIPS'18}
 }
 
 @article{he2009imbalanced,
-  author  = {He, H. and Garcia, E. A.},
-  title   = {Learning from imbalanced data},
-  journal = {IEEE Transactions on Knowledge and Data Engineering},
-  volume  = {21},
-  number  = {9},
-  pages   = {1263--1284},
-  year    = {2009},
-  doi     = {10.1109/TKDE.2008.239}
-}
+ author={He, Haibo and Garcia, Edwardo A.},
+  journal={IEEE Transactions on Knowledge and Data Engineering}, 
+  title={Learning from Imbalanced Data}, 
+  year={2009},
+  volume={21},
+  number={9},
+  pages={1263-1284},
+  keywords={Availability;Large-scale systems;Surveillance;Data security;IP networks;Finance;Data analysis;Decision making;Data engineering;Knowledge representation;Imbalanced learning;classification;sampling methods;cost-sensitive learning;kernel-based learning;active learning;assessment metrics.},
+  doi={10.1109/TKDE.2008.239}}
 
 @article{horvitz1952sampling,
-  author  = {Horvitz, D. G. and Thompson, D. J.},
-  title   = {A generalization of sampling without replacement from a finite universe},
-  journal = {Journal of the American Statistical Association},
-  volume  = {47},
-  number  = {260},
-  pages   = {663--685},
-  year    = {1952},
-  doi     = {10.1080/01621459.1952.10483446}
+author = {Horvitz, D. G. and Thompson, D. J.},
+title = {A Generalization of Sampling Without Replacement from a Finite Universe},
+journal = {Journal of the American Statistical Association},
+volume = {47},
+number = {260},
+pages = {663--685},
+year = {1952},
+publisher = {Taylor \& Francis},
+doi = {10.1080/01621459.1952.10483446},
+
+
+URL = { 
+    
+        https://doi.org/10.1080/01621459.1952.10483446
+    
+    
+
+}
 }
 
 @article{hubert1985partitions,
-  author  = {Hubert, L. and Arabie, P.},
-  title   = {Comparing partitions},
-  journal = {Journal of Classification},
-  volume  = {2},
-  number  = {1},
-  pages   = {193--218},
-  year    = {1985},
-  doi     = {10.1007/BF01908075}
+  author    = {Hubert, Lawrence and Arabie, Phipps},
+  title     = {Comparing partitions},
+  journal   = {Journal of Classification},
+  year      = {1985},
+  month     = dec,
+  volume    = {2},
+  number    = {1},
+  pages     = {193--218},
+  issn      = {1432-1343},
+  doi       = {10.1007/BF01908075},
+  url       = {https://doi.org/10.1007/BF01908075}
 }
 
 @inproceedings{kaufman2011leakage,
-  author    = {Kaufman, S. and Rosset, S. and Perlich, C.},
-  title     = {Leakage in data mining: formulation, detection, and avoidance},
-  booktitle = {Proceedings of the 17th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD '11)},
-  pages     = {556--563},
-  year      = {2011},
-  doi       = {10.1145/2020408.2020496}
+author = {Kaufman, Shachar and Rosset, Saharon and Perlich, Claudia},
+title = {Leakage in data mining: formulation, detection, and avoidance},
+year = {2011},
+isbn = {9781450308137},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/2020408.2020496},
+doi = {10.1145/2020408.2020496},
+abstract = {Deemed "one of the top ten data mining mistakes", leakage is essentially the introduction of information about the data mining target, which should not be legitimately available to mine from. In addition to our own industry experience with real-life projects, controversies around several major public data mining competitions held recently such as the INFORMS 2010 Data Mining Challenge and the IJCNN 2011 Social Network Challenge are evidence that this issue is as relevant today as it has ever been. While acknowledging the importance and prevalence of leakage in both synthetic competitions and real-life data mining projects, existing literature has largely left this idea unexplored. What little has been said turns out not to be broad enough to cover more complex cases of leakage, such as those where the classical i.i.d. assumption is violated, that have been recently documented. In our new approach, these cases and others are explained by explicitly defining modeling goals and analyzing the broader framework of the data mining problem. The resulting definition enables us to derive general methodology for dealing with the issue. We show that it is possible to avoid leakage with a simple specific approach to data management followed by what we call a learn-predict separation, and present several ways of detecting leakage when the modeler has no control over how the data have been collected.},
+booktitle = {Proceedings of the 17th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+pages = {556–563},
+numpages = {8},
+keywords = {data mining, leakage, predictive modeling, statistical inference},
+location = {San Diego, California, USA},
+series = {KDD '11}
 }
+
+
 
 @inproceedings{kleppmann2024bluesky,
-  author    = {Kleppmann, M. and Frazee, P. and Gold, J. and Graber, J. and Holmgren, D. and Ivy, D. and Johnson, J. and Newbold, B. and Volpert, J.},
-  title     = {Bluesky and the {AT} Protocol: usable decentralized social media},
-  booktitle = {Proceedings of the ACM CoNEXT-2024 Workshop on the Decentralization of the Internet},
-  pages     = {1--7},
-  year      = {2024},
-  doi       = {10.1145/3694809.3700740}
+author = {Kleppmann, Martin and Frazee, Paul and Gold, Jake and Graber, Jay and Holmgren, Daniel and Ivy, Devin and Johnson, Jeromy and Newbold, Bryan and Volpert, Jaz},
+title = {Bluesky and the AT Protocol: Usable Decentralized Social Media},
+year = {2024},
+isbn = {9798400712524},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3694809.3700740},
+doi = {10.1145/3694809.3700740},
+abstract = {Bluesky is a new social network built upon the AT Protocol, a decentralized foundation for public social media. It was launched in private beta in February 2023, and has grown to over 10 million registered users by October 2024. In this paper we introduce the architecture of Bluesky and the AT Protocol, and explain how the technical design of Bluesky is informed by our goals: to enable decentralization by having multiple interoperable providers for every part of the system; to make it easy for users to switch providers; to give users agency over the content they see; and to provide a simple user experience that does not burden users with complexity arising from the system's decentralized nature. The system's openness allows anybody to contribute to content moderation and community management, and we invite the research community to use Bluesky as a dataset and testing ground for new approaches in social media moderation.},
+booktitle = {Proceedings of the ACM Conext-2024 Workshop on the Decentralization of the Internet},
+pages = {1–7},
+numpages = {7},
+keywords = {decentralization, federation, social networks},
+location = {Los Angeles, CA, USA},
+series = {DIN '24}
 }
+
+
 
 @article{landis1977agreement,
-  author  = {Landis, J. R. and Koch, G. G.},
-  title   = {The measurement of observer agreement for categorical data},
-  journal = {Biometrics},
-  volume  = {33},
-  number  = {1},
-  pages   = {159--174},
-  year    = {1977},
-  doi     = {10.2307/2529310}
+ ISSN = {0006341X, 15410420},
+ URL = {http://www.jstor.org/stable/2529310},
+ abstract = {This paper presents a general statistical methodology for the analysis of multivariate categorical data arising from observer reliability studies. The procedure essentially involves the construction of functions of the observed proportions which are directed at the extent to which the observers agree among themselves and the construction of test statistics for hypotheses involving these functions. Tests for interobserver bias are presented in terms of first-order marginal homogeneity and measures of interobserver agreement are developed as generalized kappa-type statistics. These procedures are illustrated with a clinical diagnosis example from the epidemiological literature.},
+ author = {J. Richard Landis and Gary G. Koch},
+ journal = {Biometrics},
+ number = {1},
+ pages = {159--174},
+ publisher = {International Biometric Society},
+ title = {The Measurement of Observer Agreement for Categorical Data},
+ urldate = {2026-12-13},
+ volume = {33},
+ year = {1977}
 }
 
+
 @inproceedings{liu2008isolation,
-  author    = {Liu, F. T. and Ting, K. M. and Zhou, Z.-H.},
-  title     = {Isolation forest},
-  booktitle = {2008 Eighth IEEE International Conference on Data Mining (ICDM)},
-  pages     = {413--422},
-  year      = {2008},
-  doi       = {10.1109/ICDM.2008.17}
+  author={Liu, Fei Tony and Ting, Kai Ming and Zhou, Zhi-Hua},
+  booktitle={2008 Eighth IEEE International Conference on Data Mining}, 
+  title={Isolation Forest}, 
+  year={2008},
+  pages={413-422},
+  keywords={Application software;Credit cards;Detectors;Constraint optimization;Data mining;Information technology;Laboratories;Isolation technology;Performance evaluation;Astronomy;anomaly detection;outlier detection;novelty detection;isolation forest;binary trees;model based},
+  doi={10.1109/ICDM.2008.17},
+  publisher = {IEEE},
+  address   = {Piscataway, NJ, USA}
 }
 
 @inproceedings{luceri2024unmasking,
-  author    = {Luceri, L. and Pant{\`e}, V. and Burghardt, K. and Ferrara, E.},
-  title     = {Unmasking the web of deceit: uncovering coordinated activity to expose information operations on {Twitter}},
-  booktitle = {Proceedings of the ACM Web Conference 2024 (WWW '24)},
-  pages     = {2530--2541},
-  year      = {2024},
-  doi       = {10.1145/3589334.3645529}
+author = {Luceri, Luca and Pant{\`e}, Valeria and Burghardt, Keith and Ferrara, Emilio},
+title = {Unmasking the Web of Deceit: Uncovering Coordinated Activity to Expose Information Operations on Twitter},
+year = {2024},
+isbn = {9798400701719},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3589334.3645529},
+doi = {10.1145/3589334.3645529},
+abstract = {Social media platforms, particularly Twitter, have become pivotal arenas for influence campaigns, often orchestrated by state-sponsored information operations (IOs). This paper delves into the detection of key players driving IOs by employing similarity graphs constructed from behavioral pattern data. We unveil that well-known, yet underutilized network properties can help accurately identify coordinated IO drivers. Drawing from a comprehensive dataset of 49 million tweets from six countries, which includes multiple verified IOs, our study reveals that traditional network filtering techniques do not consistently pinpoint IO drivers across campaigns. We first propose a framework based on node pruning that emerges superior, particularly when combining multiple behavioral indicators across different networks. Then, we introduce a supervised machine learning model that harnesses a vector representation of the fused similarity network. This model, which boasts a precision exceeding 0.95, adeptly classifies IO drivers on a global scale and reliably forecasts their temporal engagements. Our findings are crucial in the fight against deceptive influence campaigns on social media, helping us better understand and detect them.},
+booktitle = {Proceedings of the ACM Web Conference 2024},
+pages = {2530–2541},
+numpages = {12},
+keywords = {inauthentic coordinated behaviors, influence campaigns, information operations, social media},
+location = {Singapore, Singapore},
+series = {WWW '24}
 }
 
 @article{magelinski2022synchronized,
-  author  = {Magelinski, T. and Ng, L. H. X. and Carley, K. M.},
-  title   = {A synchronized action framework for detection of coordination on social media},
-  journal = {Journal of Online Trust and Safety},
-  volume  = {1},
-  number  = {2},
-  year    = {2022},
-  doi     = {10.54501/jots.v1i2.30}
+  author   = {Magelinski, Thomas and Ng, Lynnette and Carley, Kathleen},
+  title    = {A synchronized action framework for detection of coordination on social media},
+  journal  = {Journal of Online Trust and Safety},
+  year     = {2022},
+  month    = feb,
+  volume   = {1},
+  number   = {2},
+  doi      = {10.54501/jots.v1i2.30},
+  url      = {https://tsjournal.org/index.php/jots/article/view/30}
 }
 
 @article{mao2022sybilhunter,
-  author  = {Mao, J. and Li, X. and Luo, X. and Lin, Q.},
-  title   = {{SybilHunter}: hybrid graph-based sybil detection by aggregating user behaviors},
-  journal = {Neurocomputing},
-  volume  = {500},
-  pages   = {295--306},
-  year    = {2022},
-  doi     = {10.1016/j.neucom.2021.07.106}
+title = {SybilHunter: Hybrid graph-based sybil detection by aggregating user behaviors},
+journal = {Neurocomputing},
+volume = {500},
+pages = {295-306},
+year = {2022},
+issn = {0925-2312},
+doi = {https://doi.org/10.1016/j.neucom.2021.07.106},
+url = {https://www.sciencedirect.com/science/article/pii/S0925231222006373},
+author = {Jian Mao and Xiang Li and Xiling Luo and Qixiao Lin},
+keywords = {Graph processing, Online social network, Sybil attack, Trust model},
+abstract = {Nowadays, online social networks (OSNs) support users in sharing their information and providing valuable data for various applications, e.g., rating and recommendation systems, search engine systems, etc. In such online social network-based applications, information quality is essential. However, the easy-to-use interactive user interfaces and free publication mechanisms facilitate malicious users to launch Sybil Attacks. They create fake identities, pollute user-generated content, and cause server information quality problems, such as buzz, rumor, spam, etc. Most existing graph-based sybil detection approaches only consider the static graph structure features and heavily rely on the prior knowledge of labeled nodes. “Limited-attack-edge” assumption, the critical assumption of these approaches has been proved invalid in many scenarios. In this paper, we propose SybilHunter, a hybrid graph-based sybil detection approach by aggregating user social behavior patterns. Our approach refines the OSN structure, quantifies nodes’ similarity according to the dynamic user behavior features to evaluate user pairs’ trustworthiness and consistency. Then it constructs a weighted-strong-social (WSS) graph, based on which SybilHunter outputs sybil nodes. We simulate and evaluate our approach under a Weibo dataset. The AUC of SybilHunter achieves 0.945, which is significantly higher than typical graph-based sybil detection methods, such as SybilRank, SybilWalk, etc.}
 }
 
 @inproceedings{niculescu2005calibration,
-  author    = {Niculescu-Mizil, A. and Caruana, R.},
-  title     = {Predicting good probabilities with supervised learning},
-  booktitle = {Proceedings of the 22nd International Conference on Machine Learning (ICML '05)},
-  pages     = {625--632},
-  year      = {2005},
-  doi       = {10.1145/1102351.1102430}
+author = {Niculescu-Mizil, Alexandru and Caruana, Rich},
+title = {Predicting good probabilities with supervised learning},
+year = {2005},
+isbn = {1595931805},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/1102351.1102430},
+doi = {10.1145/1102351.1102430},
+abstract = {We examine the relationship between the predictions made by different learning algorithms and true posterior probabilities. We show that maximum margin methods such as boosted trees and boosted stumps push probability mass away from 0 and 1 yielding a characteristic sigmoid shaped distortion in the predicted probabilities. Models such as Naive Bayes, which make unrealistic independence assumptions, push probabilities toward 0 and 1. Other models such as neural nets and bagged trees do not have these biases and predict well calibrated probabilities. We experiment with two ways of correcting the biased probabilities predicted by some learning methods: Platt Scaling and Isotonic Regression. We qualitatively examine what kinds of distortions these calibration methods are suitable for and quantitatively examine how much data they need to be effective. The empirical results show that after calibration boosted trees, random forests, and SVMs predict the best probabilities.},
+booktitle = {Proceedings of the 22nd International Conference on Machine Learning},
+pages = {625–632},
+numpages = {8},
+location = {Bonn, Germany},
+series = {ICML '05}
 }
 
+
+
 @inproceedings{nizzoli2021uk,
-  author    = {Nizzoli, L. and Tardelli, S. and Avvenuti, M. and Cresci, S. and Tesconi, M.},
-  title     = {Coordinated behavior on social media in 2019 {UK} general election},
+  author   = {Nizzoli, Leonardo and Tardelli, Serena and Avvenuti, Marco and Cresci, Stefano and Tesconi, Maurizio},
+  title    = {Coordinated behavior on social media in 2019 {UK} general election},
   booktitle = {Proceedings of the International AAAI Conference on Web and Social Media (ICWSM)},
-  volume    = {15},
-  pages     = {443--454},
-  year      = {2021},
-  doi       = {10.1609/icwsm.v15i1.18074}
+  year     = {2021},
+  month    = may,
+  volume   = {15},
+  pages    = {443--454},
+  doi      = {10.1609/icwsm.v15i1.18074},
+  url      = {https://ojs.aaai.org/index.php/ICWSM/article/view/18074},
+  publisher = {AAAI Press},
+  address   = {Palo Alto, CA, USA}
 }
 
 @inproceedings{pacheco2021uncovering,
-  author    = {Pacheco, D. and Hui, P.-M. and Torres-Lugo, C. and Truong, B. T. and Flammini, A. and Menczer, F.},
-  title     = {Uncovering coordinated networks on social media: methods and case studies},
+  author   = {Pacheco, Diogo and Hui, Pik-Mai and Torres-Lugo, Christopher and Truong, Bao Tran and Flammini, Alessandro and Menczer, Filippo},
+  title    = {Uncovering coordinated networks on social media: methods and case studies},
   booktitle = {Proceedings of the International AAAI Conference on Web and Social Media (ICWSM)},
-  volume    = {15},
-  pages     = {455--466},
-  year      = {2021},
-  doi       = {10.1609/icwsm.v15i1.18075}
+  year     = {2021},
+  month    = may,
+  volume   = {15},
+  pages    = {455--466},
+  doi      = {10.1609/icwsm.v15i1.18075},
+  url      = {https://ojs.aaai.org/index.php/ICWSM/article/view/18075},
+  publisher = {AAAI Press},
+  address   = {Palo Alto, CA, USA}
 }
 
 @article{palla2007evolution,
-  author  = {Palla, G. and Barab{\'a}si, A.-L. and Vicsek, T.},
-  title   = {Quantifying social group evolution},
-  journal = {Nature},
-  volume  = {446},
-  number  = {7136},
-  pages   = {664--667},
-  year    = {2007},
-  doi     = {10.1038/nature05670}
+  author   = {Palla, Gergely and Barab{\'a}si, Albert-L{\'a}szl{\'o} and Vicsek, Tam{\'a}s},
+  title    = {Quantifying social group evolution},
+  journal  = {Nature},
+  year     = {2007},
+  month    = apr,
+  volume   = {446},
+  number   = {7136},
+  pages    = {664--667},
+  issn     = {1476-4687},
+  doi      = {10.1038/nature05670},
+  url      = {https://doi.org/10.1038/nature05670}
 }
 
 @incollection{platt1999probabilistic,
-  author    = {Platt, J. C.},
+  author    = {Platt, John C.},
   title     = {Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods},
   booktitle = {Advances in Large Margin Classifiers},
-  editor    = {Smola, A. J. and Bartlett, P. and Sch{\"o}lkopf, B. and Schuurmans, D.},
+  editor    = {Smola, Alexander J. and Bartlett, Peter and Sch{\"o}lkopf, Bernhard and Schuurmans, Dale},
   publisher = {MIT Press},
-  pages     = {61--74},
-  year      = {1999}
+  address   = {Cambridge, MA, USA},
+  year      = {1999},
+  pages     = {61--74}
 }
 
 @article{ratner2017snorkel,
-  author  = {Ratner, A. and Bach, S. H. and Ehrenberg, H. and Fries, J. and Wu, S. and R{\'e}, C.},
-  title   = {Snorkel: rapid training data creation with weak supervision},
-  journal = {Proceedings of the VLDB Endowment},
-  volume  = {11},
-  number  = {3},
-  pages   = {269--282},
-  year    = {2017},
-  doi     = {10.14778/3157794.3157797}
+  author = {Ratner, Alexander and Bach, Stephen H. and Ehrenberg, Henry and Fries, Jason and Wu, Sen and R{\'e}, Christopher},
+title = {Snorkel: rapid training data creation with weak supervision},
+year = {2017},
+issue_date = {November 2017},
+publisher = {VLDB Endowment},
+volume = {11},
+number = {3},
+issn = {2150-8097},
+url = {https://doi.org/10.14778/3157794.3157797},
+doi = {10.14778/3157794.3157797},
+abstract = {Labeling training data is increasingly the largest bottleneck in deploying machine learning systems. We present Snorkel, a first-of-its-kind system that enables users to train state-of-the-art models without hand labeling any training data. Instead, users write labeling functions that express arbitrary heuristics, which can have unknown accuracies and correlations. Snorkel denoises their outputs without access to ground truth by incorporating the first end-to-end implementation of our recently proposed machine learning paradigm, data programming. We present a flexible interface layer for writing labeling functions based on our experience over the past year collaborating with companies, agencies, and research labs. In a user study, subject matter experts build models 2.8X faster and increase predictive performance an average 45.5\% versus seven hours of hand labeling. We study the modeling tradeoffs in this new setting and propose an optimizer for automating tradeoff decisions that gives up to 1.8X speedup per pipeline execution. In two collaborations, with the U.S. Department of Veterans Affairs and the U.S. Food and Drug Administration, and on four open-source text and image data sets representative of other deployments, Snorkel provides 132\% average improvements to predictive performance over prior heuristic approaches and comes within an average 3.60\% of the predictive performance of large hand-curated training sets.},
+journal = {Proc. VLDB Endow.},
+month = nov,
+pages = {269–282},
+numpages = {14}
 }
+
+
 
 @misc{righetti2026coortweet,
   author       = {Righetti, N. and Balluff, P.},
@@ -422,320 +597,485 @@
   publisher = {IOS Press},
   pages     = {57--68},
   year      = {2025},
-  doi       = {10.3233/FAIA250576}
+  doi       = {10.3233/FAIA250576},
+  address   = {Amsterdam}
 }
 
 @article{rossetti2018dynamic,
-  author  = {Rossetti, G. and Cazabet, R.},
-  title   = {Community discovery in dynamic networks: a survey},
-  journal = {ACM Computing Surveys},
-  volume  = {51},
-  number  = {2},
-  pages   = {35:1--35:37},
-  year    = {2018},
-  doi     = {10.1145/3172867}
+author = {Rossetti, Giulio and Cazabet, R{\'e}my},
+title = {Community Discovery in Dynamic Networks: A Survey},
+year = {2018},
+issue_date = {March 2019},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {51},
+number = {2},
+issn = {0360-0300},
+url = {https://doi.org/10.1145/3172867},
+doi = {10.1145/3172867},
+abstract = {Several research studies have shown that complex networks modeling real-world phenomena are characterized by striking properties: (i) they are organized according to community structure, and (ii) their structure evolves with time. Many researchers have worked on methods that can efficiently unveil substructures in complex networks, giving birth to the field of community discovery. A novel and fascinating problem started capturing researcher interest recently: the identification of evolving communities. Dynamic networks can be used to model the evolution of a system: nodes and edges are mutable, and their presence, or absence, deeply impacts the community structure that composes them.This survey aims to present the distinctive features and challenges of dynamic community discovery and propose a classification of published approaches. As a “user manual,” this work organizes state-of-the-art methodologies into a taxonomy, based on their rationale, and their specific instantiation. Given a definition of network dynamics, desired community characteristics, and analytical needs, this survey will support researchers to identify the set of approaches that best fit their needs. The proposed classification could also help researchers choose in which direction to orient their future research.},
+journal = {ACM Comput. Surv.},
+month = feb,
+articleno = {35},
+numpages = {37},
+keywords = {temporal networks, community discovery, Dynamic networks}
 }
 
+
+
 @techreport{settles2009active,
-  author      = {Settles, B.},
-  title       = {Active Learning Literature Survey},
+  author      = {Settles, Burr},
+  title       = {Active learning literature survey},
+  institution = {University of Wisconsin--Madison},
   type        = {Computer Sciences Technical Report},
   number      = {1648},
-  institution = {University of Wisconsin--Madison},
   year        = {2009}
 }
 
 @article{tardelli2024temporal,
-  author  = {Tardelli, S. and Nizzoli, L. and Tesconi, M. and Conti, M. and Nakov, P. and Da San Martino, G. and Cresci, S.},
-  title   = {Temporal dynamics of coordinated online behavior: stability, archetypes, and influence},
-  journal = {Proceedings of the National Academy of Sciences},
-  volume  = {121},
-  number  = {20},
-  pages   = {e2307038121},
-  year    = {2024},
-  doi     = {10.1073/pnas.2307038121}
-}
+author = {Serena Tardelli  and Leonardo Nizzoli  and Maurizio Tesconi  and Mauro Conti  and Preslav Nakov  and Giovanni Da San Martino  and Stefano Cresci },
+title = {Temporal dynamics of coordinated online behavior: Stability, archetypes, and influence},
+journal = {Proceedings of the National Academy of Sciences},
+volume = {121},
+number = {20},
+pages = {e2307038121},
+year = {2024},
+doi = {10.1073/pnas.2307038121},
+URL = {https://www.pnas.org/doi/abs/10.1073/pnas.2307038121},
+eprint = {https://www.pnas.org/doi/pdf/10.1073/pnas.2307038121},
+abstract = {Large-scale online campaigns, malicious or otherwise, require a significant degree of coordination among participants, which sparked interest in the study of coordinated online behavior. State-of-the-art methods for detecting coordinated behavior perform static analyses, disregarding the temporal dynamics of coordination. Here, we carry out a dynamic analysis of coordinated behavior. To reach our goal, we build a multiplex temporal network and we perform dynamic community detection to identify groups of users that exhibited coordinated behaviors in time. We find that i) coordinated communities (CCs) feature variable degrees of temporal instability; ii) dynamic analyses are needed to account for such instability, and results of static analyses can be unreliable and scarcely representative of unstable communities; iii) some users exhibit distinct archetypal behaviors that have important practical implications; iv) content and network characteristics contribute to explaining why users leave and join CCs. Our results demonstrate the advantages of dynamic analyses and open up new directions of research on the unfolding of online debates, on the strategies of CCs, and on the patterns of online influence.}}
+
 
 @article{tax2004svdd,
-  author  = {Tax, D. M. J. and Duin, R. P. W.},
-  title   = {Support vector data description},
-  journal = {Machine Learning},
-  volume  = {54},
-  number  = {1},
-  pages   = {45--66},
-  year    = {2004},
-  doi     = {10.1023/B:MACH.0000008084.60811.49}
+  author   = {Tax, David M. J. and Duin, Robert P. W.},
+  title    = {Support vector data description},
+  journal  = {Machine Learning},
+  year     = {2004},
+  month    = jan,
+  volume   = {54},
+  number   = {1},
+  pages    = {45--66},
+  issn     = {1573-0565},
+  doi      = {10.1023/B:MACH.0000008084.60811.49},
+  url      = {https://doi.org/10.1023/B:MACH.0000008084.60811.49}
 }
 
 @inproceedings{varol2017bots,
-  author    = {Varol, O. and Ferrara, E. and Davis, C. A. and Menczer, F. and Flammini, A.},
-  title     = {Online human-bot interactions: detection, estimation, and characterization},
+  author   = {Varol, Onur and Ferrara, Emilio and Davis, Clayton and Menczer, Filippo and Flammini, Alessandro},
+  title    = {Online human-bot interactions: detection, estimation, and characterization},
   booktitle = {Proceedings of the International AAAI Conference on Web and Social Media (ICWSM)},
-  volume    = {11},
-  pages     = {280--289},
-  year      = {2017},
-  doi       = {10.1609/icwsm.v11i1.14871}
+  year     = {2017},
+  month    = may,
+  volume   = {11},
+  pages    = {280--289},
+  doi      = {10.1609/icwsm.v11i1.14871},
+  url      = {https://ojs.aaai.org/index.php/ICWSM/article/view/14871},
+  publisher = {AAAI Press},
+  address   = {Palo Alto, CA, USA}
 }
 
 @inproceedings{vargas2020disinformation,
-  author    = {Vargas, L. and Emami, P. and Traynor, P.},
-  title     = {On the detection of disinformation campaign activity with network analysis},
-  booktitle = {Proceedings of the 2020 ACM SIGSAC Conference on Cloud Computing Security Workshop (CCSW '20)},
-  pages     = {133--146},
-  year      = {2020},
-  doi       = {10.1145/3411495.3421363}
+author = {Vargas, Luis and Emami, Patrick and Traynor, Patrick},
+title = {On the Detection of Disinformation Campaign Activity with Network Analysis},
+year = {2020},
+isbn = {9781450380843},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3411495.3421363},
+doi = {10.1145/3411495.3421363},
+abstract = {seek to influence and polarize political topics through massive coordinated efforts. In the process, these efforts leave behind artifacts, which researchers have leveraged to analyze the tactics employed by disinformation campaigns after they are taken down. Coordination network analysis has proven helpful for learning about how disinformation campaigns operate; however, the usefulness of these forensic tools as a detection mechanism is still an open question. In this paper, we explore the use of coordination network analysis to generate features for distinguishing the activity of a disinformation campaign from legitimate Twitter activity. Doing so would provide more evidence to human analysts as they consider takedowns. We create a time series of daily coordination networks for both Twitter disinformation campaigns and legitimate Twitter communities, and train a binary classifier based on statistical features extracted from these networks. Our results show that the classifier can predict future coordinated activity of known disinformation campaigns with high accuracy (F1 =0.98). On the more challenging task of out-of-distribution activity classification, the performance drops yet is still promising (F1= 0.71), mainly due to an increase in the false positive rate. By doing this analysis, we show that while coordination patterns could be useful for providing evidence of disinformation activity, further investigation is needed to improve upon this method before deployment at scale.},
+booktitle = {Proceedings of the 2020 ACM SIGSAC Conference on Cloud Computing Security Workshop},
+pages = {133–146},
+numpages = {14},
+keywords = {coordination, disinformation, inauthentic, social network security},
+location = {Virtual Event, USA},
+series = {CCSW'20}
 }
 
+
+
 @article{weber2021amplifying,
-  author  = {Weber, D. and Neumann, F.},
-  title   = {Amplifying influence through coordinated behaviour in social networks},
-  journal = {Social Network Analysis and Mining},
-  volume  = {11},
-  pages   = {111},
-  year    = {2021},
-  doi     = {10.1007/s13278-021-00815-2}
+  author   = {Weber, Derek and Neumann, Frank},
+  title    = {Amplifying influence through coordinated behaviour in social networks},
+  journal  = {Social Network Analysis and Mining},
+  year     = {2021},
+  month    = oct,
+  volume   = {11},
+  number   = {1},
+  pages    = {111},
+  issn     = {1869-5469},
+  doi      = {10.1007/s13278-021-00815-2},
+  url      = {https://doi.org/10.1007/s13278-021-00815-2}
 }
 
 @article{ward1963hierarchical,
-  author  = {Ward, J. H.},
-  title   = {Hierarchical grouping to optimize an objective function},
-  journal = {Journal of the American Statistical Association},
-  volume  = {58},
-  number  = {301},
-  pages   = {236--244},
-  year    = {1963},
-  doi     = {10.1080/01621459.1963.10500845}
+  author    = {Ward, Jr., Joe H.},
+  title     = {Hierarchical grouping to optimize an objective function},
+  journal   = {Journal of the American Statistical Association},
+  year      = {1963},
+  volume    = {58},
+  number    = {301},
+  pages     = {236--244},
+  publisher = {Taylor \& Francis},
+  doi       = {10.1080/01621459.1963.10500845},
+  url       = {https://www.tandfonline.com/doi/abs/10.1080/01621459.1963.10500845}
 }
 
 @article{wolpert1992stacked,
-  author  = {Wolpert, D. H.},
-  title   = {Stacked generalization},
-  journal = {Neural Networks},
-  volume  = {5},
-  number  = {2},
-  pages   = {241--259},
-  year    = {1992},
-  doi     = {10.1016/S0893-6080(05)80023-1}
+  author   = {Wolpert, David H.},
+  title    = {Stacked generalization},
+  journal  = {Neural Networks},
+  year     = {1992},
+  volume   = {5},
+  number   = {2},
+  pages    = {241--259},
+  issn     = {0893-6080},
+  doi      = {10.1016/S0893-6080(05)80023-1},
+  url      = {https://www.sciencedirect.com/science/article/pii/S0893608005800231}
 }
 
 @inproceedings{yang2020scalable,
-  author    = {Yang, K.-C. and Varol, O. and Hui, P.-M. and Menczer, F.},
-  title     = {Scalable and generalizable social bot detection through data selection},
+  author   = {Yang, Kai-Cheng and Varol, Onur and Hui, Pik-Mai and Menczer, Filippo},
+  title    = {Scalable and generalizable social bot detection through data selection},
   booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  volume    = {34},
-  number    = {1},
-  pages     = {1096--1103},
-  year      = {2020},
-  doi       = {10.1609/aaai.v34i01.5460}
+  year     = {2020},
+  month    = apr,
+  volume   = {34},
+  pages    = {1096--1103},
+  doi      = {10.1609/aaai.v34i01.5460},
+  url      = {https://ojs.aaai.org/index.php/AAAI/article/view/5460},
+  publisher = {AAAI Press},
+  address   = {Palo Alto, CA, USA}
 }
 
 @inproceedings{zadrozny2001calibrated,
-  author    = {Zadrozny, B. and Elkan, C.},
+  author    = {Zadrozny, Bianca and Elkan, Charles},
   title     = {Obtaining calibrated probability estimates from decision trees and naive {Bayesian} classifiers},
   booktitle = {Proceedings of the Eighteenth International Conference on Machine Learning (ICML 2001)},
   publisher = {Morgan Kaufmann},
-  pages     = {609--616},
-  year      = {2001}
+  address   = {San Francisco, CA, USA},
+  year      = {2001},
+  pages     = {609--616}
 }
 
 @inproceedings{zadrozny2002multiclass,
-  author    = {Zadrozny, B. and Elkan, C.},
-  title     = {Transforming classifier scores into accurate multiclass probability estimates},
-  booktitle = {Proceedings of the 8th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD '02)},
-  pages     = {694--699},
-  year      = {2002},
-  doi       = {10.1145/775047.775151}
+author = {Zadrozny, Bianca and Elkan, Charles},
+title = {Transforming classifier scores into accurate multiclass probability estimates},
+year = {2002},
+isbn = {158113567X},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/775047.775151},
+doi = {10.1145/775047.775151},
+abstract = {Class membership probability estimates are important for many applications of data mining in which classification outputs are combined with other sources of information for decision-making, such as example-dependent misclassification costs, the outputs of other classifiers, or domain knowledge. Previous calibration methods apply only to two-class problems. Here, we show how to obtain accurate probability estimates for multiclass problems by combining calibrated binary probability estimates. We also propose a new method for obtaining calibrated two-class probability estimates that can be applied to any classifier that produces a ranking of examples. Using naive Bayes and support vector machine classifiers, we give experimental results from a variety of two-class and multiclass domains, including direct marketing, text categorization and digit recognition.},
+booktitle = {Proceedings of the Eighth ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+pages = {694–699},
+numpages = {6},
+location = {Edmonton, Alberta, Canada},
+series = {KDD '02}
 }
 
-%% Newly downloaded to the project folder, checked on 13 December 2026.
+
 
 @inproceedings{zhou2004consistency,
-  author    = {Zhou, D. and Bousquet, O. and Lal, T. N. and Weston, J. and Sch{\"o}lkopf, B.},
+  author    = {Zhou, Dengyong and Bousquet, Olivier and Lal, Thomas Navin and Weston, Jason and Sch{\"o}lkopf, Bernhard},
   title     = {Learning with local and global consistency},
   booktitle = {Advances in Neural Information Processing Systems 16 (NIPS 2003)},
-  year      = {2004}
+  editor    = {Thrun, Sebastian and Saul, Lawrence and Sch{\"o}lkopf, Bernhard},
+  publisher = {MIT Press},
+  year      = {2003},
+  volume    = {16},
+  url       = {https://proceedings.neurips.cc/paper_files/paper/2003/file/87682805257e619d49b8e0dfdc14affa-Paper.pdf},
+  address   = {Cambridge, MA, USA},
+  pages     = {321--328}
 }
 
 @techreport{zhu2002propagation,
-  author      = {Zhu, X. and Ghahramani, Z.},
+  author      = {Zhu, Xiaojin and Ghahramani, Zoubin},
   title       = {Learning from labeled and unlabeled data with label propagation},
-  number      = {CMU-CALD-02-107},
   institution = {Carnegie Mellon University},
+  type        = {Technical Report},
+  number      = {CMU-CALD-02-107},
   year        = {2002}
 }
 
-%% Taken from SybilHunter's reference list. No local PDF.
 @inproceedings{effendy2017strong,
-  author    = {Effendy, S. and Yap, R. H. C.},
-  title     = {The strong link graph for enhancing sybil defenses},
-  booktitle = {2017 IEEE 37th International Conference on Distributed Computing Systems (ICDCS)},
+  author={Effendy, Suhendry and Yap, Roland H. C.},
+  booktitle={2017 IEEE 37th International Conference on Distributed Computing Systems (ICDCS)}, 
+  title={The Strong Link Graph for Enhancing Sybil Defenses}, 
+  year={2017},
+  pages={944-954},
+  keywords={Logic gates;Image edge detection;Facebook;Detection algorithms;Open systems;Conferences;social network;sybil attack;distributed systems},
+  doi={10.1109/ICDCS.2017.117},
   publisher = {IEEE},
-  pages     = {944--954},
-  year      = {2017}
+  address   = {Piscataway, NJ, USA}
 }
 
-%% ---------------------------------------------------------------------
-%% Part two. The second reviewer's papers, checked against their PDFs.
-%% ---------------------------------------------------------------------
-
 @misc{singh2026moderation,
-  author        = {Singh, P. and Jarollahi, S. and Majumdar, A. and Pahari, V. and Chakraborty, A. and Gummadi, K. P. and Weber, I. and Dash, A.},
-  title         = {Characterizing {Bluesky} content moderation service: from automation of service to landscape of harms},
-  year          = {2026},
-  eprint        = {2609.11373},
-  archivePrefix = {arXiv},
-  note          = {Accepted at ICWSM 2027}
+      title={Characterizing Bluesky Content Moderation Service: From Automation of Service to Landscape of Harms}, 
+      author={Pushpdeep Singh and Sayeh Jarollahi and Ayan Majumdar and Vabuk Pahari and Abhijnan Chakraborty and Krishna P. Gummadi and Ingmar Weber and Abhisek Dash},
+      year={2026},
+      eprint={2609.11373},
+      archivePrefix={arXiv},
+      primaryClass={cs.CY},
+      url={https://arxiv.org/abs/2609.11373}, 
 }
 
 @misc{cola2024tweet,
-  author        = {Cola, G. and Mazza, M. and Tesconi, M.},
-  title         = {From tweet to theft: tracing the flow of stolen cryptocurrency},
-  year          = {2024},
-  eprint        = {2406.18503},
-  archivePrefix = {arXiv}
+  title={From Tweet to Theft: Tracing the Flow of Stolen Cryptocurrency}, 
+      author={Guglielmo Cola and Michele Mazza and Maurizio Tesconi},
+      year={2024},
+      eprint={2406.18503},
+      archivePrefix={arXiv},
+      primaryClass={cs.SI},
+      url={https://arxiv.org/abs/2406.18503}, 
 }
 
 @misc{nogara2025longitudinal,
-  author        = {Nogara, G. and Samieyan Sahneh, E. and DeVerna, M. R. and Liu, N. and Luceri, L. and Menczer, F. and Pierri, F. and Giordano, S.},
-  title         = {A longitudinal analysis of misinformation, polarization and toxicity on {Bluesky} after its public launch},
-  year          = {2025},
-  eprint        = {2505.02317},
-  archivePrefix = {arXiv}
+  title={A longitudinal analysis of misinformation, polarization and toxicity on Bluesky after its public launch}, 
+      author={Gianluca Nogara and Erfan Samieyan Sahneh and Matthew R. DeVerna and Nick Liu and Luca Luceri and Filippo Menczer and Francesco Pierri and Silvia Giordano},
+      year={2025},
+      eprint={2505.02317},
+      archivePrefix={arXiv},
+      primaryClass={cs.SI},
+      url={https://arxiv.org/abs/2505.02317}, 
 }
-
-%% ---------------------------------------------------------------------
-%% Part three. PLACEHOLDERS for standard methods the code uses.
-%% Typed from memory. Replace each with the publisher's BibTeX.
-%% ---------------------------------------------------------------------
 
 @inproceedings{indyk1998lsh,
-  author    = {Indyk, P. and Motwani, R.},
-  title     = {Approximate nearest neighbors: towards removing the curse of dimensionality},
-  booktitle = {Proceedings of the Thirtieth Annual ACM Symposium on Theory of Computing (STOC '98)},
-  pages     = {604--613},
-  year      = {1998},
-  doi       = {10.1145/276698.276876}
+author = {Indyk, Piotr and Motwani, Rajeev},
+title = {Approximate nearest neighbors: towards removing the curse of dimensionality},
+year = {1998},
+isbn = {0897919629},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/276698.276876},
+doi = {10.1145/276698.276876},
+booktitle = {Proceedings of the Thirtieth Annual ACM Symposium on Theory of Computing},
+pages = {604–613},
+numpages = {10},
+location = {Dallas, Texas, USA},
+series = {STOC '98}
 }
 
+
+
 @article{breiman2001forests,
-  author  = {Breiman, L.},
-  title   = {Random forests},
-  journal = {Machine Learning},
-  volume  = {45},
-  number  = {1},
-  pages   = {5--32},
-  year    = {2001},
-  doi     = {10.1023/A:1010933404324}
+  author   = {Breiman, Leo},
+  title    = {Random forests},
+  journal  = {Machine Learning},
+  year     = {2001},
+  month    = oct,
+  volume   = {45},
+  number   = {1},
+  pages    = {5--32},
+  issn     = {1573-0565},
+  doi      = {10.1023/A:1010933404324},
+  url      = {https://doi.org/10.1023/A:1010933404324}
 }
 
 @article{friedman2001boosting,
-  author  = {Friedman, J. H.},
-  title   = {Greedy function approximation: a gradient boosting machine},
-  journal = {The Annals of Statistics},
-  volume  = {29},
-  number  = {5},
-  pages   = {1189--1232},
-  year    = {2001},
-  doi     = {10.1214/aos/1013203451}
+  author    = {Friedman, Jerome H.},
+  title     = {Greedy function approximation: a gradient boosting machine},
+  journal   = {The Annals of Statistics},
+  year      = {2001},
+  volume    = {29},
+  number    = {5},
+  pages     = {1189--1232},
+  publisher = {Institute of Mathematical Statistics},
+  doi       = {10.1214/aos/1013203451},
+  url       = {https://doi.org/10.1214/aos/1013203451}
 }
 
 @inproceedings{ke2017lightgbm,
-  author    = {Ke, G. and Meng, Q. and Finley, T. and Wang, T. and Chen, W. and Ma, W. and Ye, Q. and Liu, T.-Y.},
-  title     = {{LightGBM}: a highly efficient gradient boosting decision tree},
-  booktitle = {Advances in Neural Information Processing Systems 30 (NIPS 2017)},
-  year      = {2017}
+author = {Ke, Guolin and Meng, Qi and Finley, Thomas and Wang, Taifeng and Chen, Wei and Ma, Weidong and Ye, Qiwei and Liu, Tie-Yan},
+title = {LightGBM: a highly efficient gradient boosting decision tree},
+year = {2017},
+isbn = {9781510860964},
+publisher = {Curran Associates Inc.},
+address = {Red Hook, NY, USA},
+abstract = {Gradient Boosting Decision Tree (GBDT) is a popular machine learning algorithm, and has quite a few effective implementations such as XGBoost and pGBRT. Although many engineering optimizations have been adopted in these implementations, the efficiency and scalability are still unsatisfactory when the feature dimension is high and data size is large. A major reason is that for each feature, they need to scan all the data instances to estimate the information gain of all possible split points, which is very time consuming. To tackle this problem, we propose two novel techniques: Gradient-based One-Side Sampling (GOSS) and Exclusive Feature Bundling (EFB). With GOSS, we exclude a significant proportion of data instances with small gradients, and only use the rest to estimate the information gain. We prove that, since the data instances with larger gradients play a more important role in the computation of information gain, GOSS can obtain quite accurate estimation of the information gain with a much smaller data size. With EFB, we bundle mutually exclusive features (i.e., they rarely take nonzero values simultaneously), to reduce the number of features. We prove that finding the optimal bundling of exclusive features is NP-hard, but a greedy algorithm can achieve quite good approximation ratio (and thus can effectively reduce the number of features without hurting the accuracy of split point determination by much). We call our new GBDT implementation with GOSS and EFB LightGBM. Our experiments on multiple public datasets show that, LightGBM speeds up the training process of conventional GBDT by up to over 20 times while achieving almost the same accuracy.},
+booktitle = {Proceedings of the 31st International Conference on Neural Information Processing Systems},
+pages = {3149–3157},
+numpages = {9},
+location = {Long Beach, California, USA},
+series = {NIPS'17}
 }
+
+
 
 @article{pedregosa2011sklearn,
-  author  = {Pedregosa, F. and Varoquaux, G. and Gramfort, A. and others},
-  title   = {Scikit-learn: machine learning in {Python}},
-  journal = {Journal of Machine Learning Research},
-  volume  = {12},
-  pages   = {2825--2830},
-  year    = {2011}
+author = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and Duchesnay, {\'E}douard},
+title = {Scikit-learn: Machine Learning in Python},
+year = {2011},
+issue_date = {2/1/2011},
+publisher = {JMLR.org},
+volume = {12},
+number = {null},
+issn = {1532-4435},
+abstract = {Scikit-learn is a Python module integrating a wide range of state-of-the-art machine learning algorithms for medium-scale supervised and unsupervised problems. This package focuses on bringing machine learning to non-specialists using a general-purpose high-level language. Emphasis is put on ease of use, performance, documentation, and API consistency. It has minimal dependencies and is distributed under the simplified BSD license, encouraging its use in both academic and commercial settings. Source code, binaries, and documentation can be downloaded from http://scikit-learn.sourceforge.net.},
+journal = {J. Mach. Learn. Res.},
+month = nov,
+pages = {2825–2830},
+numpages = {6}
 }
 
+
 @book{efron1993bootstrap,
-  author    = {Efron, B. and Tibshirani, R. J.},
+  author    = {Efron, Bradley and Tibshirani, Robert J.},
   title     = {An Introduction to the Bootstrap},
-  publisher = {Chapman \& Hall},
-  year      = {1993}
+  edition   = {1st},
+  publisher = {Chapman and Hall/CRC},
+  address   = {New York},
+  year      = {1994},
+  doi       = {10.1201/9780429246593},
+  url       = {https://doi.org/10.1201/9780429246593}
 }
 
 @article{roberts2017crossvalidation,
-  author  = {Roberts, D. R. and others},
-  title   = {Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure},
-  journal = {Ecography},
-  volume  = {40},
-  number  = {8},
-  pages   = {913--929},
-  year    = {2017},
-  doi     = {10.1111/ecog.02881}
+  author    = {Roberts, David R. and Bahn, Volker and Ciuti, Simone and Boyce, Mark S. and Elith, Jane and Guillera-Arroita, Gurutzeta and Hauenstein, Severin and Lahoz-Monfort, Jos{\'e} J. and Schr{\"o}der, Boris and Thuiller, Wilfried and Warton, David I. and Wintle, Brendan A. and Hartig, Florian and Dormann, Carsten F.},
+  title     = {Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure},
+  journal   = {Ecography},
+  year      = {2017},
+  volume    = {40},
+  number    = {8},
+  pages     = {913--929},
+  publisher = {Wiley},
+  issn      = {0906-7590},
+  doi       = {10.1111/ecog.02881},
+  url       = {https://www.jstor.org/stable/90011350}
 }
 
 @inproceedings{davis2006prroc,
-  author    = {Davis, J. and Goadrich, M.},
-  title     = {The relationship between precision-recall and {ROC} curves},
-  booktitle = {Proceedings of the 23rd International Conference on Machine Learning (ICML '06)},
-  pages     = {233--240},
-  year      = {2006},
-  doi       = {10.1145/1143844.1143874}
+author = {Davis, Jesse and Goadrich, Mark},
+title = {The relationship between Precision-Recall and ROC curves},
+year = {2006},
+isbn = {1595933832},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/1143844.1143874},
+doi = {10.1145/1143844.1143874},
+abstract = {Receiver Operator Characteristic (ROC) curves are commonly used to present results for binary decision problems in machine learning. However, when dealing with highly skewed datasets, Precision-Recall (PR) curves give a more informative picture of an algorithm's performance. We show that a deep connection exists between ROC space and PR space, such that a curve dominates in ROC space if and only if it dominates in PR space. A corollary is the notion of an achievable PR curve, which has properties much like the convex hull in ROC space; we show an efficient algorithm for computing this curve. Finally, we also note differences in the two types of curves are significant for algorithm design. For example, in PR space it is incorrect to linearly interpolate between points. Furthermore, algorithms that optimize the area under the ROC curve are not guaranteed to optimize the area under the PR curve.},
+booktitle = {Proceedings of the 23rd International Conference on Machine Learning},
+pages = {233–240},
+numpages = {8},
+location = {Pittsburgh, Pennsylvania, USA},
+series = {ICML '06}
 }
 
+
+
 @inproceedings{ramaswamy2000outliers,
-  author    = {Ramaswamy, S. and Rastogi, R. and Shim, K.},
-  title     = {Efficient algorithms for mining outliers from large data sets},
-  booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
-  pages     = {427--438},
-  year      = {2000},
-  doi       = {10.1145/342009.335437}
+author = {Ramaswamy, Sridhar and Rastogi, Rajeev and Shim, Kyuseok},
+title = {Efficient algorithms for mining outliers from large data sets},
+year = {2000},
+isbn = {1581132174},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/342009.335437},
+doi = {10.1145/342009.335437},
+abstract = {In this paper, we propose a novel formulation for distance-based outliers that is based on the distance of a point from its kth nearest neighbor. We rank each point on the basis of its distance to its kth nearest neighbor and declare the top n points in this ranking to be outliers. In addition to developing relatively straightforward solutions to finding such outliers based on the classical nested-loop join and index join algorithms, we develop a highly efficient partition-based algorithm for mining outliers. This algorithm first partitions the input data set into disjoint subsets, and then prunes entire partitions as soon as it is determined that they cannot contain outliers. This results in substantial savings in computation. We present the results of an extensive experimental study on real-life and synthetic data sets. The results from a real-life NBA database highlight and reveal several expected and unexpected aspects of the database. The results from a study on synthetic data sets demonstrate that the partition-based algorithm scales well with respect to both data set size and data set dimensionality.},
+booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
+pages = {427–438},
+numpages = {12},
+location = {Dallas, Texas, USA},
+series = {SIGMOD '00}
 }
 
 @article{lloyd1982kmeans,
-  author  = {Lloyd, S. P.},
-  title   = {Least squares quantization in {PCM}},
-  journal = {IEEE Transactions on Information Theory},
-  volume  = {28},
-  number  = {2},
-  pages   = {129--137},
-  year    = {1982},
-  doi     = {10.1109/TIT.1982.1056489}
-}
+  author={Lloyd, S.},
+  journal={IEEE Transactions on Information Theory}, 
+  title={Least squares quantization in PCM}, 
+  year={1982},
+  volume={28},
+  number={2},
+  pages={129-137},
+  keywords={Noise;Quantization (signal);Voltage;Receivers;Pulse modulation;Sufficient conditions;Stochastic processes;Probabilistic logic;Urban areas;Q measurement},
+  doi={10.1109/TIT.1982.1056489}}
 
 @article{rousseeuw1987silhouettes,
-  author  = {Rousseeuw, P. J.},
-  title   = {Silhouettes: a graphical aid to the interpretation and validation of cluster analysis},
-  journal = {Journal of Computational and Applied Mathematics},
-  volume  = {20},
-  pages   = {53--65},
-  year    = {1987},
-  doi     = {10.1016/0377-0427(87)90125-7}
+  author   = {Rousseeuw, Peter J.},
+  title    = {Silhouettes: a graphical aid to the interpretation and validation of cluster analysis},
+  journal  = {Journal of Computational and Applied Mathematics},
+  year     = {1987},
+  volume   = {20},
+  pages    = {53--65},
+  issn     = {0377-0427},
+  doi      = {10.1016/0377-0427(87)90125-7},
+  url      = {https://www.sciencedirect.com/science/article/pii/0377042787901257}
 }
 
 @article{strehl2002ensembles,
-  author  = {Strehl, A. and Ghosh, J.},
-  title   = {Cluster ensembles: a knowledge reuse framework for combining multiple partitions},
-  journal = {Journal of Machine Learning Research},
-  volume  = {3},
-  pages   = {583--617},
-  year    = {2002}
+author = {Strehl, Alexander and Ghosh, Joydeep},
+title = {Cluster ensembles --- a knowledge reuse framework for combining multiple partitions},
+year = {2003},
+issue_date = {3/1/2003},
+publisher = {JMLR.org},
+volume = {3},
+number = {null},
+issn = {1532-4435},
+url = {https://doi.org/10.1162/153244303321897735},
+doi = {10.1162/153244303321897735},
+abstract = {This paper introduces the problem of combining multiple partitionings of a set of objects into a single consolidated clustering without accessing the features or algorithms that determined these partitionings. We first identify several application scenarios for the resultant 'knowledge reuse' framework that we call cluster ensembles. The cluster ensemble problem is then formalized as a combinatorial optimization problem in terms of shared mutual information. In addition to a direct maximization approach, we propose three effective and efficient techniques for obtaining high-quality combiners (consensus functions). The first combiner induces a similarity measure from the partitionings and then reclusters the objects. The second combiner is based on hypergraph partitioning. The third one collapses groups of clusters into meta-clusters which then compete for each object to determine the combined clustering. Due to the low computational costs of our techniques, it is quite feasible to use a supra-consensus function that evaluates all three approaches against the objective function and picks the best solution for a given situation. We evaluate the effectiveness of cluster ensembles in three qualitatively different application scenarios: (i) where the original clusters were formed based on non-identical sets of features, (ii) where the original clustering algorithms worked on non-identical sets of objects, and (iii) where a common data-set is used and the main purpose of combining multiple clusterings is to improve the quality and robustness of the solution. Promising results are obtained in all three situations for synthetic as well as real data-sets.},
+journal = {J. Mach. Learn. Res.},
+month = mar,
+pages = {583–617},
+numpages = {35},
+keywords = {unsupervised learning, partitioning, mutual information, multi-learner systems, knowledge reuse, ensemble, consensus functions, clustering, cluster analysis}
 }
+
+
+
 
 @article{cresci2020decade,
-  author  = {Cresci, S.},
-  title   = {A decade of social bot detection},
-  journal = {Communications of the ACM},
-  volume  = {63},
-  number  = {10},
-  pages   = {72--83},
-  year    = {2020},
-  doi     = {10.1145/3409116}
+author = {Cresci, Stefano},
+title = {A decade of social bot detection},
+year = {2020},
+issue_date = {October 2020},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {63},
+number = {10},
+issn = {0001-0782},
+url = {https://doi.org/10.1145/3409116},
+doi = {10.1145/3409116},
+abstract = {Bots increasingly tamper with political elections and economic discussions. Tracing trends in detection strategies and key suggestions on how to win the fight.},
+journal = {Commun. ACM},
+month = sep,
+pages = {72–83},
+numpages = {12}
 }
 
+
+
 @book{tan2019datamining,
-  author    = {Tan, P.-N. and Steinbach, M. and Karpatne, A. and Kumar, V.},
-  title     = {Introduction to Data Mining},
-  edition   = {Second},
-  publisher = {Pearson},
-  year      = {2019}
+author = {Tan, Pang-Ning and Steinbach, Michael and Karpatne, Anuj and Kumar, Vipin},
+title = {Introduction to Data Mining (2nd Edition)},
+year = {2018},
+isbn = {0133128903},
+publisher = {Pearson},
+edition = {2nd},
+abstract = {Introducing the fundamental concepts and algorithms of data mining Introduction to Data Mining, 2nd Edition, gives a comprehensive overview of the background and general themes of data mining and is designed to be useful to students, instructors, researchers, and professionals. Presented in a clear and accessible way, the book outlines fundamental concepts and algorithms for each topic, thus providing the reader with the necessary background for the application of data mining to real problems. The text helps readers understand the nuances of the subject, and includes important sections on classification, association analysis, and cluster analysis. This edition improves on the first iteration of the book, published over a decade ago, by addressing the significant changes in the industry as a result of advanced technology and data growth.}
+}
+
+
+
+
+@mastersthesis{bodin2022bots,
+  author  = {Bodin, Jeffrey Alexander},
+  title   = {Identifying {Twitter} Bots using Network Graphing and Classification Models},
+  school  = {Ivy College of Business, Iowa State University},
+  address = {Ames, IA, USA},
+  type    = {Creative component, {M.S.} in Management Information Systems},
+  year    = {2022}
+}
+
+@article{saito2015prc,
+  author  = {Saito, Takaya and Rehmsmeier, Marc},
+  title   = {The precision-recall plot is more informative than the {ROC} plot when evaluating binary classifiers on imbalanced datasets},
+  journal = {PLOS ONE},
+  volume  = {10},
+  number  = {3},
+  pages   = {e0118432},
+  year    = {2015},
+  doi     = {10.1371/journal.pone.0118432}
 }

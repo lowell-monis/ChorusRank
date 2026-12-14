@@ -1,6 +1,6 @@
 {
   "snapshot": "2026-12-06",
-  "similarity": "char5_t0.6",
+  "similarity": null,
   "filter": "all",
   "kinds": [
     "nd",

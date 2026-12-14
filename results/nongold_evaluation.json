@@ -1,0 +1,109 @@
+{
+  "settled_batches": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gold_accounts": 523,
+  "gold_coordinated": 11,
+  "ranking": {
+    "pu_g": {
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.09278386876404819,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9548113008580319
+    },
+    "pu_corrected": {
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.01139906638575752,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9488920018124086
+    },
+    "pu_weighted": {
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.16286666368022507,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9293577983122786
+    },
+    "label_model": {
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.0258947233733094,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.7455410549198451
+    },
+    "end_model": {
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.01818576957134731,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9331486807323109
+    },
+    "removal_classifier": {
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.33958193097189343,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.96443087974962
+    }
+  },
+  "brier": {
+    "pu_corrected": 0.10902683858924567,
+    "label_model": 0.020663089464974905
+  },
+  "functions_as_flags": {
+    "removal": {
+      "items": 523,
+      "flagged": 91,
+      "precision": 0.07849753585223992,
+      "recall": 0.4085027726432532
+    },
+    "moderation_label": {
+      "items": 523,
+      "flagged": 0,
+      "precision": null,
+      "recall": 0.0
+    },
+    "coornet": {
+      "items": 523,
+      "flagged": 4,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "farres_triad": {
+      "items": 523,
+      "flagged": 2,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "timing_test": {
+      "items": 523,
+      "flagged": 58,
+      "precision": 0.003572872039447094,
+      "recall": 0.05106284658040665
+    },
+    "near_duplicate": {
+      "items": 523,
+      "flagged": 101,
+      "precision": 0.007675809910825149,
+      "recall": 0.2042513863216266
+    },
+    "ripper_rules": {
+      "items": 523,
+      "flagged": 26,
+      "precision": 0.0725353694138783,
+      "recall": 0.3731515711645102
+    }
+  },
+  "label_model_as_flag": {
+    "items": 523,
+    "flagged": 74,
+    "precision": 0.011755944465131124,
+    "recall": 0.2042513863216266
+  }
+}

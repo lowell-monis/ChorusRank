@@ -381,10 +381,10 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
     # the collector's strict flag, its SUSPENDED_LABEL status and the profile takedown and suspend flags match label
     # names loosely and from any labeler, so they are kept as columns but are not evidence. A takedown or suspension
     # label from Bluesky's moderation service counts through has_strict_mod_label.
-    # y_coord: a moderation label in coordination_label_values. The profile spam flag and the SPAM_LABEL
+    # y_coord is a moderation label in coordination_label_values. The profile spam flag and the SPAM_LABEL
     # status match label names loosely and from any labeler, so they are kept as columns but are not evidence.
     coord = strict | flag(y, "has_coord_mod_label")
-    # y_broad: the last successful check found the account deactivated or deleted and it never came back.
+    # y_broad means the last successful check found the account deactivated or deleted and it never came back.
     # The collector's broad flag fires on any deactivation and on SPAM_LABEL, so it is not used.
     ended_gone = y["last_status"].isin(["deactivated", "not_found"]) & ~flag(y, "reactivated")
     broad = coord | ended_gone
@@ -402,7 +402,7 @@ def fuse_labels(accounts_index: pd.Index, stat: pd.DataFrame, labs: pd.DataFrame
         return t
 
     y["y_strict"] = target(strict)
-    # y_sustained: a strict positive whose last successful check did not find it active again. Reversed
+    # y_sustained is a strict positive whose last successful check did not find it active again. Reversed
     # takedowns may be mistakes corrected on appeal, so they are unknown rather than negative.
     y["y_sustained"] = target(strict & ~y["last_status"].eq("active"))
     y["y_coord"] = target(coord)

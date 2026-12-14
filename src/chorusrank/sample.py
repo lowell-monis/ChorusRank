@@ -415,10 +415,14 @@ def build(out: Path, snap: str) -> dict:
 def main():
     """Run the chosen command."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["build"])
+    ap.add_argument("command", choices=["build", "results"])
     ap.add_argument("--snapshot", default=None, help="snapshot date, latest when omitted")
     args = ap.parse_args()
-    build(SAMPLE, snapshot_name(args.snapshot))
+    if args.command == "results":
+        written = save_results(snapshot.ROOT / "results", snapshot_name(args.snapshot))
+        print(f"{len(written)} summaries written to results")
+    else:
+        build(SAMPLE, snapshot_name(args.snapshot))
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ def compute_text_similarity(t1: str, t2: str) -> float:
     if t1 == t2:
         return 1.0
 
-    # 1. Alphanumeric token Jaccard
+    # share of word tokens in common
     tokens1 = set(re.findall(r"\w+", t1.lower()))
     tokens2 = set(re.findall(r"\w+", t2.lower()))
     if not tokens1 and not tokens2:
@@ -43,7 +43,7 @@ def compute_text_similarity(t1: str, t2: str) -> float:
 
     jaccard = len(tokens1 & tokens2) / max(1, len(tokens1 | tokens2))
 
-    # 2. Character 3-gram similarity (detects minor typo fixes or punctuation edits in short posts)
+    # share of three-character pieces in common, which catches small typo or punctuation edits in short posts
     if len(t1) >= 3 and len(t2) >= 3:
         shingles1 = {t1[i:i+3].lower() for i in range(len(t1) - 2)}
         shingles2 = {t2[i:i+3].lower() for i in range(len(t2) - 2)}
@@ -184,7 +184,7 @@ class MongoStorage:
                 sim = compute_text_similarity(e.text, existing_text)
 
                 if sim >= 0.95:
-                    # Same post re-encountered: refresh metrics, accumulate query tags
+                    # the post was seen before, so refresh its counts and add the query tag
                     dynamic_updates = {
                         "like_count": e.like_count,
                         "repost_count": e.repost_count,
@@ -245,8 +245,8 @@ class MongoStorage:
                     )
 
                 else:
-                    # COLLISION EDGE CASE: Completely different text under the same ID
-                    # Protect original post; save incoming post under disambiguated collision ID
+                    # different text under the same id
+                    # keep the original and save the new post under a separate id
                     collision_hash = hashlib.sha256((e.text or "").encode("utf-8")).hexdigest()[:8]
                     disambiguated_id = f"{e.event_id}_collision_{collision_hash}"
 
@@ -339,7 +339,7 @@ class MongoStorage:
             probe_date = probe_time[:10]
 
             if r.did not in existing_map:
-                # New account: insert canonical profile
+                # a new account, so insert its profile
                 doc = r.model_dump()
                 doc["first_checked_at"] = doc.get("first_checked_at") or probe_time
                 doc["last_checked_at"] = probe_time
@@ -363,7 +363,7 @@ class MongoStorage:
                 lbl_changed = (set(r.label_values or []) != set(existing.get("label_values") or []))
 
                 if st_changed or cat_changed or lbl_changed:
-                    # Account changed status or moderation labels: record transition
+                    # the status or moderation labels changed, so record the change
                     transition_entry = {
                         "from_status": existing.get("status"),
                         "to_status": r.status,
@@ -410,7 +410,7 @@ class MongoStorage:
                         )
                     )
                 else:
-                    # Unchanged: only update timestamp and increment check count
+                    # nothing changed, so update the time and the check count
                     update_set = {"last_checked_at": probe_time}
                     if r.handle and not existing.get("handle"):
                         update_set["handle"] = r.handle

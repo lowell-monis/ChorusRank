@@ -1,0 +1,188 @@
+{
+  "settled_batches": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gold_accounts": 523,
+  "gold_coordinated": 11,
+  "methods": {
+    "kmeans": {
+      "weighted_base_rate": 0.0011464352499171893,
+      "adjusted_rand_index": -0.00910278114529073,
+      "normalised_mutual_information": 0.0027685481413066084,
+      "clusters": [
+        {
+          "cluster": 0,
+          "gold_accounts": 166.0,
+          "coordinated": 2.0,
+          "weighted_share": 0.012048192771084335,
+          "lift": 10.509265806293564
+        },
+        {
+          "cluster": 1,
+          "gold_accounts": 357.0,
+          "coordinated": 9.0,
+          "weighted_share": 0.0006318947925683292,
+          "lift": 0.5511822779472046
+        }
+      ]
+    },
+    "dbscan": {
+      "weighted_base_rate": 0.0011464352499171893,
+      "adjusted_rand_index": 0.0077187688254898995,
+      "normalised_mutual_information": 0.017603213961695587,
+      "clusters": [
+        {
+          "cluster": -1,
+          "gold_accounts": 137.0,
+          "coordinated": 5.0,
+          "weighted_share": 0.008433611025403681,
+          "lift": 7.356377977746993
+        },
+        {
+          "cluster": 0,
+          "gold_accounts": 234.0,
+          "coordinated": 2.0,
+          "weighted_share": 0.00013218856639181964,
+          "lift": 0.11530399680345492
+        },
+        {
+          "cluster": 1,
+          "gold_accounts": 3.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 2,
+          "gold_accounts": 28.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 3,
+          "gold_accounts": 3.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 4,
+          "gold_accounts": 2.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 5,
+          "gold_accounts": 1.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 6,
+          "gold_accounts": 7.0,
+          "coordinated": 2.0,
+          "weighted_share": 0.042438790206433034,
+          "lift": 37.01804372248544
+        },
+        {
+          "cluster": 7,
+          "gold_accounts": 15.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 9,
+          "gold_accounts": 40.0,
+          "coordinated": 2.0,
+          "weighted_share": 0.049999999999999996,
+          "lift": 43.6134530961183
+        },
+        {
+          "cluster": 10,
+          "gold_accounts": 1.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 11,
+          "gold_accounts": 22.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 12,
+          "gold_accounts": 1.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 13,
+          "gold_accounts": 19.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 15,
+          "gold_accounts": 1.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 16,
+          "gold_accounts": 1.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 21,
+          "gold_accounts": 5.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        },
+        {
+          "cluster": 26,
+          "gold_accounts": 3.0,
+          "coordinated": 0.0,
+          "weighted_share": 0.0,
+          "lift": 0.0
+        }
+      ]
+    },
+    "agglomerative": {
+      "weighted_base_rate": 0.0011464352499171893,
+      "adjusted_rand_index": -0.009092247211496983,
+      "normalised_mutual_information": 0.0026397323055970074,
+      "clusters": [
+        {
+          "cluster": 0,
+          "gold_accounts": 359.0,
+          "coordinated": 9.0,
+          "weighted_share": 0.00063153566991366,
+          "lift": 0.5508690263661012
+        },
+        {
+          "cluster": 1,
+          "gold_accounts": 164.0,
+          "coordinated": 2.0,
+          "weighted_share": 0.012195121951219511,
+          "lift": 10.637427584419097
+        }
+      ]
+    }
+  }
+}

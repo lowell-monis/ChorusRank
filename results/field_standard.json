@@ -1,7 +1,7 @@
 {
   "snapshot": "2026-12-06",
   "alpha": 0.05,
-  "base_rate": 0.007487494951377885,
+  "base_rate": 0.007368944717368323,
   "routes": {
     "coornet_links": {
       "groups": 4,
@@ -11,7 +11,7 @@
       "largest_group": 4,
       "removed": 5,
       "removed_share": 0.4166666666666667,
-      "times_base_rate": 55.64834024896266,
+      "times_base_rate": 56.543600562587905,
       "groups_with_a_removed_account": 2
     },
     "coornet_texts_and_links": {
@@ -22,7 +22,7 @@
       "largest_group": 5,
       "removed": 6,
       "removed_share": 0.24,
-      "times_base_rate": 32.05344398340249,
+      "times_base_rate": 32.56911392405063,
       "groups_with_a_removed_account": 2
     },
     "farres_triads": {
@@ -33,7 +33,7 @@
       "largest_group": 3,
       "removed": 3,
       "removed_share": 0.2727272727272727,
-      "times_base_rate": 36.42436816295737,
+      "times_base_rate": 37.01035673187572,
       "groups_with_a_removed_account": 1
     },
     "timing_clusters": {
@@ -44,7 +44,7 @@
       "largest_group": 43,
       "removed": 13,
       "removed_share": 0.0182328190743338,
-      "times_base_rate": 2.435102686911129,
+      "times_base_rate": 2.4742781732857537,
       "groups_with_a_removed_account": 45
     },
     "timing_communities": {
@@ -55,8 +55,59 @@
       "largest_group": 50,
       "removed": 16,
       "removed_share": 0.019024970273483946,
-      "times_base_rate": 2.5408992456125636,
+      "times_base_rate": 2.5817767676615637,
       "groups_with_a_removed_account": 8
+    }
+  },
+  "gold_batches": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gold_accounts": {
+    "coornet_links": {
+      "items": 523,
+      "flagged": 3,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "coornet_texts_and_links": {
+      "items": 523,
+      "flagged": 4,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "farres_triads": {
+      "items": 523,
+      "flagged": 2,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "timing_clusters": {
+      "items": 523,
+      "flagged": 58,
+      "precision": 0.003572872039447094,
+      "recall": 0.05106284658040665
+    },
+    "timing_communities": {
+      "items": 523,
+      "flagged": 107,
+      "precision": 0.01869158878504673,
+      "recall": 0.4736598890942699
+    }
+  },
+  "gold_clusters_by_timing_test": {
+    "in_sync": {
+      "items": 59,
+      "coordinated": 10,
+      "weighted_share": 0.08591210965098203
+    },
+    "not_in_sync": {
+      "items": 65,
+      "coordinated": 9,
+      "weighted_share": 0.09097978227060653
     }
   }
 }

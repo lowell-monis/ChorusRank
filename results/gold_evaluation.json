@@ -1,136 +1,143 @@
 {
   "label_run": "y_strict",
+  "settled_batches": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
   "clusters_by_timing_test": {
     "in_sync": {
-      "items": 15,
-      "coordinated": 2,
-      "weighted_share": 0.054607508532423105
+      "items": 59,
+      "coordinated": 10,
+      "weighted_share": 0.08591210965098203
     },
     "not_in_sync": {
-      "items": 15,
-      "coordinated": 6,
-      "weighted_share": 0.0862190812720846
+      "items": 65,
+      "coordinated": 9,
+      "weighted_share": 0.09097978227060653
     }
   },
   "clusters_by_size": {
     "10+": {
-      "items": 10,
-      "coordinated": 2,
-      "weighted_share": 0.24615384615384617
+      "items": 26,
+      "coordinated": 3,
+      "weighted_share": 0.11538461538461539
     },
     "2-3": {
-      "items": 10,
-      "coordinated": 0,
-      "weighted_share": 0.0
+      "items": 49,
+      "coordinated": 3,
+      "weighted_share": 0.06126303687279296
     },
     "4-9": {
-      "items": 10,
-      "coordinated": 6,
-      "weighted_share": 0.5593984962406016
+      "items": 49,
+      "coordinated": 13,
+      "weighted_share": 0.2839805825242719
     }
   },
   "account_scores": {
     "classifier_alone": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.3193454273830407,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.7617747941702829
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.33958193097189343,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.96443087974962
     },
     "confirmed_links_unweighted": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.3259586176927575,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.7611149115848778
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.3395162974926162,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9641001464504562
     },
     "all_links_weighted": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.32594326153295206,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.760292449232054
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.33993829666334635,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9644682489697116
     },
     "confirmed_links_weighted": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.32596060337571325,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.7612392372893745
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.33949221532230156,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9640819956864117
     },
     "confirmed_links_pair_model_removals": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.3259586176927575,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.7611149115848778
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.3395335591221044,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9641417864385583
     },
     "confirmed_links_pair_model_gold": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.32596439957922896,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.761401817056793
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.3397014829414093,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.9642991768008266
     },
     "isolation_forest": {
-      "items": 117,
-      "coordinated": 9,
-      "average_precision": 0.13361303833099625,
-      "random_average_precision": 0.0028399917717532885,
-      "roc_auc": 0.881634873310663
+      "items": 523,
+      "coordinated": 11,
+      "average_precision": 0.08301590443100447,
+      "random_average_precision": 0.0011464352499171893,
+      "roc_auc": 0.7107755447278505
     }
   },
   "account_flags": {
     "removed_by_bluesky_y_strict": {
-      "items": 117,
-      "flagged": 25,
-      "precision": 0.32,
-      "recall": 0.7761194029850745
+      "items": 523,
+      "flagged": 91,
+      "precision": 0.07849753585223992,
+      "recall": 0.4085027726432532
     },
     "20_minute_rule": {
-      "items": 117,
-      "flagged": 1,
+      "items": 523,
+      "flagged": 8,
       "precision": 0.0,
       "recall": 0.0
     },
     "in_shared_near_duplicate_cluster": {
-      "items": 117,
-      "flagged": 17,
-      "precision": 0.010594439117929039,
-      "recall": 0.09701492537313432
+      "items": 523,
+      "flagged": 101,
+      "precision": 0.007675809910825149,
+      "recall": 0.2042513863216266
     },
     "in_co_activity_graph": {
-      "items": 117,
-      "flagged": 33,
-      "precision": 0.0,
-      "recall": 0.0
+      "items": 523,
+      "flagged": 166,
+      "precision": 0.012048192771084336,
+      "recall": 0.4736598890942699
     }
   },
   "accounts_by_pool": {
     "active": {
-      "items": 25,
+      "items": 120,
       "coordinated": 0,
       "weighted_share": 0.0
     },
     "co_activity": {
-      "items": 33,
-      "coordinated": 0,
-      "weighted_share": 0.0
+      "items": 166,
+      "coordinated": 2,
+      "weighted_share": 0.012048192771084335
     },
     "light": {
-      "items": 20,
+      "items": 94,
       "coordinated": 0,
       "weighted_share": 0.0
     },
     "removed": {
-      "items": 25,
+      "items": 88,
       "coordinated": 8,
-      "weighted_share": 0.32
+      "weighted_share": 0.0909090909090909
     },
     "unusual": {
-      "items": 14,
+      "items": 55,
       "coordinated": 1,
-      "weighted_share": 0.07142857142857142
+      "weighted_share": 0.018181818181818177
     }
   }
 }
