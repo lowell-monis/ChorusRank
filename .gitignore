@@ -71,7 +71,8 @@ sample_data/processed/*
 !sample_data/processed/clean/**/*.parquet
 
 # planning and reproduction notes, kept locally until needed
-archive/docs/
 
 # old graph settings moved out of the data folder, they hold account identifiers
-archive/data/
+
+# old prototype and its data, kept on disk only
+archive/
