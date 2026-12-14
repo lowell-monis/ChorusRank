@@ -1,8 +1,6 @@
 # ChorusRank
 
-ChorusRank detects coordinated groups of accounts on Bluesky in posts about cryptocurrency scams. Coordinated accounts post the same or nearly the same text, links or replies at nearly the same time.
-
-The pipeline finds near-duplicate posts with MinHash and locality-sensitive hashing, which compare short summaries of each post so that every pair need not be checked. It links accounts that post the same thing within five minutes of each other, splits the resulting graph into communities with the Louvain method, which groups accounts that are more linked to each other than to the rest, and tests whether each group posts closer in time than chance. It then scores every account with classifiers and spreads those scores over the graph. MinHash, locality-sensitive hashing, Louvain and the score spreading are written from scratch and checked against reference libraries in `tests/`.
+ChorusRank looks for Bluesky accounts that act together. It groups posts that are copies or near-copies of each other, links two accounts when they post the same text, link or reply target within five minutes, and splits the linked accounts into communities. A timing test checks whether each group posted closer together than chance would allow. Classifiers score every account, and ChorusRank then passes those scores along the links, so an account tied to high-scoring partners moves up the ranking. The near-duplicate search (MinHash with locality-sensitive hashing), the Louvain community detection and the score passing are written from scratch, and `tests/` checks them against reference libraries.
 
 ## Setup
 
